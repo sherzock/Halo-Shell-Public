@@ -1,0 +1,8 @@
+# halo-failed@.service (2026-11-24): OnFailure= of halo.service. rescue.sh does nothing unless the unit really
+# gave up, then shows the rescue screen as its own transient unit (halo-rescue.service).
+[Unit]
+Description=HALO rescue for %i
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/quickshell/halo/tools/rescue.sh %i

@@ -1,0 +1,7 @@
+/* Esquinas rectas en las apps GTK, como el resto del setup (barra, paneles, kitty, rofi).
+   apply-theme.sh lo añade al gtk.css de GTK4 (detrás del tema) y gtk-3.0/gtk.css lo importa.
+   Los :not(#…) solo suben la especificidad (dos ids): en GTK4 tema y retoque van en el mismo
+   fichero y ganaría cualquier regla del tema con clases. Los radio siguen siendo redondos
+   para distinguirlos de las casillas. */
+*:not(#_):not(#__) { border-radius: 0; }
+radio:not(#_):not(#__):not(#___) { border-radius: 9999px; }

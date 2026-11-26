@@ -1,0 +1,8 @@
+[Unit]
+Description=Update the DNS shield blocklist (hagezi pro)
+ConditionPathExists=/usr/local/bin/hypr-privacy-helper
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/waybar/scripts/privacy-backend.py dns update

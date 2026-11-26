@@ -1,0 +1,53 @@
+/* Zen Browser — tema claro (mismos colores que waybar/rofi/swaync del tema claro).
+   apply-theme.sh copia este archivo a <perfil de Zen>/chrome/userChrome.css.
+   Solo cambia la interfaz del navegador; las páginas web no se tocan. */
+
+:root {
+  /* Fondo de la ventana, barra lateral y barras */
+  --zen-main-browser-background: #DADFE1 !important;
+  --zen-main-browser-background-toolbar: #DADFE1 !important;
+  --zen-themed-toolbar-bg-transparent: #DADFE1 !important;
+  --zen-dialog-background: #DADFE1 !important;
+
+  /* Superficies (pestaña activa, menús, botones) */
+  --zen-colors-primary: #FFFFFF !important;
+  --zen-colors-secondary: #FFFFFF !important;
+  --zen-colors-tertiary: #E9ECEE !important;
+  --zen-colors-hover-bg: #FFFFFF !important;
+  --zen-colors-border: #B5BBBF !important;
+  --zen-toolbar-element-bg: rgba(0, 0, 0, 0.05) !important;
+  --zen-toolbar-element-bg-hover: rgba(0, 0, 0, 0.09) !important;
+  --tab-selected-bgcolor: #FFFFFF !important;
+
+  /* Acento: el gris de la selección del menú de apagado (monocromo) */
+  --zen-primary-color: #707070 !important;
+
+  /* Texto */
+  --toolbox-textcolor: #000000 !important;
+  --toolbar-color: #000000 !important;
+  --tab-selected-textcolor: #000000 !important;
+
+  /* Barra de direcciones */
+  --zen-urlbar-background: #FFFFFF !important;
+  --toolbar-field-background-color: #FFFFFF !important;
+  --toolbar-field-focus-background-color: #FFFFFF !important;
+  --toolbar-field-color: #000000 !important;
+  --toolbar-field-focus-color: #000000 !important;
+
+  /* Menús desplegables y paneles */
+  --arrowpanel-background: #F2F4F5 !important;
+  --arrowpanel-color: #000000 !important;
+  --arrowpanel-border-color: #B5BBBF !important;
+}
+
+/* Zen pinta el degradado del espacio de trabajo con estilo en línea directamente en
+   estos dos elementos (ZenGradientGenerator.mjs), así que heredar de :root no basta. */
+#zen-browser-background,
+#zen-toolbar-background {
+  --zen-main-browser-background: #DADFE1 !important;
+  --zen-main-browser-background-old: #DADFE1 !important;
+  --zen-main-browser-background-toolbar: #DADFE1 !important;
+  --zen-main-browser-background-toolbar-old: #DADFE1 !important;
+  --zen-background-opacity: 1 !important;
+  --zen-grainy-background-opacity: 0 !important;
+}

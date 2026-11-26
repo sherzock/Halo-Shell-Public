@@ -1,0 +1,14 @@
+[Unit]
+Description=Battery and temperature alerts
+PartOf=graphical-session.target
+After=graphical-session.target
+# rice-doctor.sh: aviso con "Retry" si se rinde (5 fallos en 60 s)
+OnFailure=rice-failed@%n.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+
+[Service]
+ExecStart=%h/.config/waybar/scripts/battery-alert.sh
+Restart=on-failure
+RestartSec=5

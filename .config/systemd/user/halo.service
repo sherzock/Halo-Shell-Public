@@ -1,0 +1,20 @@
+# halo.service (2026-11-24): the HALO shell, one Quickshell process (~/.config/quickshell/halo/shell.qml) —
+# every part in its own LazyLoader, so a part that fails doesn't take the others down
+# (`halo status` / `quickshell ipc -c halo call halo status`). Safe mode: ~/.local/state/halo/safe-mode.
+# Conflicts with rice.service (the old shell): starting one stops the other, so they never run together.
+# When systemd gives up (5 crashes in 60 s), OnFailure shows the rescue screen (tools/rescue.sh).
+# Not enabled or started by anything yet: hyprland.lua switches from rice.service at the cut-over.
+[Unit]
+Description=HALO shell (Quickshell)
+PartOf=graphical-session.target
+After=graphical-session.target
+Conflicts=rice.service
+OnFailure=halo-failed@%n.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+# Type=simple, not dbus: if the notifications part failed to load, a dbus wait would kill the whole shell
+ExecStart=/usr/bin/quickshell -n -c halo
+Restart=on-failure
+RestartSec=2

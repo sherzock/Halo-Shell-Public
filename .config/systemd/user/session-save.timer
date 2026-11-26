@@ -1,0 +1,11 @@
+[Unit]
+Description=Save the open apps every 2 minutes (session restore)
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=3min
+OnUnitActiveSec=2min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

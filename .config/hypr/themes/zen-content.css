@@ -1,0 +1,58 @@
+/* Páginas internas de Zen (ajustes, descargas, complementos, about:…) a juego con el rice (2026-11-13).
+   apply-theme.sh rellena @BG@ @FG@ @URL@ @DIM@ con la paleta del tema (theme/kitty.conf) y lo copia
+   a <perfil>/chrome/userContent.css. Las webs normales no se tocan. Se aplica al reiniciar Zen. */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings"), url-prefix("about:addons"),
+  url-prefix("about:downloads"), url-prefix("about:config"), url-prefix("about:support"),
+  url-prefix("about:profiles"), url-prefix("about:logins"), url-prefix("about:protections"),
+  url-prefix("about:privatebrowsing"), url-prefix("about:certerror"), url-prefix("about:neterror"),
+  url-prefix("about:blank"), url-prefix("about:processes"), url-prefix("about:sessionrestore") {
+  :root {
+    --in-content-page-background: #@BG@ !important;
+    --in-content-page-color: #@FG@ !important;
+    --in-content-text-color: #@FG@ !important;
+    --in-content-deemphasized-text: #@DIM@ !important;
+    --in-content-box-background: color-mix(in srgb, #@FG@ 4%, #@BG@) !important;
+    --in-content-box-info-background: color-mix(in srgb, #@FG@ 6%, #@BG@) !important;
+    --in-content-box-border-color: color-mix(in srgb, #@FG@ 18%, transparent) !important;
+    --in-content-border-color: color-mix(in srgb, #@FG@ 18%, transparent) !important;
+    --in-content-item-hover: color-mix(in srgb, #@FG@ 8%, transparent) !important;
+    --in-content-item-selected: #@FG@ !important;
+    --in-content-item-selected-text: #@BG@ !important;
+    --in-content-accent-color: #@FG@ !important;
+    --in-content-accent-color-active: #@URL@ !important;
+    --in-content-link-color: #@URL@ !important;
+    --in-content-link-color-hover: #@FG@ !important;
+    --in-content-primary-button-background: #@FG@ !important;
+    --in-content-primary-button-background-hover: #@URL@ !important;
+    --in-content-primary-button-text-color: #@BG@ !important;
+    --in-content-button-background: color-mix(in srgb, #@FG@ 8%, transparent) !important;
+    --in-content-button-background-hover: color-mix(in srgb, #@FG@ 14%, transparent) !important;
+    --in-content-focus-outline-color: #@FG@ !important;
+    --color-accent-primary: #@FG@ !important;
+    --color-accent-primary-hover: #@URL@ !important;
+    --color-accent-primary-active: #@URL@ !important;
+    --link-color: #@URL@ !important;
+    --focus-outline-color: #@FG@ !important;
+    --background-color-canvas: #@BG@ !important;
+    --background-color-box: color-mix(in srgb, #@FG@ 4%, #@BG@) !important;
+    --text-color: #@FG@ !important;
+    --text-color-deemphasized: #@DIM@ !important;
+    --border-color: color-mix(in srgb, #@FG@ 18%, transparent) !important;
+    --border-radius-small: 0 !important;
+    --border-radius-medium: 0 !important;
+    --border-radius-large: 0 !important;
+    --button-border-radius: 0 !important;
+  }
+  html, body { background-color: #@BG@ !important; }
+  /* Tamzen como el resto del rice; 16 px = 20 px reales a escala 1,25 = la rejilla de Tamzen 10x20 */
+  html, body, button, input, select, textarea, h1, h2, h3, label, description, p, a, span, div {
+    font-family: "Tamzen", monospace !important;
+  }
+  html { font-size: 16px !important; }
+  button, select, input, textarea, .card, richlistitem, moz-card, moz-box-item, .info-box-container,
+  #categories > .category, menulist, .search-container {
+    border-radius: 0 !important;
+  }
+  /* la categoría elegida como el workspace activo de la barra: bloque claro, texto oscuro */
+  #categories > .category[selected] { background: color-mix(in srgb, #@FG@ 14%, transparent) !important; }
+}

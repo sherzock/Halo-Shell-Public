@@ -1,0 +1,5 @@
+[Unit]
+Description=Automatic night light (Settings → Display)
+[Service]
+Type=oneshot
+ExecStart=%h/.config/waybar/scripts/nightlight-auto.sh

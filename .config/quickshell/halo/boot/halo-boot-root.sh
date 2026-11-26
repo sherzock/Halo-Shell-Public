@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# halo-boot-root.sh (2026-11-25, phase 8): installs HALO's boot chain, built by make-boot.py in the user's
+# ~/.cache/halo/boot, into the system. Runs as root through sudo (NOPASSWD for this one file only — see
+# install-root.sh, which copies it to /usr/local/bin with @USER@/@HOME@ filled in).
+#   halo-boot-root.sh grub|plymouth|sddm|all
+# Takes only plain files with expected names (no links, no paths), like the old rice's helpers.
+#   grub      → /boot/grub/themes/halo; GRUB_THEME points there (grub-mkconfig only when that or the fonts change)
+#   plymouth  → /usr/share/plymouth/themes/halo; default theme + initramfs only when something changed
+#   sddm      → /usr/share/sddm/themes/halo; [Theme] Current=halo in /etc/sddm.conf
+# Going back to the old chain: the old helpers are untouched (sddm-theme-root.sh, grub-theme-root.sh …).
+set -euo pipefail
+U=@USER@; SRC=@HOME@/.cache/halo/boot
+what="${1:-all}"
+copy() {   # copy SRC_DIR DEST_DIR REGEX
+    local from=$1 dest=$2 re=$3 name
+    rm -rf "$dest.new"; mkdir -p "$dest.new"
+    while IFS= read -r -d '' name; do
+        [[ $name =~ $re ]] || continue
+        runuser -u "$U" -- cat -- "$from/$name" > "$dest.new/$name"
+    done < <(runuser -u "$U" -- find "$from" -maxdepth 1 -type f -printf '%f\0')
+}
+same() { [[ -d $1 ]] && diff -rq "$1" "$1.new" >/dev/null 2>&1; }
+
+if [[ $what == grub || $what == all ]]; then
+    D=/boot/grub/themes/halo
+    copy "$SRC/grub" "$D" '^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(png|pf2)$|^theme\.txt$'
+    [[ -f $D.new/theme.txt ]] || { echo "no theme.txt in $SRC/grub" >&2; rm -rf "$D.new"; exit 1; }
+    fonts_changed=1; [[ -d $D ]] && diff <(ls "$D"/*.pf2 2>/dev/null | xargs -n1 basename) <(ls "$D.new"/*.pf2 | xargs -n1 basename) >/dev/null && fonts_changed=0
+    rm -rf "$D"; mv "$D.new" "$D"
+    if ! grep -q "^GRUB_THEME=\"$D/theme.txt\"" /etc/default/grub || (( fonts_changed )); then
+        cp -n /etc/default/grub /etc/default/grub.before-halo
+        if grep -q '^GRUB_THEME=' /etc/default/grub; then sed -i "s|^GRUB_THEME=.*|GRUB_THEME=\"$D/theme.txt\"|" /etc/default/grub
+        else echo "GRUB_THEME=\"$D/theme.txt\"" >> /etc/default/grub; fi
+        grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+    fi
+fi
+if [[ $what == plymouth || $what == all ]]; then
+    D=/usr/share/plymouth/themes/halo
+    copy "$SRC/plymouth" "$D" '^h[0-9]+\.png$|^halo\.script$'
+    [[ -f $D.new/halo.script ]] || { echo "no halo.script in $SRC/plymouth" >&2; rm -rf "$D.new"; exit 1; }
+    printf '[Plymouth Theme]\nName=halo\nDescription=HALO: a point of light, then the eclipse (halo/boot/make-boot.py)\nModuleName=script\n\n[script]\nImageDir=%s\nScriptFile=%s/halo.script\n' "$D" "$D" > "$D.new/halo.plymouth"
+    if same "$D" && [[ "$(plymouth-set-default-theme)" == halo ]]; then rm -rf "$D.new"
+    else
+        rm -rf "$D"; mv "$D.new" "$D"
+        plymouth-set-default-theme halo
+        nice -n 19 ionice -c3 mkinitcpio -P >/dev/null
+    fi
+fi
+if [[ $what == sddm || $what == all ]]; then
+    D=/usr/share/sddm/themes/halo
+    copy "$SRC/sddm/halo" "$D" '^(Main\.qml|metadata\.desktop|theme\.conf)$'
+    mkdir -p "$D.new/fonts"
+    while IFS= read -r -d '' name; do
+        [[ $name =~ ^[A-Za-z0-9_-]+\.ttf$ ]] && runuser -u "$U" -- cat -- "$SRC/sddm/halo/fonts/$name" > "$D.new/fonts/$name"
+    done < <(runuser -u "$U" -- find "$SRC/sddm/halo/fonts" -maxdepth 1 -type f -printf '%f\0')
+    [[ -f $D.new/Main.qml ]] || { echo "no Main.qml in $SRC/sddm/halo" >&2; rm -rf "$D.new"; exit 1; }
+    chmod -R u=rwX,go=rX "$D.new"
+    rm -rf "$D"; mv "$D.new" "$D"
+    if grep -q '^Current=' /etc/sddm.conf 2>/dev/null; then sed -i 's|^Current=.*|Current=halo|' /etc/sddm.conf
+    else printf '[Theme]\nCurrent=halo\n' >> /etc/sddm.conf; fi
+fi

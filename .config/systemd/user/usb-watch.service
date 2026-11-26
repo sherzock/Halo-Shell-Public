@@ -1,0 +1,14 @@
+[Unit]
+Description=New USB device alerts (and USB guard while the screen is locked)
+PartOf=graphical-session.target
+After=graphical-session.target
+# rice-doctor.sh: aviso con "Retry" si se rinde (5 fallos en 60 s)
+OnFailure=rice-failed@%n.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+
+[Service]
+ExecStart=%h/.config/hypr/scripts/usb-watch.py
+Restart=on-failure
+RestartSec=3

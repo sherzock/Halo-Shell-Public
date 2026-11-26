@@ -1,0 +1,19 @@
+/* Paleta light para Vesktop (DiscordRecolor; scripts/make-vesktop-theme.sh quita el rgb() y genera ~/.config/vesktop/themes/hypr.theme.css) */
+:root {
+  --accentcolor: rgb(49, 77, 110);
+  --accentcolor2: rgb(87, 66, 112);
+  --linkcolor: rgb(49, 77, 110);
+  --mentioncolor: rgb(122, 51, 64);
+  --textbrightest: rgb(0, 0, 0);
+  --textbrighter: rgb(26, 29, 32);
+  --textbright: rgb(58, 63, 68);
+  --textdark: rgb(84, 85, 86);
+  --textdarker: rgb(110, 118, 126);
+  --textdarkest: rgb(154, 162, 170);
+  --backgroundaccent: rgb(184, 192, 200);
+  --backgroundprimary: rgb(218, 223, 225);
+  --backgroundsecondary: rgb(228, 232, 234);
+  --backgroundsecondaryalt: rgb(208, 214, 217);
+  --backgroundtertiary: rgb(200, 207, 211);
+  --backgroundfloating: rgb(255, 255, 255);
+}

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO launcher and command palette</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+a{color:#c9c4ff}a:hover{color:#ffffff}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:1px solid #c9c4ff;outline-offset:2px}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 1.5px #f4f2ff,0 0 30px 6px rgba(220,216,255,.55),0 0 110px 26px rgba(107,110,245,.25)}50%{box-shadow:0 0 0 1.5px #ffffff,0 0 46px 12px rgba(235,232,255,.75),0 0 150px 40px rgba(107,110,245,.38)}}
+@keyframes orbA{from{transform:rotate(0deg) translateX(196px) rotate(0deg)}to{transform:rotate(360deg) translateX(196px) rotate(-360deg)}}
+@keyframes orbB{from{transform:rotate(140deg) translateX(164px) rotate(-140deg)}to{transform:rotate(-220deg) translateX(164px) rotate(220deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rowin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes flash{0%{transform:scale(1);opacity:1}100%{transform:scale(5);opacity:0}}
+@keyframes namein{from{opacity:0;filter:blur(8px);transform:translateY(6px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+@keyframes veilin{from{opacity:0}to{opacity:1}}
+.q::placeholder{color:#6f6c8f}
+.q:focus{outline:none}
+.row{animation:rowin .35s cubic-bezier(.2,.8,.2,1) both}
+.chip{height:30px;padding:0 10px;border:1px solid rgba(240,238,255,.28);background:transparent;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11px;color:#d6d3f0;transition:background .2s,color .2s,border-color .2s}
+.chip:hover{border-color:#c9c4ff}
+.nm{animation:namein .4s cubic-bezier(.2,.8,.2,1) both}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff; filter: {{fx}}; transition: filter .2s">
+
+  <!-- blurred desktop behind the veil -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 50% 40% at 50% 58%, rgba(130,124,255,0.35), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 60%, #1d1a40 0%, #0b0a16 60%, #040406 100%); filter: blur(30px)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(4,4,6,0.55); animation: veilin .4s ease both"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .14; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-l"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-l)"></rect></svg>
+
+  <!-- headline -->
+  <div style="position: absolute; left: 64px; top: 48px">
+    <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.02em">[go]</div>
+    <div style="font-weight: 800; font-size: 84px; line-height: .86; letter-spacing: -0.055em">LAUNCH</div>
+  </div>
+  <div style="position: absolute; left: 64px; top: 196px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; line-height: 1.6; color: #a9a6c8">SUPER + SPACE · apps, actions, windows<br>SUPER + SHIFT + V · clipboard history</div>
+
+  <!-- eclipse preview -->
+  <div style="position: absolute; left: 340px; top: 500px; width: 0; height: 0">
+    <div aria-hidden="true" style="position: absolute; left: -178px; top: -178px; width: 356px; height: 356px; border-radius: 50%; border: 1px dashed rgba(240,238,255,0.2); animation: spin 70s linear infinite"></div>
+    <div aria-hidden="true" style="position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; border: 1.3px solid #efeaff; animation: orbA 16s linear infinite"></div>
+    <div aria-hidden="true" style="position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #8f8cff 80%); animation: orbB 10s linear infinite"></div>
+    <div style="position: absolute; left: -128px; top: -128px; width: 256px; height: 256px; border-radius: 50%; background: #000; animation: glow 4s ease-in-out infinite; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 30px; box-sizing: border-box">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .3em; color: #c9c6e6">{{selKind}}</span>
+      <sc-if value="{{showCalc}}" hint-placeholder-val="{{ false }}">
+        <span class="nm" style="font-weight: 800; font-size: 54px; letter-spacing: -0.04em; line-height: 1">{{calcOut}}</span>
+      </sc-if>
+      <sc-if value="{{showName}}" hint-placeholder-val="{{ true }}">
+        <span class="nm" style="font-family: 'Instrument Serif', serif; font-size: 32px; line-height: 1.05; max-width: 190px; overflow-wrap: anywhere">{{selName}}</span>
+      </sc-if>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #a9a6c8; max-width: 190px">{{selMeta}}</span>
+    </div>
+    <sc-if value="{{launching}}" hint-placeholder-val="{{ false }}">
+      <div aria-hidden="true" style="position: absolute; left: -128px; top: -128px; width: 256px; height: 256px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #c9c4ff 30%, rgba(107,110,245,0.4) 60%, rgba(0,0,0,0) 72%); animation: flash .9s cubic-bezier(.2,.8,.2,1) forwards"></div>
+    </sc-if>
+  </div>
+  <sc-if value="{{launching}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 340px; top: 790px; transform: translateX(-50%); font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .2em; white-space: nowrap">hl.dsp.exec_cmd → {{launching}}</div>
+  </sc-if>
+
+  <!-- palette -->
+  <div style="position: absolute; left: 676px; top: 56px; width: 700px">
+    <label for="lq" style="display: block; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #a9a6c8">[QUERY] {{modeLabel}}</label>
+    <input id="lq" class="q" autocomplete="off" spellcheck="false" placeholder="type, or a prefix" value="{{query}}" onChange="{{onInput}}" onKeyDown="{{onKey}}" style="width: 100%; box-sizing: border-box; margin-top: 8px; background: transparent; border: none; border-bottom: 1px solid rgba(240,238,255,0.35); color: #f4f2ff; caret-color: #c9c4ff; font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 64px; letter-spacing: -0.045em; padding: 0 0 8px">
+
+    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px" aria-label="Prefixes">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="9">
+        <button class="chip" onClick="{{c.pick}}" style="background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.bd}}"><b style="font-weight: 700">{{c.p}}</b> {{c.label}}</button>
+      </sc-for>
+    </div>
+
+    <div style="position: relative; margin-top: 26px; height: 448px">
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 56px; border: 1px solid rgba(201,196,255,0.85); background: linear-gradient(90deg, rgba(107,110,245,0.22), rgba(107,110,245,0.04)); box-shadow: 0 0 24px rgba(107,110,245,0.25); transform: translateY({{hiY}}px); opacity: {{hiO}}; transition: transform .28s cubic-bezier(.3,1.25,.4,1), opacity .2s"></div>
+      <sc-for list="{{items}}" as="it" hint-placeholder-count="8">
+        <button class="row" onClick="{{it.pick}}" style="position: relative; display: grid; grid-template-columns: 30px 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 16px 0 10px; box-sizing: border-box; background: transparent; border: none; cursor: pointer; text-align: left; animation-delay: {{it.delay}}ms">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: {{it.letterColor}}">{{it.letter}}.</span>
+          <span aria-hidden="true" style="width: 30px; height: 30px; border-radius: {{it.radius}}; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(240,238,255,0.45); background: {{it.boxBg}}; color: {{it.boxFg}}; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700">{{it.glyph}}</span>
+          <span style="min-width: 0">
+            <span style="display: block; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.name}}</span>
+            <span style="display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #a9a6c8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.meta}}</span>
+          </span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .14em; padding: 3px 6px; border: 1px solid rgba(240,238,255,0.3); color: #e8e6fa">{{it.kind}}</span>
+        </button>
+      </sc-for>
+      <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 18px 10px; font-family: 'Instrument Serif', serif; font-style: italic; font-size: 26px; color: #c9c6e6">nothing here. try ? to search the web.</div>
+      </sc-if>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 676px; right: 64px; bottom: 34px; display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #a9a6c8">
+    <span>↑↓ move · ⏎ run · esc clear · sorted by match + usage</span>
+    <span>psst: ↑↑↓↓←→←→BA</span>
+  </div>
+  <sc-if value="{{onebit}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; top: 24px; transform: translateX(-50%); padding: 6px 12px; background: #fff; color: #000; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: .2em">SCREEN-FX · ONEBIT</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { query: '', sel: 0, launching: '', onebit: false };
+    this.seq = [];
+    this.apps = [
+      { name: 'kitty', meta: 'terminal · used 412×', use: 412 },
+      { name: 'Zen Browser', meta: 'browser · used 301×', use: 301 },
+      { name: 'Neovim', meta: 'editor · used 266×', use: 266 },
+      { name: 'Thunar', meta: 'files · used 140×', use: 140 },
+      { name: 'Spotify', meta: 'music · used 118×', use: 118 },
+      { name: 'RenderDoc', meta: 'graphics debugger · used 64×', use: 64 },
+      { name: 'Blender', meta: '3d · used 41×', use: 41 },
+      { name: 'OBS Studio', meta: 'recording · used 22×', use: 22 },
+      { name: 'Vesktop', meta: 'chat · used 97×', use: 97 },
+      { name: 'btop', meta: 'monitor · used 58×', use: 58 }
+    ].map((a) => ({ ...a, kind: 'APP', glyph: a.name[0] }));
+    this.actions = ['wifi off', 'bluetooth on', 'dark theme', 'light theme', 'wallpaper colors', 'random wallpaper', 'lock', 'screenshot', 'record a region', 'game mode', 'focus mode', 'lofi mode', 'awake mode', 'ghost mode', 'panic', 'night light', 'do not disturb', 'restart the shell']
+      .map((n) => ({ name: n, meta: 'system action', kind: 'ACTION', glyph: '!' }));
+    this.windows = [
+      { name: 'kitty — ~/repos/rice', meta: 'workspace 2' },
+      { name: 'Zen — Hyprland Wiki · Dispatchers', meta: 'workspace 2' },
+      { name: 'nvim — Launcher.qml', meta: 'workspace 3' },
+      { name: 'Spotify', meta: 'scratchpad' }
+    ].map((w) => ({ ...w, kind: 'WINDOW', glyph: '#' }));
+    this.repos = ['~/repos/rice', '~/repos/renderer', '~/repos/notes', '~/Proyectos/engine']
+      .map((n, i) => ({ name: n, meta: ['main ↑2', 'dev · clean', 'main · 3 changed', 'main ↓1'][i], kind: 'REPO', glyph: '~' }));
+    this.files = ['~/Pictures/Screenshots/shot-0144.png', '~/Downloads/renders.zip', '~/Documents/report.pdf', '~/.config/hypr/hyprland.lua', '~/.config/quickshell/rice/shell.qml']
+      .map((n) => ({ name: n.split('/').pop(), meta: n, kind: 'FILE', glyph: '/' }));
+    this.zen = [
+      { name: 'Hyprland Wiki — Dispatchers', meta: 'open tab' },
+      { name: 'Quickshell — PanelWindow', meta: 'bookmark' },
+      { name: 'LRCLIB API', meta: 'history · yesterday' }
+    ].map((z) => ({ ...z, kind: 'ZEN', glyph: '@' }));
+    this.glyphs = [['★', 'star'], ['→', 'right arrow'], ['λ', 'lambda'], ['°', 'degree'], ['×', 'multiplication'], ['…', 'ellipsis']]
+      .map(([g, n]) => ({ name: g + '  ' + n, meta: 'copies ' + g, kind: 'GLYPH', glyph: g }));
+    this.prefixes = [['=', 'calc'], ['>', 'run'], ['?', 'web'], ['/', 'files'], ['~', 'repos'], ['@', 'zen'], [':', 'glyphs'], ['!', 'actions'], ['#', 'windows']];
+  }
+  componentWillUnmount() { clearTimeout(this._t); clearTimeout(this._fx); }
+  calc(expr) {
+    const e = expr.replace(/\^/g, '**');
+    if (!/^[\d\s+\-*/().%*]+$/.test(e) || !/\d/.test(e) || !/[+\-*/%]/.test(e)) return null;
+    try { const v = Function('"use strict";return (' + e + ')')(); return Number.isFinite(v) ? String(+v.toFixed(6)) : null; } catch (err) { return null; }
+  }
+  results() {
+    const raw = this.state.query;
+    const p = raw[0];
+    const rest = raw.slice(1).trim().toLowerCase();
+    const has = (s) => s.toLowerCase().includes(rest);
+    const isPrefix = this.prefixes.some((x) => x[0] === p);
+    if (isPrefix) {
+      if (p === '=') { const v = this.calc(raw.slice(1)); return v === null ? [{ name: 'type an operation', meta: '2^10, (3+4)*12 …', kind: 'CALC', glyph: '=' }] : [{ name: v, meta: raw.slice(1).trim() + ' · Enter copies it', kind: 'CALC', glyph: '=', calc: v }]; }
+      if (p === '>') return [{ name: rest || 'a command', meta: 'run in kitty', kind: 'RUN', glyph: '>' }, { name: rest || 'a command', meta: 'run silently', kind: 'RUN', glyph: '>' }];
+      if (p === '?') return [{ name: 'search the web: ' + (rest || '…'), meta: 'opens in Zen', kind: 'WEB', glyph: '?' }, ...this.zen.filter((z) => rest && has(z.name))];
+      if (p === '/') return this.files.filter((f) => !rest || has(f.meta));
+      if (p === '~') return this.repos.filter((r) => !rest || has(r.name));
+      if (p === '@') return this.zen.filter((z) => !rest || has(z.name));
+      if (p === ':') return this.glyphs.filter((g) => !rest || has(g.name));
+      if (p === '!') return this.actions.filter((a) => !rest || has(a.name));
+      if (p === '#') return this.windows.filter((w) => !rest || has(w.name));
+    }
+    const q = raw.trim().toLowerCase();
+    if (!q) return [...this.apps.slice().sort((a, b) => b.use - a.use).slice(0, 5), this.actions[7], this.actions[13], this.windows[0]];
+    const out = [];
+    const v = this.calc(raw);
+    if (v !== null) out.push({ name: v, meta: raw.trim() + ' · Enter copies it', kind: 'CALC', glyph: '=', calc: v });
+    const score = (n) => { const s = n.toLowerCase(); return s.startsWith(q) ? 2 : s.includes(q) ? 1 : 0; };
+    out.push(...this.apps.filter((a) => score(a.name)).sort((a, b) => score(b.name) - score(a.name) || b.use - a.use));
+    out.push(...this.actions.filter((a) => score(a.name)));
+    out.push(...this.windows.filter((w) => score(w.name)));
+    return out;
+  }
+  run(it) {
+    if (!it) return;
+    this.setState({ launching: it.calc ? 'wl-copy ' + it.calc : it.name });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ launching: '' }), 1300);
+  }
+  renderVals() {
+    const list = this.results().slice(0, 8);
+    const n = list.length;
+    const sel = Math.min(this.state.sel, Math.max(0, n - 1));
+    const cur = list[sel];
+    const L = 'ABCDEFGH';
+    const p = this.state.query[0];
+    const activeP = this.prefixes.find((x) => x[0] === p);
+    const items = list.map((it, i) => {
+      const on = i === sel;
+      return {
+        ...it, letter: L[i], delay: i * 30,
+        letterColor: on ? '#c9c4ff' : '#a9a6c8',
+        radius: it.kind === 'APP' ? '50%' : '0',
+        boxBg: on ? 'radial-gradient(circle at 50% 40%, #ffffff 0%, #d9d5ff 40%, #7b7ef7 90%)' : 'transparent',
+        boxFg: on ? '#0b0a16' : '#f4f2ff',
+        pick: () => { this.setState({ sel: i }); this.run(it); }
+      };
+    });
+    return {
+      query: this.state.query,
+      items, empty: n === 0,
+      hiY: sel * 56, hiO: n ? 1 : 0,
+      chips: this.prefixes.map(([pp, label]) => {
+        const on = activeP && activeP[0] === pp;
+        return {
+          p: pp, label,
+          bg: on ? '#f4f2ff' : 'transparent', fg: on ? '#0b0a16' : '#d6d3f0', bd: on ? '#f4f2ff' : 'rgba(240,238,255,0.28)',
+          pick: () => this.setState({ query: pp + this.state.query.replace(/^[=>?\/~@:!#]/, ''), sel: 0 })
+        };
+      }),
+      modeLabel: activeP ? '· ' + activeP[1].toUpperCase() + ' ONLY' : '· EVERYTHING',
+      selKind: cur ? cur.kind : 'NONE',
+      selName: cur ? cur.name : '—',
+      selMeta: cur ? cur.meta : '',
+      showCalc: !!(cur && cur.calc), showName: !(cur && cur.calc),
+      calcOut: cur && cur.calc ? cur.calc : '',
+      launching: this.state.launching,
+      onebit: this.state.onebit,
+      fx: this.state.onebit ? 'grayscale(1) contrast(14) brightness(0.92)' : 'none',
+      onInput: (e) => this.setState({ query: e.target.value, sel: 0 }),
+      onKey: (e) => {
+        this.seq = [...this.seq, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-10);
+        if (this.seq.join(',') === 'ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a') {
+          this.setState({ onebit: true, query: '' }); clearTimeout(this._fx);
+          this._fx = setTimeout(() => this.setState({ onebit: false }), 6000);
+          return;
+        }
+        if (e.key === 'ArrowDown') { e.preventDefault(); this.setState({ sel: n ? (sel + 1) % n : 0 }); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); this.setState({ sel: n ? (sel - 1 + n) % n : 0 }); }
+        else if (e.key === 'Enter') { this.run(cur); }
+        else if (e.key === 'Escape') { this.setState({ query: '', sel: 0 }); }
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

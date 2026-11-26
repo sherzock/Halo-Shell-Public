@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO rescue banner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:1px solid #ffb4ae;outline-offset:4px}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes redglow{0%,100%{box-shadow:0 0 0 1.5px #ff8a80,0 0 30px 6px rgba(255,95,87,.3),0 0 110px 30px rgba(255,95,87,.12)}50%{box-shadow:0 0 0 1.5px #ffb4ae,0 0 44px 10px rgba(255,95,87,.45),0 0 150px 40px rgba(255,95,87,.18)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 1.5px #f4f2ff,0 0 30px 6px rgba(220,216,255,.55),0 0 110px 26px rgba(107,110,245,.25)}50%{box-shadow:0 0 0 1.5px #ffffff,0 0 46px 12px rgba(235,232,255,.75),0 0 150px 40px rgba(107,110,245,.38)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes shake2{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes out{to{opacity:0;transform:scale(1.03);filter:blur(8px)}}
+@keyframes barin{from{transform:translateY(-44px)}to{transform:translateY(0)}}
+@keyframes panein{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes word{from{opacity:0;transform:translateY(14px);filter:blur(8px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#c9c6e6}
+.mono{font-family:'JetBrains Mono',monospace}
+.w{animation:word .7s cubic-bezier(.2,.8,.2,1) both}
+.act{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px 20px;border:1px solid rgba(240,238,255,.4);background:rgba(8,7,16,.7);cursor:pointer;text-align:left;transition:background .2s,border-color .2s,color .2s}
+.act:hover{border-color:#f4f2ff;background:rgba(240,238,255,.06)}
+.act b{font-weight:800;font-size:30px;letter-spacing:-0.04em;line-height:1}
+.act span{font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.55;color:#c9c6e6}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+  <!-- wallpaper still there (it is not part of the shell) -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 70% 85% at 50% 62%, #1e1a40 0%, #0f0d22 40%, #06050c 70%, #040406 100%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: -60px; right: -60px; top: 600px; height: 400px; border-radius: 50% 50% 0 0 / 50px 50px 0 0; background: linear-gradient(180deg, rgba(50,44,110,0.5), rgba(8,7,16,0.95)); border-top: 1.5px solid rgba(236,232,255,0.45)"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .16; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-x"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-x)"></rect></svg>
+
+  <sc-if value="{{banner}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; animation: {{bannerAnim}}">
+      <!-- corners -->
+      <div class="w" style="position: absolute; left: 40px; top: 34px">
+        <div style="font-weight: 800; font-size: 22px; letter-spacing: -0.02em; color: #ffb4ae">[!]</div>
+        <div style="font-weight: 800; font-size: 104px; line-height: .86; letter-spacing: -0.055em">SHELL</div>
+      </div>
+      <div class="w" style="position: absolute; right: 40px; top: 34px; text-align: right; animation-delay: .08s">
+        <div style="font-weight: 800; font-size: 22px; letter-spacing: -0.02em; color: #ffb4ae">[!]</div>
+        <div style="font-weight: 800; font-size: 104px; line-height: .86; letter-spacing: -0.055em">DOWN.</div>
+      </div>
+      <div class="lbl w" style="position: absolute; left: 40px; top: 186px; line-height: 1.7; animation-delay: .12s">RESCUE · quickshell -n -c rescue<br>its own process: it cannot break with the shell</div>
+      <div class="lbl w" style="position: absolute; right: 40px; top: 186px; line-height: 1.7; text-align: right; animation-delay: .12s">halo.service · failed<br>systemd gave up after {{crashes}} crashes in {{secs}} s</div>
+
+      <!-- broken eclipse with the crash count -->
+      <div style="position: absolute; left: 720px; top: 360px; width: 0; height: 0">
+        <div aria-hidden="true" style="position: absolute; left: -126px; top: -126px; width: 252px; height: 252px; box-sizing: border-box; border-radius: 50%; border: 1.5px dashed rgba(255,180,174,0.6); animation: spin {{ringSpeed}}s linear infinite"></div>
+        <div style="position: absolute; left: -92px; top: -92px; width: 184px; height: 184px; border-radius: 50%; background: #000; animation: {{eclipseAnim}}; display: flex; flex-direction: column; align-items: center; justify-content: center">
+          <span style="font-weight: 800; font-size: 70px; letter-spacing: -0.05em; line-height: .9">{{bigNum}}</span>
+          <span class="mono" style="font-size: 10px; letter-spacing: .24em; color: #ffd9d6">{{bigLabel}}</span>
+        </div>
+      </div>
+
+      <!-- last log line -->
+      <div style="position: absolute; left: 50%; top: 512px; width: 820px; margin-left: -410px; animation: {{shakeAnim}}">
+        <div class="lbl" style="text-align: center">LAST LINE IN THE JOURNAL</div>
+        <div style="display: flex; align-items: center; gap: 16px; margin-top: 10px; padding: 16px 22px; border: 1px solid rgba(255,180,174,0.55); background: rgba(8,7,16,0.75)">
+          <span aria-hidden="true" style="width: 12px; height: 12px; box-sizing: border-box; border: 1.5px solid #ffb4ae; flex: none"></span>
+          <span class="mono" style="font-size: 13px; line-height: 1.5; color: #f4f2ff">{{logLine}}</span>
+        </div>
+      </div>
+
+      <!-- actions -->
+      <div style="position: absolute; left: 50%; top: 640px; width: 820px; margin-left: -410px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+        <button class="act" onClick="{{retry}}"><span>[R]</span><b>{{retryLabel}}</b><span>reset the failure and start the shell again</span></button>
+        <button class="act" onClick="{{safe}}" style="border-color: #f4f2ff"><span>[S]</span><b>Safe mode</b><span>only bar, notifications, launcher and OSD · `rice safe off` later</span></button>
+        <button class="act" onClick="{{toggleLog}}"><span>[L]</span><b>Log</b><span>the journal in kitty · SUPER+CTRL+ALT+R also restarts from anywhere</span></button>
+      </div>
+      <div class="mono" style="position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: 10.5px; color: #a9a6c8">closes by itself once the shell stays up for 3 s · the lock screen is a separate process and still works</div>
+    </div>
+  </sc-if>
+
+  <!-- journal -->
+  <sc-if value="{{logOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; right: 24px; top: 250px; width: 600px; border: 1px solid rgba(240,238,255,0.5); background: rgba(8,7,16,0.96); animation: panein .35s cubic-bezier(.2,.8,.2,1) both">
+      <div style="height: 26px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid rgba(240,238,255,0.15); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #c9c6e6"><span>kitty — journalctl --user -u halo -n 40</span><button aria-label="Close log" onClick="{{toggleLog}}" style="background: transparent; border: none; cursor: pointer; color: #f4f2ff">×</button></div>
+      <div class="mono" style="padding: 12px 14px; font-size: 11px; line-height: 1.75; color: #c9c6e6; white-space: pre">15:57:02 quickshell[4412]: loading part bar
+15:57:02 quickshell[4412]: loading part notifications
+15:57:02 quickshell[4412]: <span style="color: #ffb4ae">bar/Bar.qml:212: TypeError: Cannot read</span>
+<span style="color: #ffb4ae">         property 'island' of undefined</span>
+15:57:02 systemd[912]: halo.service: Main process exited
+15:57:03 systemd[912]: halo.service: Scheduled restart (4)
+15:57:03 quickshell[4431]: loading part bar
+15:57:03 quickshell[4431]: <span style="color: #ffb4ae">bar/Bar.qml:212: TypeError …</span>
+15:57:04 systemd[912]: halo.service: Start request repeated
+         too quickly · <span style="color: #ffb4ae">failed</span>
+15:57:04 halo-doctor: rescue banner up</div>
+    </div>
+  </sc-if>
+
+  <!-- after safe mode: the shell is back with only the essentials -->
+  <sc-if value="{{recovered}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0; animation: barin .5s cubic-bezier(.2,.8,.2,1) both">
+      <div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; color: #f4f2ff">[go]</span><span style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span>01 / desktop</span></div>
+      <span style="padding: 2px 8px; background: #f4f2ff; color: #0b0a16; font-weight: 700">SAFE MODE</span>
+      <span style="display: flex; gap: 16px"><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.1</span></span>
+    </div>
+    <div style="position: absolute; left: 720px; top: 380px; width: 0; height: 0">
+      <div style="position: absolute; left: -92px; top: -92px; width: 184px; height: 184px; border-radius: 50%; background: #000; animation: glow 4s ease-in-out infinite"></div>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; top: 520px; text-align: center">
+      <div style="font-weight: 800; font-size: 46px; letter-spacing: -0.04em">back, in safe mode.</div>
+      <div class="mono" style="margin-top: 10px; font-size: 11px; color: #c9c6e6">bar · notifications · launcher · osd are up · the rest stays off until <span style="color: #fff">rice safe off</span></div>
+      <button onClick="{{again}}" style="margin-top: 22px; height: 36px; padding: 0 14px; border: 1px solid rgba(240,238,255,0.4); background: transparent; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 11px">↻ show the crash again</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { crashes: 5, secs: 38, phase: 'down', log: false, shake: 0 };
+    this.timers = [];
+  }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+  renderVals() {
+    const s = this.state;
+    const starting = s.phase === 'retrying' || s.phase === 'safe';
+    return {
+      banner: s.phase !== 'recovered', recovered: s.phase === 'recovered',
+      bannerAnim: s.phase === 'leaving' ? 'out .5s ease forwards' : 'none',
+      crashes: s.crashes, secs: s.secs,
+      ringSpeed: starting ? 1.2 : 14,
+      eclipseAnim: starting ? 'glow 1.2s ease-in-out infinite' : 'redglow 3s ease-in-out infinite',
+      bigNum: starting ? '…' : s.crashes,
+      bigLabel: s.phase === 'safe' ? 'SAFE MODE' : starting ? 'STARTING' : 'CRASHES',
+      shakeAnim: s.shake ? (s.shake % 2 ? 'shake .45s ease' : 'shake2 .45s ease') : 'none',
+      logLine: s.crashes > 5 ? 'again · bar/Bar.qml:212: TypeError: Cannot read property \'island\' of undefined' : 'bar/Bar.qml:212: TypeError: Cannot read property \'island\' of undefined',
+      retryLabel: s.phase === 'retrying' ? 'Starting…' : 'Retry',
+      retry: () => {
+        if (starting) return;
+        this.setState({ phase: 'retrying' });
+        this.later(() => this.setState({ phase: 'down', crashes: this.state.crashes + 1, secs: this.state.secs + 3, shake: this.state.shake + 1 }), 1600);
+      },
+      safe: () => {
+        if (starting) return;
+        this.setState({ phase: 'safe' });
+        this.later(() => this.setState({ phase: 'leaving', log: false }), 1500);
+        this.later(() => this.setState({ phase: 'recovered' }), 2000);
+      },
+      logOpen: s.log && s.phase !== 'recovered',
+      toggleLog: () => this.setState({ log: !s.log }),
+      again: () => this.setState({ phase: 'down', crashes: 5, secs: 38, shake: 0 })
+    };
+  }
+}
+</script>
+</body>
+</html>

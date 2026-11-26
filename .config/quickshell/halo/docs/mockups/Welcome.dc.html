@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO boot and welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#c9c4ff}a:hover{color:#ffffff}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:1px solid #c9c4ff;outline-offset:4px}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes bloom{0%{transform:scale(.05);opacity:0}30%{opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes bloomB{0%{transform:scale(.05);opacity:0}30%{opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes cover{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 1.5px #f4f2ff,0 0 30px 6px rgba(220,216,255,.55),0 0 110px 26px rgba(107,110,245,.25)}50%{box-shadow:0 0 0 1.5px #ffffff,0 0 46px 12px rgba(235,232,255,.75),0 0 150px 40px rgba(107,110,245,.38)}}
+@keyframes orbA{from{transform:rotate(0deg) translateX(150px) rotate(0deg)}to{transform:rotate(360deg) translateX(150px) rotate(-360deg)}}
+@keyframes orbB{from{transform:rotate(140deg) translateX(118px) rotate(-140deg)}to{transform:rotate(-220deg) translateX(118px) rotate(220deg)}}
+@keyframes word{from{opacity:0;transform:translateY(18px);filter:blur(10px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes barin{from{transform:translateY(-44px)}to{transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.w{animation:word .8s cubic-bezier(.2,.8,.2,1) both}
+.big{font-weight:800;letter-spacing:-0.055em;line-height:.86}
+.app{background:transparent;border:none;cursor:pointer;padding:8px 10px;text-align:left;min-height:44px;transition:color .2s}
+.app:hover{color:#c9c4ff}
+.app b{display:block;font-size:12px;font-weight:700;letter-spacing:.04em}
+.app span{display:block;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:#a9a6c8;margin-top:2px}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #000; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .16; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-w"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-w)"></rect></svg>
+
+  <!-- the light that becomes an eclipse -->
+  <div style="position: absolute; left: 720px; top: 440px; width: 0; height: 0">
+    <div aria-hidden="true" style="position: absolute; left: -260px; top: -260px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #e4e1ff 14%, rgba(143,140,255,0.55) 32%, rgba(107,110,245,0.18) 52%, rgba(0,0,0,0) 70%); animation: {{bloomAnim}}; opacity: {{bloomOp}}; transition: opacity 1.2s"></div>
+    <sc-if value="{{eclipsed}}" hint-placeholder-val="{{ true }}">
+      <div style="position: absolute; left: -92px; top: -92px; width: 184px; height: 184px; border-radius: 50%; background: #000; animation: cover .7s cubic-bezier(.6,0,.2,1) both, glow 4s ease-in-out .7s infinite; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+        <span class="mono" style="font-size: 10px; letter-spacing: .3em; color: #c9c6e6">{{ampm}}</span>
+        <span style="font-weight: 800; font-size: 46px; letter-spacing: -0.05em; line-height: 1">{{clock}}</span>
+        <span class="mono" style="font-size: 10px; letter-spacing: .2em; color: #c9c6e6">{{dow}}</span>
+      </div>
+      <div aria-hidden="true" style="position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; border: 1.3px solid #efeaff; animation: orbA 16s linear infinite"></div>
+      <div aria-hidden="true" style="position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 1.3px solid #efeaff; animation: orbB 10s linear infinite"></div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{words}}" hint-placeholder-val="{{ true }}">
+    <!-- bar slides in -->
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0; animation: barin .6s cubic-bezier(.2,.8,.2,1) both">
+      <div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span></span><span>01 / welcome</span></div>
+      <span style="display: flex; gap: 16px"><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.0</span></span>
+    </div>
+
+    <!-- greeting in the corners -->
+    <div class="w" style="position: absolute; left: 40px; top: 70px; animation-delay: .05s">
+      <div style="font-weight: 800; font-size: 22px; letter-spacing: -0.02em">[go]</div>
+      <div class="big" style="font-size: 104px">{{greetA}}</div>
+    </div>
+    <div class="w" style="position: absolute; right: 40px; top: 70px; text-align: right; animation-delay: .12s">
+      <div style="font-weight: 800; font-size: 22px; letter-spacing: -0.02em">[go]</div>
+      <div class="big" style="font-size: 104px">{{greetB}}</div>
+    </div>
+
+    <svg class="w" aria-hidden="true" width="420" height="120" viewBox="0 0 420 120" style="position: absolute; left: 510px; top: 228px; animation-delay: .2s"><defs><path id="w-arc" d="M20 112 Q210 4 400 112"></path></defs><text fill="#e8e6fa" font-family="Inter Tight, sans-serif" font-size="14"><textPath href="#w-arc" startOffset="50%" text-anchor="middle">welcome back, halo — 1st login today</textPath></text></svg>
+
+    <!-- the usual apps around the eclipse (keys 1–4) -->
+    <button class="app w" onClick="{{a1}}" style="position: absolute; left: 432px; top: 404px; animation-delay: .3s"><b>A.TERMINAL</b><span>1 · kitty</span></button>
+    <button class="app w" onClick="{{a2}}" style="position: absolute; left: 528px; top: 330px; animation-delay: .34s"><b>B.BROWSER</b><span>2 · zen</span></button>
+    <button class="app w" onClick="{{a3}}" style="position: absolute; left: 836px; top: 330px; animation-delay: .38s"><b>C.FILES</b><span>3 · thunar</span></button>
+    <button class="app w" onClick="{{a4}}" style="position: absolute; left: 930px; top: 404px; animation-delay: .42s"><b>D.MUSIC</b><span>4 · spotify</span></button>
+
+    <!-- side metadata -->
+    <div class="w" style="position: absolute; left: 40px; top: 470px; font-size: 12px; line-height: 1.35; color: #c9c6e6; animation-delay: .25s">Weather<b style="display: block; color: #f4f2ff">12° clear · rain tmrw 40%</b></div>
+    <div class="w" style="position: absolute; right: 40px; top: 470px; text-align: right; font-size: 12px; line-height: 1.35; color: #c9c6e6; animation-delay: .25s">Updates<b style="display: block; color: #f4f2ff">42 ready · pacman + aur</b></div>
+    <div class="w" style="position: absolute; left: 560px; top: 592px; font-weight: 800; font-size: 13px; line-height: 1; letter-spacing: -0.01em; animation-delay: .45s">BAT 84%<br>DISK 61%<br>RAM 3.1G</div>
+    <div class="w" style="position: absolute; left: 828px; top: 592px; font-weight: 800; font-size: 13px; line-height: 1; letter-spacing: -0.01em; text-align: right; animation-delay: .45s">BOOT 9.8s<br>UP 0:02<br>46°C</div>
+
+    <!-- agenda as fine print -->
+    <div class="w mono" style="position: absolute; left: 230px; top: 690px; font-size: 10px; line-height: 1.7; color: #c9c6e6; animation-delay: .5s">TODAY 11:00 review renders · 19:30 dinner<br>THU 16:00 dentist · FRI 20:00 movie night</div>
+    <div class="w mono" style="position: absolute; right: 230px; top: 690px; font-size: 10px; line-height: 1.7; color: #c9c6e6; text-align: right; animation-delay: .5s">esc · click outside · opening an app closes this<br>startup restore: ask · always · never</div>
+
+    <!-- restore last session -->
+    <div class="w" style="position: absolute; left: 0; right: 0; top: 740px; display: flex; flex-direction: column; align-items: center; animation-delay: .6s">
+      <div style="font-weight: 800; font-size: 22px; letter-spacing: -0.02em">[go]</div>
+      <button onClick="{{restore}}" aria-label="Restore last session: kitty twice, zen, spotify, thunar" style="background: transparent; border: none; cursor: pointer; padding: 0 10px; font-weight: 800; font-size: 76px; letter-spacing: -0.05em; line-height: .95; color: {{restC}}; transition: color .3s">{{restLabel}}</button>
+      <div class="mono" style="font-size: 10.5px; color: #a9a6c8">{{restSub}}</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+    <div role="status" class="mono" style="position: absolute; left: 50%; top: 60px; transform: translateX(-50%); padding: 8px 14px; border: 1px solid rgba(240,238,255,0.5); background: rgba(8,7,16,0.92); font-size: 11px; white-space: nowrap">{{toast}}</div>
+  </sc-if>
+  <button onClick="{{replay}}" style="position: absolute; right: 24px; bottom: 20px; height: 34px; padding: 0 12px; border: 1px solid rgba(240,238,255,0.35); background: transparent; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #c9c6e6">↻ replay boot</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { phase: 0, run: 0, restored: false, toast: '', toastOn: false };
+    this.timers = [];
+  }
+  start() {
+    this.timers.forEach(clearTimeout); this.timers = [];
+    this.setState({ phase: 0, run: this.state.run + 1, restored: false, toastOn: false });
+    this.timers.push(setTimeout(() => this.setState({ phase: 1 }), 900));
+    this.timers.push(setTimeout(() => this.setState({ phase: 2 }), 1700));
+  }
+  componentDidMount() { this.start(); }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+  say(t) { this.setState({ toast: t, toastOn: true }); this.timers.push(setTimeout(() => this.setState({ toastOn: false }), 2600)); }
+  renderVals() {
+    const p = this.state.phase;
+    const now = new Date();
+    const h = now.getHours();
+    const g = h < 6 ? ['GOOD', 'NIGHT,'] : h < 13 ? ['GOOD', 'MORNING,'] : h < 20 ? ['GOOD', 'AFTERNOON,'] : ['GOOD', 'EVENING,'];
+    const open = (cmd) => () => this.say('exec ' + cmd + ' · welcome closes');
+    return {
+      bloomAnim: (this.state.run % 2 ? 'bloom' : 'bloomB') + ' 1.1s cubic-bezier(.2,.8,.2,1) both',
+      bloomOp: p >= 1 ? 0.35 : 1,
+      eclipsed: p >= 1,
+      words: p >= 2,
+      clock: ((h + 11) % 12 + 1) + ':' + String(now.getMinutes()).padStart(2, '0'),
+      ampm: h < 12 ? 'AM' : 'PM',
+      dow: now.toLocaleDateString('en', { weekday: 'short' }).toUpperCase() + ' ' + now.getDate(),
+      greetA: g[0], greetB: g[1],
+      a1: open('kitty'), a2: open('zen-browser'), a3: open('thunar'), a4: open('spotify'),
+      restLabel: this.state.restored ? 'RESTORED' : 'RESTORE',
+      restSub: this.state.restored ? '5 apps back on their workspaces' : 'last session · kitty ×2 · zen · spotify · thunar',
+      restC: this.state.restored ? '#c9c4ff' : '#f4f2ff',
+      restore: () => { this.setState({ restored: true }); this.say('session.py restore · 5 apps'); },
+      replay: () => this.start(),
+      toast: this.state.toast, toastOn: this.state.toastOn
+    };
+  }
+}
+</script>
+</body>
+</html>

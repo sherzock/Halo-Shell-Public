@@ -1,0 +1,34 @@
+#version 300 es
+// Glitch de pantalla (screen-fx.sh glitch): bandas desplazadas, aberración cromática y scanlines.
+// screen-fx.sh genera tres variantes cambiando SEED y las alterna (no depende del uniform time).
+precision highp float;
+in vec2 v_texcoord;
+uniform sampler2D tex;
+out vec4 fragColor;
+
+const float SEED = @SEED@;
+
+float hash(float n) { return fract(sin(n * 12.9898 + SEED * 78.233) * 43758.5453); }
+
+void main() {
+    vec2 uv = v_texcoord;
+    // bandas gruesas: unas pocas se desplazan mucho
+    float band = floor(uv.y * 22.0);
+    float r = hash(band);
+    float shift = r > 0.68 ? (hash(band + 7.0) - 0.5) * 0.14 : 0.0;
+    // líneas finas sueltas
+    float fine = floor(uv.y * 190.0);
+    if (hash(fine + 3.0) > 0.92) shift += (hash(fine + 11.0) - 0.5) * 0.05;
+    uv.x = clamp(uv.x + shift, 0.0, 1.0);
+
+    float ca = 0.004 + abs(shift) * 0.35;
+    float cr = texture(tex, vec2(clamp(uv.x + ca, 0.0, 1.0), uv.y)).r;
+    vec4 cg = texture(tex, uv);
+    float cb = texture(tex, vec2(clamp(uv.x - ca, 0.0, 1.0), uv.y)).b;
+    vec3 col = vec3(cr, cg.g, cb);
+
+    col *= 0.86 + 0.14 * sin(v_texcoord.y * 1700.0);     // scanlines
+    if (r > 0.94) col = vec3(1.0) - col;                  // algún bloque invertido
+    if (hash(band + 23.0) > 0.97) col = vec3(dot(col, vec3(0.333)));   // y alguno sin color
+    fragColor = vec4(col, 1.0);
+}

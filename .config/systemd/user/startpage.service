@@ -1,0 +1,6 @@
+[Unit]
+Description=Browser start page data (weather, agenda, sites)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/startpage.py --data

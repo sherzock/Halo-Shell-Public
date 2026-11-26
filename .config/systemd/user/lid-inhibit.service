@@ -1,0 +1,11 @@
+# Settings → Power → Lid (2026-11-14): mientras está activo, logind no hace nada al cerrar la tapa y lo
+# decide hypr/scripts/lid.sh (bind del interruptor en hyprland.lua). Lo arranca/para settings-backend.sh
+# (apply power): solo hace falta si alguna opción no es "suspend".
+[Unit]
+Description=Lid switch handled by Hyprland (Settings)
+PartOf=graphical-session.target
+OnFailure=rice-failed@%n.service
+
+[Service]
+ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch --who=Hyprland --why=Settings --mode=block sleep infinity
+Restart=on-failure

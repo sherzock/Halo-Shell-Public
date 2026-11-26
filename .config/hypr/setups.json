@@ -1,0 +1,201 @@
+{
+  "_comment": "Setups (menú Super+U → quickshell setups-menu; los abre hypr/scripts/setup.py). groups: el 1º es el workspace principal (donde acabas); los siguientes van a los siguientes workspaces libres, por orden de importancia; \"special\": \"magic\" = scratchpad (Super+X). Dentro de un grupo, orden de mosaico: 1ª izquierda, 2ª derecha, 3ª bajo la 2ª. match = {class, title} (regex, sin mayúsculas): si ya hay una ventana así se MUEVE en vez de abrir otra (all: todas las que coincidan). Sin match = siempre una nueva. modes: game | focus | pomodoro (el pomodoro ya enciende el focus).",
+  "setups": [
+    {
+      "id": "code",
+      "name": "Code",
+      "icon": "󰅩",
+      "desc": "Neovim, a shell and docs",
+      "groups": [
+        {
+          "apps": [
+            {
+              "name": "Neovim",
+              "cmd": "kitty -d ~ nvim",
+              "match": {
+                "class": "^kitty$",
+                "title": "^n?vim\\b"
+              }
+            },
+            {
+              "name": "Browser",
+              "cmd": "zen-browser --new-window",
+              "match": {
+                "class": "^zen$"
+              }
+            },
+            {
+              "name": "Shell",
+              "cmd": "kitty -d ~"
+            }
+          ]
+        },
+        {
+          "apps": [
+            {
+              "name": "Spotify",
+              "cmd": "spotify",
+              "match": {
+                "class": "^spotify$"
+              }
+            }
+          ]
+        },
+        {
+          "special": "magic",
+          "apps": [
+            {
+              "name": "Claude Code",
+              "cmd": "kitty -d ~ claude",
+              "match": {
+                "class": "^kitty$",
+                "title": "^([✳✻✶✽✢·◐◑◒◓]\\s|claude)"
+              }
+            }
+          ]
+        }
+      ],
+      "modes": []
+    },
+    {
+      "id": "gaming",
+      "name": "Gaming",
+      "icon": "󰊴",
+      "desc": "Steam, Discord and a browser",
+      "groups": [
+        {
+          "apps": [
+            {
+              "name": "Steam",
+              "cmd": "steam",
+              "match": {
+                "class": "^steam$"
+              },
+              "all": true
+            }
+          ]
+        },
+        {
+          "apps": [
+            {
+              "name": "Discord",
+              "cmd": "vesktop",
+              "match": {
+                "class": "^vesktop$"
+              }
+            }
+          ]
+        },
+        {
+          "apps": [
+            {
+              "name": "Browser",
+              "cmd": "zen-browser --new-window",
+              "match": {
+                "class": "^zen$"
+              }
+            }
+          ]
+        }
+      ],
+      "modes": [
+        "game"
+      ]
+    },
+    {
+      "id": "study",
+      "name": "Study",
+      "icon": "󰑴",
+      "desc": "Browser and notes",
+      "groups": [
+        {
+          "apps": [
+            {
+              "name": "Browser",
+              "cmd": "zen-browser --new-window",
+              "match": {
+                "class": "^zen$"
+              }
+            },
+            {
+              "name": "Notes",
+              "cmd": "kitty -d ~ nvim",
+              "match": {
+                "class": "^kitty$",
+                "title": "^n?vim\\b"
+              }
+            }
+          ]
+        },
+        {
+          "apps": [
+            {
+              "name": "Spotify",
+              "cmd": "spotify",
+              "match": {
+                "class": "^spotify$"
+              }
+            }
+          ]
+        },
+        {
+          "special": "magic",
+          "apps": [
+            {
+              "name": "Claude",
+              "cmd": "claude-desktop",
+              "match": {
+                "class": "^com\\.anthropic\\.Claude$"
+              }
+            }
+          ]
+        }
+      ],
+      "modes": [
+        "pomodoro"
+      ]
+    },
+    {
+      "id": "chill",
+      "name": "Chill",
+      "icon": "󰎈",
+      "desc": "Spotify, Discord and a browser",
+      "groups": [
+        {
+          "apps": [
+            {
+              "name": "Spotify",
+              "cmd": "spotify",
+              "match": {
+                "class": "^spotify$"
+              }
+            }
+          ]
+        },
+        {
+          "apps": [
+            {
+              "name": "Discord",
+              "cmd": "vesktop",
+              "match": {
+                "class": "^vesktop$"
+              }
+            }
+          ]
+        },
+        {
+          "apps": [
+            {
+              "name": "Browser",
+              "cmd": "zen-browser --new-window",
+              "match": {
+                "class": "^zen$"
+              }
+            }
+          ]
+        }
+      ],
+      "modes": []
+    }
+  ]
+}

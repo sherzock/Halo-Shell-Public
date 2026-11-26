@@ -1,0 +1,19 @@
+{
+    "security.workspace.trust.untrustedFiles": "open",
+    "workbench.colorTheme": "Ayu Light",
+    "workbench.colorCustomizations": {
+    "editor.background": "#DADFE1",
+    "sideBar.background": "#DADFE1",
+    "activityBar.background": "#DADFE1",
+    "panel.background": "#DADFE1",
+    "statusBar.background": "#DADFE1",
+    "titleBar.activeBackground": "#DADFE1",
+    "titleBar.inactiveBackground": "#DADFE1",
+    "editorGroupHeader.tabsBackground": "#DADFE1",
+    "tab.activeBackground": "#DADFE1",
+    "tab.inactiveBackground": "#D0D5D8",
+    "scrollbarSlider.background": "#C5CACC",
+    "minimap.background": "#DADFE1"
+
+    }
+}

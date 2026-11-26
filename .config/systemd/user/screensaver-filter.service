@@ -1,0 +1,16 @@
+[Unit]
+Description=org.freedesktop.ScreenSaver inhibit filter for hypridle
+PartOf=graphical-session.target
+After=graphical-session.target
+# rice-doctor.sh: aviso con "Retry" si se rinde (5 fallos en 60 s)
+OnFailure=rice-failed@%n.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.ScreenSaver
+ExecStart=/usr/bin/python3 %h/.config/hypr/scripts/screensaver-filter.py
+Restart=on-failure
+RestartSec=2

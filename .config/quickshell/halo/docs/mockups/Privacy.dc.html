@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO privacy, ghost mode and panic key</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+a{color:#c9c4ff}a:hover{color:#ffffff}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:1px solid #c9c4ff;outline-offset:2px}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes glitchA{0%{filter:brightness(1);transform:scale(1)}35%{filter:brightness(.25);transform:scale(.995)}100%{filter:brightness(1);transform:scale(1)}}
+@keyframes glitchB{0%{filter:brightness(1);transform:scale(1)}35%{filter:brightness(.25);transform:scale(.995)}100%{filter:brightness(1);transform:scale(1)}}
+@keyframes iris{0%{transform:translate(-50%,-50%) scale(.05);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes redglow{0%,100%{box-shadow:0 0 0 1.5px #ff8a80,0 0 30px 6px rgba(255,95,87,.35),0 0 90px 20px rgba(255,95,87,.12)}50%{box-shadow:0 0 0 1.5px #ffb4ae,0 0 44px 10px rgba(255,95,87,.5),0 0 130px 30px rgba(255,95,87,.2)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 1.5px #f4f2ff,0 0 30px 6px rgba(220,216,255,.55),0 0 110px 26px rgba(107,110,245,.25)}50%{box-shadow:0 0 0 1.5px #ffffff,0 0 46px 12px rgba(235,232,255,.75),0 0 150px 40px rgba(107,110,245,.38)}}
+@keyframes stepin{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+@keyframes drain{from{width:100%}to{width:0%}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes ring{0%{transform:translate(-50%,-50%) scale(1);opacity:.8}100%{transform:translate(-50%,-50%) scale(1.9);opacity:0}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#a9a6c8}
+.mono{font-family:'JetBrains Mono',monospace}
+.ghost{background:transparent;border:1px solid rgba(240,238,255,.35);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11px;padding:0 10px;height:30px}
+.ghost:hover{border-color:#c9c4ff}
+.step{animation:stepin .35s cubic-bezier(.2,.8,.2,1) both}
+.ov{position:relative}
+.ov::before{content:"";position:absolute;left:-14px;right:-14px;top:-1px;height:1px;background:rgba(240,238,255,.3);pointer-events:none}
+.ov::after{content:"";position:absolute;top:-14px;bottom:-14px;left:-1px;width:1px;background:rgba(240,238,255,.3);pointer-events:none}
+.panel{border:1px solid rgba(240,238,255,.36);background:rgba(8,7,16,.78);backdrop-filter:blur(14px);padding:18px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+<div style="position: absolute; inset: 0; animation: {{glitchAnim}}">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 45% 38% at 78% 60%, rgba(255,95,87,{{redTint}}), rgba(255,95,87,0) 70%), radial-gradient(ellipse 55% 45% at 40% 70%, rgba(107,110,245,0.28), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 60%, #19163a 0%, #0b0a16 60%, #040406 100%); transition: background 1s"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .15; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-p"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-p)"></rect></svg>
+
+  <!-- bar -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); backdrop-filter: blur(12px); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0"><div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: -0.02em; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span aria-label="Workspace 1, active" style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span aria-label="Workspace 2" style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span aria-label="Workspace 3" style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span aria-label="Workspace 4" style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span></span><span>01 / desktop</span></div><div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; color: #f4f2ff">1:50</span><span style="margin-left: 10px">2026.11.24</span></div><div style="display: flex; align-items: center; gap: 16px"><sc-if value="{{ghostOn}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 6px; background: #f4f2ff; color: #0b0a16; font-weight: 700">GHOST</span></sc-if><sc-if value="{{panicOn}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 6px; background: #ff5f57; color: #0b0a16; font-weight: 700">PANIC</span></sc-if><span style="display: flex; gap: 6px; align-items: center; color: {{micBarColor}}"><b style="color: #f4f2ff; font-weight: 500">D.</b><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{micBarDot}}; animation: {{micBarAnim}}"></span>{{micBarText}}</span><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.3</span></div></div>
+
+  <!-- headline -->
+  <div style="position: absolute; left: 64px; top: 64px">
+    <div class="lbl">SUPER + O · PRIVACY MENU</div>
+    <div style="font-weight: 800; font-size: 118px; line-height: .82; letter-spacing: -0.065em; margin-top: 10px">PRIVACY</div>
+  </div>
+  <div style="position: absolute; left: 560px; top: 96px; width: 420px; font-family: 'Instrument Serif', serif; font-size: 30px; line-height: 1.1">who is listening, what got blocked, and one key to go dark.</div>
+  <div style="position: absolute; right: 64px; top: 104px; text-align: right" class="lbl">privacy-watch.py · dnscrypt-proxy<br>clip-guard.py · usb-watch.py</div>
+
+  <!-- col 1: right now + guards -->
+  <div class="ov panel" style="position: absolute; left: 64px; top: 250px; width: 420px; height: 508px; box-sizing: border-box">
+    <div class="lbl">[A] RIGHT NOW</div>
+    <div style="display: flex; flex-direction: column; margin-top: 10px">
+      <div style="display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 58px; border-bottom: 1px solid rgba(240,238,255,0.1)">
+        <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: {{micDot}}; box-shadow: {{micGlow}}; animation: {{micAnim}}"></span>
+        <span><span style="display: block; font-weight: 700; font-size: 17px">Microphone</span><span class="mono" style="display: block; font-size: 10.5px; color: #c9c6e6">{{micText}}</span></span>
+        <button class="ghost" onClick="{{toggleMic}}">{{micBtn}}</button>
+      </div>
+      <div style="display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 58px; border-bottom: 1px solid rgba(240,238,255,0.1)">
+        <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; border: 1.3px solid {{camRing}}; background: {{camFill}}"></span>
+        <span><span style="display: block; font-weight: 700; font-size: 17px">Camera</span><span class="mono" style="display: block; font-size: 10.5px; color: #c9c6e6">{{camText}}</span></span>
+        <button class="ghost" onClick="{{toggleCam}}">{{camBtn}}</button>
+      </div>
+      <div style="display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 58px">
+        <span aria-hidden="true" style="width: 10px; height: 10px; border: 1.3px solid #f4f2ff"></span>
+        <span><span style="display: block; font-weight: 700; font-size: 17px">Screen</span><span class="mono" style="display: block; font-size: 10.5px; color: #c9c6e6">not shared · share mode hides notifications</span></span>
+        <span class="mono" style="font-size: 10.5px; color: #a9a6c8">armed</span>
+      </div>
+    </div>
+
+    <div class="lbl" style="margin-top: 22px">[C] GHOST MODE · SUPER⇧G</div>
+    <button aria-pressed="{{ghostPressed}}" onClick="{{toggleGhost}}" style="display: flex; justify-content: space-between; align-items: center; width: 100%; height: 56px; margin-top: 10px; padding: 0 16px; border: 1px solid {{ghostBd}}; background: {{ghostBg}}; color: {{ghostFg}}; cursor: pointer; transition: background .3s, color .3s">
+      <span style="font-weight: 800; font-size: 22px; letter-spacing: -0.03em">{{ghostLabel}}</span><span class="mono" style="font-size: 10.5px">for public wifi</span>
+    </button>
+    <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 10px; min-height: 112px">
+      <sc-for list="{{ghostSteps}}" as="g" hint-placeholder-count="4">
+        <div class="step mono" style="display: flex; gap: 10px; font-size: 11px; color: {{g.color}}"><span>{{g.mark}}</span><span>{{g.text}}</span></div>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- col 2: dns shield -->
+  <div class="ov panel" style="position: absolute; left: 516px; top: 250px; width: 440px; height: 508px; box-sizing: border-box">
+    <div style="display: flex; justify-content: space-between"><span class="lbl">[B] DNS SHIELD · ENCRYPTED + HAGEZI</span><span class="mono" style="font-size: 10.5px; color: #c9c4ff">ON</span></div>
+    <div style="display: flex; align-items: baseline; gap: 12px; margin-top: 14px"><span style="font-weight: 800; font-size: 78px; letter-spacing: -0.06em; line-height: .85">{{blocked}}</span><span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 24px">blocked today</span></div>
+    <div aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 54px; margin-top: 16px">
+      <sc-for list="{{hours}}" as="h" hint-placeholder-count="24"><span style="flex: 1; height: {{h.v}}%; background: {{h.c}}"></span></sc-for>
+    </div>
+    <div class="mono" style="display: flex; justify-content: space-between; font-size: 9.5px; color: #a9a6c8; margin-top: 4px"><span>00</span><span>06</span><span>12</span><span>18</span><span>now</span></div>
+    <div class="lbl" style="margin-top: 18px">MOST BLOCKED · click to let it through</div>
+    <div style="display: flex; flex-direction: column; margin-top: 6px">
+      <sc-for list="{{domains}}" as="d" hint-placeholder-count="5">
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) 52px 76px; align-items: center; height: 40px; border-bottom: 1px solid rgba(240,238,255,0.08); opacity: {{d.op}}; transition: opacity .4s">
+          <span class="mono" style="font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: {{d.deco}}">{{d.name}}</span>
+          <span class="mono" style="font-size: 11px; color: #c9c6e6; text-align: right; padding-right: 10px">{{d.n}}</span>
+          <button class="ghost" onClick="{{d.allow}}" style="height: 28px">{{d.btn}}</button>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px">
+      <span class="mono" style="font-size: 10.5px; color: #a9a6c8">list: {{listAge}}</span>
+      <button class="ghost" onClick="{{updateList}}" style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="display: inline-block; animation: {{updSpin}}">↻</span>update list</button>
+    </div>
+  </div>
+
+  <!-- col 3: clipboard guard + panic -->
+  <div class="ov panel" style="position: absolute; left: 988px; top: 250px; width: 388px; box-sizing: border-box">
+    <div class="lbl">[D] CLIPBOARD GUARD · 30 S</div>
+    <div style="margin-top: 10px; padding: 12px; border: 1px dashed rgba(240,238,255,0.35)">
+      <div style="display: flex; justify-content: space-between" class="mono"><span style="font-size: 13px; letter-spacing: .08em">{{clipText}}</span><span style="font-size: 10px; color: {{clipColor}}">{{clipTag}}</span></div>
+      <div style="height: 3px; margin-top: 10px; background: rgba(240,238,255,0.1); position: relative; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; background: #c9c4ff; animation: {{clipAnim}}"></span></div>
+      <div class="mono" style="font-size: 10px; color: #a9a6c8; margin-top: 8px">looks random → wiped from clipboard + cliphist. code and words are left alone.</div>
+    </div>
+    <button class="ghost" onClick="{{copySecret}}" style="margin-top: 8px">copy a password (demo)</button>
+  </div>
+
+  <div style="position: absolute; left: 1182px; top: 673px; width: 0; height: 0">
+    <span aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 170px; height: 170px; border-radius: 50%; border: 1px solid rgba(255,138,128,0.6); animation: ring 2.4s ease-out infinite"></span>
+    <button onClick="{{panic}}" aria-label="Panic: mute, unplug camera, wipe clipboard, lock" style="position: absolute; left: -85px; top: -85px; width: 170px; height: 170px; border-radius: 50%; border: none; background: radial-gradient(circle at 50% 45%, #2a0e10 0%, #0b0405 70%); cursor: pointer; animation: redglow 2.4s ease-in-out infinite; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+      <span style="font-weight: 800; font-size: 34px; letter-spacing: -0.04em; color: #ffd9d6">PANIC</span>
+      <span class="mono" style="font-size: 10px; letter-spacing: .14em; color: #ffb4ae">SUPER + ESC</span>
+    </button>
+  </div>
+  <div style="position: absolute; left: 988px; top: 466px; width: 388px" class="mono">
+    <sc-for list="{{panicSteps}}" as="p" hint-placeholder-count="0">
+      <div class="step" style="font-size: 10.5px; line-height: 1.35; margin-bottom: 8px; color: {{p.color}}">{{p.mark}} {{p.text}}</div>
+    </sc-for>
+  </div>
+
+  <!-- iris: a halo ring sweeps the screen when going dark -->
+  <sc-if value="{{glitching}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; left: 50%; top: 50%; width: 1900px; height: 1900px; border-radius: 50%; box-shadow: inset 0 0 0 2px #f4f2ff, inset 0 0 60px 20px rgba(143,140,255,0.6), 0 0 80px 30px rgba(143,140,255,0.35); pointer-events: none; animation: iris .7s cubic-bezier(.2,.8,.2,1) forwards"></div>
+  </sc-if>
+</div>
+
+  <!-- locked by panic -->
+  <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; animation: fadein .5s ease both">
+      <div style="width: 180px; height: 180px; border-radius: 50%; background: #000; animation: glow 4s ease-in-out infinite"></div>
+      <div style="text-align: center">
+        <div style="font-weight: 800; font-size: 46px; letter-spacing: -0.04em">locked. everything is dark.</div>
+        <div class="mono" style="font-size: 11px; color: #a9a6c8; margin-top: 10px">mic muted · camera off the USB bus · clipboard, history and shelf wiped · notes hidden</div>
+      </div>
+      <button class="ghost" onClick="{{allClear}}" style="height: 44px; padding: 0 22px; font-weight: 700; background: #f4f2ff; color: #0b0a16; border-color: #f4f2ff">ALL CLEAR · restore mic, camera and notes</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      mic: 'use', cam: 'idle', ghost: 'off', ghostN: 0, glitch: 0, glitching: false,
+      panicN: -1, locked: false, allowed: {}, updating: false, listAge: 'updated 6 h ago',
+      clip: 'none', clipKey: 0
+    };
+    this.timers = [];
+    this.domains = [['telemetry.example-analytics.net', 412], ['ads.tracker-cdn.com', 287], ['pixel.socialgraph.io', 166], ['metrics.appvendor.dev', 98], ['beacon.adnetwork.org', 71]];
+  }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+  glitch() {
+    this.setState({ glitch: this.state.glitch + 1, glitching: true });
+    this.later(() => this.setState({ glitching: false }), 720);
+  }
+  renderVals() {
+    const s = this.state;
+    const ghostTexts = ['DNS shield on · encrypted + blocklist', 'hostname → DESKTOP-7Q2K9XA', 'Wi‑Fi reconnected · new random MAC', 'Proton VPN connected'];
+    const ghostSteps = s.ghost === 'off' ? ghostTexts.map((t) => ({ mark: '○', text: t, color: '#8e8ba8' }))
+      : ghostTexts.slice(0, s.ghostN).map((t, i) => ({ mark: i < s.ghostN - 1 || s.ghost === 'on' ? '✓' : '…', text: t, color: '#e8e6fa' }));
+    const panicTexts = ['microphones muted', 'webcam unplugged from USB', 'clipboard + history + shelf wiped', 'desktop notes hidden', 'locking…'];
+    const panicSteps = s.panicN < 0 ? [] : panicTexts.slice(0, s.panicN + 1).map((t) => ({ mark: '✓', text: t, color: '#ffd9d6' }));
+    const micMuted = s.mic === 'muted';
+    const camOff = s.cam === 'unplugged';
+    const hours = Array.from({ length: 24 }, (_, i) => {
+      const v = 18 + Math.abs(Math.sin(i / 2.3)) * 60 + (i > 8 && i < 14 ? 18 : 0);
+      return { v: Math.min(100, Math.round(v)), c: i === 1 ? '#f4f2ff' : 'rgba(143,140,255,0.6)' };
+    });
+    const total = 1284 - Object.keys(s.allowed).reduce((a, k) => a + (this.domains.find((d) => d[0] === k) || [0, 0])[1], 0);
+    return {
+      glitchAnim: s.glitch ? (s.glitch % 2 ? 'glitchA' : 'glitchB') + ' .7s ease' : 'none',
+      glitching: s.glitching,
+      redTint: s.panicN >= 0 ? 0.35 : 0.1,
+      ghostOn: s.ghost !== 'off', panicOn: s.panicN >= 0,
+      micBarText: micMuted ? 'MIC OFF' : 'MIC', micBarColor: micMuted ? '#a9a6c8' : '#ffb4ae',
+      micBarDot: micMuted ? 'transparent' : '#ff5f57', micBarAnim: micMuted ? 'none' : 'pulse 1.6s ease-in-out infinite',
+      micDot: micMuted ? 'transparent' : '#ff5f57', micGlow: micMuted ? 'inset 0 0 0 1.3px #a9a6c8' : '0 0 10px #ff5f57',
+      micAnim: micMuted ? 'none' : 'pulse 1.4s ease-in-out infinite',
+      micText: micMuted ? 'muted · nobody can hear you' : 'in use by vesktop · 00:41:12',
+      micBtn: micMuted ? 'unmute' : 'mute',
+      toggleMic: () => this.setState({ mic: micMuted ? 'use' : 'muted' }),
+      camRing: camOff ? '#a9a6c8' : '#f4f2ff', camFill: 'transparent',
+      camText: camOff ? 'unplugged from the USB bus · hypr-privacy-helper' : 'idle · on the USB bus',
+      camBtn: camOff ? 'plug in' : 'unplug',
+      toggleCam: () => this.setState({ cam: camOff ? 'idle' : 'unplugged' }),
+      ghostPressed: s.ghost !== 'off' ? 'true' : 'false',
+      ghostLabel: s.ghost === 'off' ? 'Ghost: off' : s.ghost === 'going' ? 'Ghost: going dark…' : 'Ghost: on',
+      ghostBg: s.ghost === 'on' ? '#f4f2ff' : 'transparent', ghostFg: s.ghost === 'on' ? '#0b0a16' : '#f4f2ff',
+      ghostBd: s.ghost === 'off' ? 'rgba(240,238,255,0.35)' : '#f4f2ff',
+      ghostSteps,
+      toggleGhost: () => {
+        if (s.ghost === 'going') return;
+        if (s.ghost === 'on') { this.setState({ ghost: 'off', ghostN: 0 }); this.glitch(); return; }
+        this.setState({ ghost: 'going', ghostN: 1 }); this.glitch();
+        [1, 2, 3].forEach((n) => this.later(() => this.setState({ ghostN: n + 1 }), n * 650));
+        this.later(() => { this.setState({ ghost: 'on' }); this.glitch(); }, 2400);
+      },
+      blocked: total.toLocaleString('en').replace(',', ' '),
+      hours,
+      domains: this.domains.map(([name, n]) => {
+        const ok = !!s.allowed[name];
+        return { name, n, op: ok ? 0.45 : 1, deco: ok ? 'line-through' : 'none', btn: ok ? 'allowed' : 'allow', allow: () => this.setState({ allowed: { ...s.allowed, [name]: !ok } }) };
+      }),
+      listAge: s.listAge, updSpin: s.updating ? 'spin .8s linear infinite' : 'none',
+      updateList: () => { this.setState({ updating: true }); this.later(() => this.setState({ updating: false, listAge: 'updated just now · 312 k domains' }), 1800); },
+      clipText: s.clip === 'none' ? 'nothing sensitive' : s.clip === 'held' ? 'Tr0ub4dor&3x·····' : 'wiped',
+      clipTag: s.clip === 'held' ? 'LOOKS LIKE A PASSWORD' : s.clip === 'wiped' ? 'CLEAN' : 'WATCHING',
+      clipColor: s.clip === 'held' ? '#ffb4ae' : '#a9a6c8',
+      clipAnim: s.clip === 'held' ? 'drain 6s linear forwards' : 'none',
+      copySecret: () => {
+        const k = s.clipKey + 1;
+        this.setState({ clip: 'held', clipKey: k });
+        this.later(() => { if (this.state.clipKey === k) this.setState({ clip: 'wiped' }); }, 6000);
+      },
+      panicSteps,
+      panic: () => {
+        if (s.panicN >= 0) return;
+        this.glitch();
+        this.setState({ panicN: 0, mic: 'muted', cam: 'unplugged', clip: 'wiped' });
+        [1, 2, 3, 4].forEach((n) => this.later(() => this.setState({ panicN: n }), n * 420));
+        this.later(() => { this.glitch(); this.setState({ locked: true }); }, 2300);
+      },
+      locked: s.locked,
+      allClear: () => this.setState({ locked: false, panicN: -1, mic: 'use', cam: 'idle', clip: 'none' })
+    };
+  }
+}
+</script>
+</body>
+</html>

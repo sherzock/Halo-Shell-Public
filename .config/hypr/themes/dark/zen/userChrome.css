@@ -1,0 +1,53 @@
+/* Zen Browser — tema oscuro "mar" (mismo que waybar/rofi/kitty/GTK del tema oscuro).
+   apply-theme.sh copia este archivo a <perfil de Zen>/chrome/userChrome.css.
+   Solo cambia la interfaz del navegador; las páginas web no se tocan. */
+
+:root {
+  /* Fondo de la ventana, barra lateral y barras */
+  --zen-main-browser-background: #111A25 !important;
+  --zen-main-browser-background-toolbar: #111A25 !important;
+  --zen-themed-toolbar-bg-transparent: #111A25 !important;
+  --zen-dialog-background: #111A25 !important;
+
+  /* Superficies (pestaña activa, menús, botones) */
+  --zen-colors-primary: #1F2B3A !important;
+  --zen-colors-secondary: #1F2B3A !important;
+  --zen-colors-tertiary: #18222E !important;
+  --zen-colors-hover-bg: #1F2B3A !important;
+  --zen-colors-border: #2C3B4D !important;
+  --zen-toolbar-element-bg: rgba(211, 224, 238, 0.08) !important;
+  --zen-toolbar-element-bg-hover: rgba(211, 224, 238, 0.14) !important;
+  --tab-selected-bgcolor: rgba(211, 224, 238, 0.14) !important;
+
+  /* Acento: azul acero apagado (monocromo, igual que el tema GTK sea-dark) */
+  --zen-primary-color: #8FABC9 !important;
+
+  /* Texto */
+  --toolbox-textcolor: #D3E0EE !important;
+  --toolbar-color: #D3E0EE !important;
+  --tab-selected-textcolor: #D3E0EE !important;
+
+  /* Barra de direcciones */
+  --zen-urlbar-background: #18222E !important;
+  --toolbar-field-background-color: #18222E !important;
+  --toolbar-field-focus-background-color: #1F2B3A !important;
+  --toolbar-field-color: #D3E0EE !important;
+  --toolbar-field-focus-color: #D3E0EE !important;
+
+  /* Menús desplegables y paneles */
+  --arrowpanel-background: #111A25 !important;
+  --arrowpanel-color: #D3E0EE !important;
+  --arrowpanel-border-color: #2C3B4D !important;
+}
+
+/* Zen pinta el degradado del espacio de trabajo con estilo en línea directamente en
+   estos dos elementos (ZenGradientGenerator.mjs), así que heredar de :root no basta. */
+#zen-browser-background,
+#zen-toolbar-background {
+  --zen-main-browser-background: #111A25 !important;
+  --zen-main-browser-background-old: #111A25 !important;
+  --zen-main-browser-background-toolbar: #111A25 !important;
+  --zen-main-browser-background-toolbar-old: #111A25 !important;
+  --zen-background-opacity: 1 !important;
+  --zen-grainy-background-opacity: 0 !important;
+}

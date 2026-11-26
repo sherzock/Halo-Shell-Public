@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO session lock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#b9b4ff}a:hover{color:#ffffff}
+@keyframes lk-glow{0%,100%{box-shadow:0 0 0 2px #f4f2ff,0 0 34px 8px rgba(230,226,255,.6),0 0 140px 40px rgba(107,110,245,.22)}50%{box-shadow:0 0 0 2px #ffffff,0 0 52px 14px rgba(240,238,255,.8),0 0 180px 60px rgba(107,110,245,.34)}}
+@keyframes lk-open{0%{transform:scale(1)}100%{transform:scale(14)}}
+@keyframes lk-fade{to{opacity:0}}
+@keyframes lk-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes lk-dot{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes lk-grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes lk-drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes lk-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.lk-in::placeholder{color:#8e8ba8}
+.lk-in:focus{outline:none}
+.caret{opacity:0}
+.lk-box:focus-within .caret{opacity:1;animation:lk-caret 1s steps(1) infinite}
+@keyframes lk-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+.lk-box:focus-within{border-color:#b9b4ff !important;box-shadow:0 0 24px rgba(150,145,255,.25)}
+.lk-d{display:inline-block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#9a95ff 85%);animation:lk-dot .18s ease-out both}
+.corner{animation:lk-in .6s cubic-bezier(.2,.8,.2,1) both;font-size:12px;line-height:1.35;color:#c9c6e6}
+.corner b{display:block;color:#f4f2ff;font-weight:700}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #000; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .12; mix-blend-mode: screen; pointer-events: none; animation: lk-grain .5s steps(4) infinite"><filter id="lk-noise"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#lk-noise)"></rect></svg>
+
+  <!-- HUD corners -->
+  <div style="position: absolute; left: 40px; top: 36px; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.7; color: #c9c6e6">
+    <div>SESSION LOCK</div>
+    <div>HOST halo · USER halo</div>
+  </div>
+  <div style="position: absolute; right: 40px; top: 36px; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.7; color: #c9c6e6; text-align: right">
+    <div>WEATHER 12° · clear</div>
+    <div>BAT 84% · charging</div>
+  </div>
+
+  <!-- clock -->
+  <div style="position: absolute; left: 0; right: 0; top: 96px; text-align: center">
+    <div style="font-weight: 800; font-size: 120px; line-height: .9; letter-spacing: -0.06em">{{clock}}</div>
+    <div style="margin-top: 10px; font-family: 'Instrument Serif', serif; font-size: 24px; color: #d6d3f0">{{date}}</div>
+  </div>
+
+  <!-- eclipse -->
+  <div style="position: absolute; left: 720px; top: 455px; width: 0; height: 0">
+    <div style="position: absolute; left: -84px; top: -84px; width: 168px; height: 168px; border-radius: 50%; background: #000; animation: {{eclipseAnim}}"></div>
+    <div aria-hidden="true" style="position: absolute; left: 112px; top: -130px; width: 14px; height: 14px; border-radius: 50%; border: 1.3px solid #efeaff; animation: lk-drift 5s ease-in-out infinite"></div>
+    <div aria-hidden="true" style="position: absolute; left: -170px; top: -60px; width: 46px; height: 46px; border-radius: 50%; border: 1.3px solid rgba(239,234,255,0.8); animation: lk-drift 7s ease-in-out infinite; animation-delay: -2s"></div>
+    <svg aria-hidden="true" width="46" height="46" viewBox="0 0 38 38" style="position: absolute; left: -150px; top: 40px; animation: lk-drift 6s ease-in-out infinite; animation-delay: -1s"><path d="M26 6a14 14 0 1 0 0 26a11 11 0 1 1 0-26z" fill="none" stroke="#efeaff" stroke-width="1.2"></path></svg>
+    <div aria-hidden="true" style="position: absolute; left: 150px; top: 40px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #9a95ff 85%); animation: lk-drift 4s ease-in-out infinite; animation-delay: -3s"></div>
+  </div>
+
+  <!-- password -->
+  <div style="position: absolute; left: 50%; top: 610px; width: 600px; margin-left: -300px; animation: {{shakeAnim}}">
+    <div class="lk-box" style="position: relative; height: 104px; box-sizing: border-box; border: 1px solid {{boxBd}}; display: flex; align-items: center; justify-content: center; gap: 22px; padding: 0 28px; transition: border-color .2s, box-shadow .2s">
+      <span aria-hidden="true" style="width: 14px; height: 14px; box-sizing: border-box; border: 1.5px solid #f4f2ff; background: {{boxFill}}; flex: none; transition: background .2s"></span>
+      <sc-if value="{{hasDots}}" hint-placeholder-val="{{ false }}">
+        <span aria-hidden="true" style="display: flex; gap: 8px; align-items: center"><sc-for list="{{dots}}" as="d" hint-placeholder-count="0"><span class="lk-d"></span></sc-for></span>
+      </sc-if>
+      <sc-if value="{{noDots}}" hint-placeholder-val="{{ true }}">
+        <span aria-hidden="true" style="font-weight: 700; font-size: 44px; letter-spacing: -0.03em; color: #8e8ba8">love?</span>
+      </sc-if>
+      <span aria-hidden="true" class="caret" style="width: 2px; height: 34px; background: #b9b4ff; margin-left: -12px"></span>
+      <label for="lk-pass" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Password</label>
+      <input id="lk-pass" class="lk-in" type="password" autocomplete="current-password" value="{{pass}}" onChange="{{onInput}}" onKeyDown="{{onKey}}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: none; background: transparent; cursor: text">
+    </div>
+    <div role="status" style="margin-top: 14px; display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: {{statusC}}">
+      <span>{{status}}</span><span>⏎ unlock</span>
+    </div>
+  </div>
+
+  <!-- bottom corners: what is waiting for you -->
+  <div class="corner" style="position: absolute; left: 40px; bottom: 34px; animation-delay: .1s">Next<b>11:00 review renders</b></div>
+  <div class="corner" style="position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); text-align: center; animation-delay: .15s">Playing<b>[track title] — [artist]</b></div>
+  <div class="corner" style="position: absolute; right: 40px; bottom: 34px; text-align: right; animation-delay: .2s">Notifications<b>3 held</b></div>
+  <div style="position: absolute; left: 50%; top: 770px; transform: translateX(-50%); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #8e8ba8; white-space: nowrap">if this lock ever dies, hyprlock takes over · nothing unlocks without PAM</div>
+
+  <sc-if value="{{unlocked}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #ffffff 0%, #d4d0ff 30%, #6b6ef5 70%, #2a2650 100%); animation: lk-fade 1.4s .6s ease forwards; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 72px; letter-spacing: -0.05em; color: #0d0c1a">welcome back.</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pass: '', phase: 'idle', tries: 0, shake: 0 };
+  }
+  componentDidMount() { this._iv = setInterval(() => this.forceUpdate(), 15000); }
+  componentWillUnmount() { clearTimeout(this._t); clearInterval(this._iv); }
+  renderVals() {
+    const { pass, phase, tries, shake } = this.state;
+    const now = new Date();
+    const h = now.getHours();
+    const dots = pass.split('').slice(0, 16).map((_, i) => ({ i }));
+    return {
+      clock: ((h + 11) % 12 + 1) + ':' + String(now.getMinutes()).padStart(2, '0'),
+      date: now.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' }),
+      pass, dots,
+      hasDots: dots.length > 0, noDots: dots.length === 0,
+      boxFill: phase === 'ok' ? '#f4f2ff' : 'transparent',
+      boxBd: phase === 'bad' ? '#ffb4ae' : '#f4f2ff',
+      unlocked: phase === 'ok',
+      status: phase === 'bad' ? 'not quite · ' + tries + (tries === 1 ? ' attempt' : ' attempts') : phase === 'ok' ? 'PAM says yes · unlocking…' : pass ? dots.length + ' chars' : 'type to begin',
+      statusC: phase === 'bad' ? '#ffb4ae' : '#a8a6c4',
+      eclipseAnim: phase === 'ok' ? 'lk-open .9s cubic-bezier(.6,0,.2,1) forwards, lk-glow 4s ease-in-out infinite' : 'lk-glow 4s ease-in-out infinite',
+      shakeAnim: phase === 'bad' ? (shake % 2 ? 'lk-shake .4s ease' : 'lk-shake .4s ease 0s 1 normal') : 'none',
+      onInput: (e) => this.setState({ pass: e.target.value, phase: phase === 'bad' ? 'idle' : phase }),
+      onKey: (e) => {
+        if (e.key !== 'Enter' || phase === 'ok') return;
+        if (this.state.pass.length >= 4) {
+          this.setState({ phase: 'ok' });
+          clearTimeout(this._t);
+          this._t = setTimeout(() => this.setState({ phase: 'idle', pass: '', tries: 0 }), 3200);
+        } else {
+          this.setState({ phase: 'bad', pass: '', tries: tries + 1, shake: shake + 1 });
+        }
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

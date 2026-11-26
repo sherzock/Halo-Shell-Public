@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO theme centre, Super+Shift+T</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:1px solid #c9c4ff;outline-offset:3px}
+input:focus{outline:none}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes cardin{from{opacity:0;transform:translateY(12px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes tick{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+@keyframes breathe{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.06)}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#a9a6c8}
+.mono{font-family:'JetBrains Mono',monospace}
+.card{animation:cardin .45s cubic-bezier(.2,.8,.2,1) both}
+.seg{height:38px;background:transparent;border:none;cursor:pointer;font-weight:700;font-size:13px;position:relative;transition:color .3s}
+.chip{height:30px;padding:0 10px;border:1px solid rgba(240,238,255,.3);background:transparent;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11px;color:#d6d3f0}
+.chip:hover{border-color:#c9c4ff}
+.q::placeholder{color:#6f6c8f}
+.t{transition:background .45s ease,color .45s ease,border-color .45s ease}
+.tk{animation:tick .3s cubic-bezier(.3,1.6,.5,1) both}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 55% 38% at 50% 72%, rgba(130,124,255,0.26), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 60%, #1a1738 0%, #0b0a16 60%, #040406 100%)"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .14; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-t"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-t)"></rect></svg>
+
+  <!-- bar -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0">
+    <div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span></span><span>01 / themes</span></div>
+    <span style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; color: #f4f2ff">3:51</span><span style="margin-left: 10px">2026.11.24</span></span>
+    <span style="display: flex; gap: 16px"><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.3</span></span>
+  </div>
+
+  <!-- headline -->
+  <div style="position: absolute; left: 64px; top: 66px">
+    <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.02em">[go]</div>
+    <div style="font-weight: 800; font-size: 108px; line-height: .84; letter-spacing: -0.06em">THEME</div>
+  </div>
+
+  <!-- left column: mode, colours, preview -->
+  <div style="position: absolute; left: 64px; top: 226px; width: 440px">
+    <div class="lbl">[A] MODE · CTRL+T</div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; border: 1px solid rgba(240,238,255,0.35); position: relative">
+      <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{modeX}}%; width: 50%; background: #f4f2ff; transition: left .35s cubic-bezier(.3,1.3,.4,1)"></span>
+      <button class="seg" aria-pressed="{{darkP}}" onClick="{{setDark}}" style="color: {{darkFg}}">dark</button>
+      <button class="seg" aria-pressed="{{lightP}}" onClick="{{setLight}}" style="color: {{lightFg}}">light</button>
+    </div>
+    <div class="lbl" style="margin-top: 16px">[B] COLOURS · CTRL+W</div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; border: 1px solid rgba(240,238,255,0.35); position: relative">
+      <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{srcX}}%; width: 50%; background: #f4f2ff; transition: left .35s cubic-bezier(.3,1.3,.4,1)"></span>
+      <button class="seg" aria-pressed="{{haloP}}" onClick="{{setHalo}}" style="color: {{haloFg}}">HALO periwinkle</button>
+      <button class="seg" aria-pressed="{{wallP}}" onClick="{{setWall}}" style="color: {{wallFg}}">from the wallpaper</button>
+    </div>
+
+    <!-- live preview -->
+    <div class="lbl" style="margin-top: 18px">[C] PREVIEW</div>
+    <div aria-hidden="true" class="t" style="position: relative; margin-top: 8px; width: 440px; height: 262px; overflow: hidden; border: 1px solid rgba(240,238,255,0.45); background: {{pvBase}}">
+      <div class="t" style="position: absolute; inset: 0; background: {{pvWall}}"></div>
+      <div class="t" style="position: absolute; left: 50%; top: 64%; width: 260px; height: 120px; border-radius: 50%; background: radial-gradient(ellipse, {{pvGlow}} 0%, rgba(0,0,0,0) 70%); animation: breathe 5s ease-in-out infinite"></div>
+      <div class="t" style="position: absolute; left: 0; right: 0; top: 0; height: 18px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: {{pvBar}}; border-bottom: 1px solid {{pvLine}}; font-family: 'JetBrains Mono', monospace; font-size: 7px; color: {{pvText}}">
+        <b style="font-family: 'Inter Tight', sans-serif">[go]</b><span class="t" style="width: 8px; height: 8px; border-radius: 50%; background: {{pvAccent}}; box-shadow: 0 0 6px {{pvAccent}}"></span><span style="width: 6px; height: 6px; border-radius: 50%; border: 1px solid {{pvText}}"></span><span style="margin-left: auto">A.NET B.VOL C.BAT N.3</span>
+      </div>
+      <div class="t" style="position: absolute; left: 18px; top: 38px; width: 190px; height: 120px; border: 1px solid {{pvLine}}; background: {{pvPanel}}; padding: 8px 10px; box-sizing: border-box; font-family: 'JetBrains Mono', monospace; font-size: 7.5px; line-height: 1.7; color: {{pvText}}">
+        <div><span class="t" style="color: {{pvAccent}}">~/repos/halo</span> main</div><div>$ halo status</div><div>  bar · island · hub</div><div class="t" style="color: {{pvMuted}}">nothing to commit</div><div>$ <span class="t" style="display: inline-block; width: 5px; height: 8px; background: {{pvAccent}}"></span></div>
+      </div>
+      <div class="t" style="position: absolute; right: 18px; top: 38px; width: 196px; height: 92px; border: 1px solid {{pvLine}}; background: {{pvPanel}}; padding: 10px; box-sizing: border-box; color: {{pvText}}">
+        <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.04em; line-height: 1">3:51</div>
+        <div style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 12px">Tuesday</div>
+        <div class="t" style="margin-top: 10px; height: 4px; background: {{pvTrack}}; position: relative"><span class="t" style="position: absolute; left: 0; top: 0; bottom: 0; width: 64%; background: {{pvAccent}}"></span></div>
+      </div>
+      <div class="t" style="position: absolute; right: 18px; top: 140px; width: 196px; height: 24px; border: 1px solid {{pvLine}}; background: {{pvPanel}}; display: flex; align-items: center; gap: 6px; padding: 0 8px; box-sizing: border-box; font-family: 'JetBrains Mono', monospace; font-size: 7px; color: {{pvText}}"><span class="t" style="width: 10px; height: 10px; border-radius: 50%; background: {{pvAccent}}"></span>notification · Alex</div>
+    </div>
+    <div style="display: flex; gap: 8px; margin-top: 12px; align-items: center">
+      <sc-for list="{{swatches}}" as="sw" hint-placeholder-count="6">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 66px"><span class="t" style="width: 28px; height: 28px; border-radius: 50%; background: {{sw.c}}; box-shadow: 0 0 0 1px rgba(240,238,255,0.35)"></span><span class="mono" style="font-size: 9px; color: #a9a6c8">{{sw.n}}</span></span>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- right column: wallpapers -->
+  <div style="position: absolute; left: 560px; top: 86px; width: 816px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end">
+      <label for="tq" class="lbl">[D] WALLPAPERS · {{wallCount}}</label>
+      <span style="display: flex; gap: 6px">
+        <button class="chip" aria-pressed="{{favP}}" onClick="{{toggleFav}}" style="background: {{favBg}}; color: {{favFg}}">★ favourites</button>
+        <button class="chip" onClick="{{random}}">↻ random · ctrl+r</button>
+      </span>
+    </div>
+    <input id="tq" class="q" autocomplete="off" spellcheck="false" placeholder="search wallpapers" value="{{query}}" onChange="{{onQuery}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 8px; background: transparent; border: none; border-bottom: 1px solid rgba(240,238,255,0.35); color: #f4f2ff; caret-color: #c9c4ff; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -0.03em; padding: 0 0 8px">
+
+    <div style="position: relative; margin-top: 22px">
+      <div aria-hidden="true" style="position: absolute; left: {{hiX}}px; top: {{hiY}}px; width: 204px; height: 162px; border: 1px solid #f4f2ff; box-shadow: 0 0 24px rgba(143,140,255,0.5); opacity: {{hiO}}; transition: left .3s cubic-bezier(.3,1.3,.4,1), top .3s cubic-bezier(.3,1.3,.4,1); pointer-events: none"></div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 16px">
+        <sc-for list="{{walls}}" as="w" hint-placeholder-count="12">
+          <div class="card" style="animation-delay: {{w.delay}}ms">
+            <button onClick="{{w.pick}}" aria-label="{{w.aria}}" style="display: block; width: 192px; height: 116px; padding: 0; border: 1px solid rgba(240,238,255,0.3); cursor: pointer; background: {{w.bg}}; position: relative; overflow: hidden">
+              <span aria-hidden="true" style="position: absolute; left: -10px; right: -10px; top: 62%; height: 1px; background: {{w.line}}; box-shadow: 0 0 8px {{w.glow}}"></span>
+            </button>
+            <div style="display: flex; align-items: center; gap: 8px; height: 30px">
+              <span class="mono" style="font-size: 10px; color: #a9a6c8">{{w.num}}</span>
+              <span style="font-weight: 600; font-size: 13px">{{w.name}}</span>
+              <span style="display: flex; gap: 2px; margin-left: auto">
+                <sc-for list="{{w.pal}}" as="p" hint-placeholder-count="4"><span style="width: 8px; height: 8px; background: {{p}}"></span></sc-for>
+              </span>
+              <button aria-label="{{w.favAria}}" aria-pressed="{{w.favP}}" onClick="{{w.fav}}" style="width: 22px; height: 22px; padding: 0; border: none; background: transparent; cursor: pointer; color: {{w.starC}}; font-size: 13px">★</button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{noWalls}}" hint-placeholder-val="{{ false }}"><div style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 28px; color: #c9c6e6">nothing matches.</div></sc-if>
+    </div>
+  </div>
+
+  <!-- apply -->
+  <div style="position: absolute; left: 560px; right: 64px; bottom: 40px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+    <div>
+      <div class="lbl">APPLIES TO</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; max-width: 660px">
+        <sc-for list="{{apps}}" as="a" hint-placeholder-count="10">
+          <span class="mono" style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: {{a.c}}"><span class="tk" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: {{a.dot}}; animation-delay: {{a.delay}}ms"></span>{{a.name}}</span>
+        </sc-for>
+      </div>
+    </div>
+    <button onClick="{{apply}}" style="flex: none; height: 52px; padding: 0 26px; border: none; cursor: pointer; background: #f4f2ff; color: #0b0a16; font-weight: 800; font-size: 18px; letter-spacing: -0.02em">{{applyLabel}}</button>
+  </div>
+  <div class="mono" style="position: absolute; left: 64px; bottom: 40px; width: 440px; font-size: 10.5px; line-height: 1.6; color: #a9a6c8">type filters · ← → ↑ ↓ move · ⏎ apply · esc<br>ctrl+f favourite · ctrl+t mode · ctrl+w colours · ctrl+r random</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.wallsDef = [
+      ['horizon', '#08070f', '#2e2a63', '#c9c4ff', '#6b6ef5'],
+      ['eclipse', '#000000', '#1d1a40', '#f4f2ff', '#8f8cff'],
+      ['tide', '#04121a', '#0f4c5c', '#9ff0ff', '#3fb6c8'],
+      ['dune', '#140b06', '#5c3218', '#ffd2a1', '#e08a4b'],
+      ['aurora', '#050d0a', '#1f5c45', '#b5ffd9', '#3ccf91'],
+      ['cinder', '#0f0505', '#5a1d1d', '#ffb4a1', '#e0574b'],
+      ['glacier', '#0a0f16', '#3a4a63', '#e6f0ff', '#8fb4ff'],
+      ['bloom', '#12060f', '#5a1f4c', '#ffc4ef', '#e05cc0'],
+      ['signal', '#0d0d0d', '#3a3a3a', '#ffffff', '#b0b0b0'],
+      ['paper', '#e9e9ee', '#c9c9d6', '#ffffff', '#5b5ef0'],
+      ['nocturne', '#03030a', '#141a3a', '#8fa8ff', '#4f6bff'],
+      ['prism', '#07060c', '#3b2a63', '#ffd6f5', '#b07bff']
+    ].map(([name, base, mid, glow, accent], i) => ({ name, base, mid, glow, accent, i }));
+    this.appsDef = ['kitty', 'btop', 'Zen', 'spicetify', 'vesktop', 'mpv', 'Qt / GTK', 'GRUB', 'SDDM', 'Plymouth'];
+    this.state = { mode: 'dark', src: 'halo', sel: 0, query: '', favOnly: false, favs: { 0: true, 1: true, 9: true }, applied: -1, applying: false };
+  }
+  componentWillUnmount() { clearTimeout(this._t); }
+  wallBg(w) {
+    return 'radial-gradient(ellipse 55% 40% at 50% 62%, ' + w.glow + ' 0%, ' + w.mid + ' 38%, rgba(0,0,0,0) 72%), linear-gradient(180deg, ' + w.base + ' 0%, ' + w.base + ' 61%, ' + w.mid + ' 62%, ' + w.base + ' 100%)';
+  }
+  renderVals() {
+    const s = this.state;
+    const q = s.query.trim().toLowerCase();
+    const list = this.wallsDef.filter((w) => (!q || w.name.includes(q)) && (!s.favOnly || s.favs[w.i]));
+    const selIdx = Math.max(0, list.findIndex((w) => w.i === s.sel));
+    const cur = this.wallsDef[s.sel];
+    const light = s.mode === 'light';
+    const accent = s.src === 'wall' ? cur.accent : (light ? '#5b5ef0' : '#6b6ef5');
+    const pal = light
+      ? { base: '#e9e9ee', panel: 'rgba(246,246,249,0.86)', text: '#141418', muted: '#3c3c46', line: 'rgba(20,20,24,0.35)', bar: 'rgba(233,233,238,0.85)', track: 'rgba(20,20,24,0.15)' }
+      : { base: '#040406', panel: 'rgba(8,7,16,0.82)', text: '#f4f2ff', muted: '#a9a6c8', line: 'rgba(240,238,255,0.4)', bar: 'rgba(4,4,6,0.7)', track: 'rgba(240,238,255,0.15)' };
+    const done = s.applied;
+    return {
+      modeX: light ? 50 : 0, darkP: light ? 'false' : 'true', lightP: light ? 'true' : 'false',
+      darkFg: light ? '#f4f2ff' : '#0b0a16', lightFg: light ? '#0b0a16' : '#f4f2ff',
+      setDark: () => this.setState({ mode: 'dark' }), setLight: () => this.setState({ mode: 'light' }),
+      srcX: s.src === 'wall' ? 50 : 0, haloP: s.src === 'halo' ? 'true' : 'false', wallP: s.src === 'wall' ? 'true' : 'false',
+      haloFg: s.src === 'halo' ? '#0b0a16' : '#f4f2ff', wallFg: s.src === 'wall' ? '#0b0a16' : '#f4f2ff',
+      setHalo: () => this.setState({ src: 'halo' }), setWall: () => this.setState({ src: 'wall' }),
+      pvBase: pal.base, pvWall: light ? 'linear-gradient(180deg, rgba(233,233,238,0.55), rgba(233,233,238,0.2)), ' + this.wallBg(cur) : this.wallBg(cur),
+      pvGlow: cur.glow, pvBar: pal.bar, pvLine: pal.line, pvText: pal.text, pvMuted: pal.muted, pvPanel: pal.panel, pvTrack: pal.track, pvAccent: accent,
+      swatches: [['ground', pal.base], ['panel', light ? '#f6f6f9' : '#0b0a16'], ['text', pal.text], ['muted', pal.muted], ['accent', accent], ['glow', s.src === 'wall' ? cur.glow : (light ? '#a9a6ff' : '#c9c4ff')]].map(([n, c]) => ({ n, c })),
+      wallCount: list.length + (q || s.favOnly ? ' OF ' + this.wallsDef.length : ''),
+      query: s.query, onQuery: (e) => this.setState({ query: e.target.value }),
+      favP: s.favOnly ? 'true' : 'false', favBg: s.favOnly ? '#f4f2ff' : 'transparent', favFg: s.favOnly ? '#0b0a16' : '#d6d3f0',
+      toggleFav: () => this.setState({ favOnly: !s.favOnly }),
+      random: () => { let r = s.sel; while (r === s.sel) r = Math.floor(Math.random() * this.wallsDef.length); this.setState({ sel: r, query: '', favOnly: false }); },
+      hiX: (selIdx % 4) * 208 - 6, hiY: Math.floor(selIdx / 4) * 162 - 6, hiO: list.some((w) => w.i === s.sel) ? 1 : 0,
+      walls: list.map((w, k) => ({
+        name: w.name, num: String(w.i + 1).padStart(2, '0'), delay: k * 25,
+        aria: 'Wallpaper ' + w.name, bg: this.wallBg(w), line: w.glow, glow: w.accent,
+        pal: [w.base, w.mid, w.accent, w.glow],
+        favP: s.favs[w.i] ? 'true' : 'false', favAria: (s.favs[w.i] ? 'Unfavourite ' : 'Favourite ') + w.name,
+        starC: s.favs[w.i] ? '#f4f2ff' : 'rgba(240,238,255,0.25)',
+        pick: () => this.setState({ sel: w.i }),
+        fav: () => this.setState({ favs: { ...s.favs, [w.i]: !s.favs[w.i] } })
+      })),
+      noWalls: list.length === 0,
+      apps: this.appsDef.map((name, i) => ({ name, k: done, delay: i * 90, dot: done >= 0 ? accent : 'rgba(240,238,255,0.25)', c: done >= 0 ? '#f4f2ff' : '#a9a6c8' })),
+      applyLabel: s.applying ? 'applying…' : done >= 0 ? 'applied ✓' : 'apply ⏎',
+      apply: () => {
+        this.setState({ applying: true, applied: -1 });
+        clearTimeout(this._t);
+        this._t = setTimeout(() => this.setState({ applying: false, applied: Date.now() }), 450);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

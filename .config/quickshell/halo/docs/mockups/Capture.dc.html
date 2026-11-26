@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO screenshot: shot-frame, shot-popup and pin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+a{color:#c9c4ff}a:hover{color:#ffffff}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:1px solid #c9c4ff;outline-offset:2px}
+@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+@keyframes popin{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes drain{from{width:100%}to{width:0%}}
+@keyframes dimin{from{opacity:0}to{opacity:1}}
+@keyframes pinin{from{opacity:0;transform:scale(.6) rotate(-4deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes march{to{background-position:16px 0,0 16px,-16px 0,0 -16px}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#a9a6c8}
+.mono{font-family:'JetBrains Mono',monospace}
+.seg{height:40px;white-space:nowrap;padding:0 14px;background:transparent;border:none;border-right:1px solid rgba(240,238,255,.2);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11.5px;display:flex;align-items:center;gap:8px;transition:background .2s,color .2s}
+.seg b{font-weight:700;padding:1px 5px;border:1px solid currentColor;font-size:10px}
+.pbtn{height:34px;padding:0 6px;white-space:nowrap;background:transparent;border:1px solid rgba(240,238,255,.35);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11px}
+.pbtn:hover{border-color:#c9c4ff}
+.win{position:absolute;box-sizing:border-box;border:1px solid rgba(240,238,255,.5);background:rgba(8,7,16,.82)}
+.win .t{height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid rgba(240,238,255,.15);font-family:'JetBrains Mono',monospace;font-size:10px;color:#c9c6e6}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff; user-select: none">
+  <!-- the desktop being captured -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 50% 35% at 50% 70%, rgba(130,124,255,0.4), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 60%, #1d1a40 0%, #0b0a16 60%, #040406 100%)"></div>
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); backdrop-filter: blur(12px); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0"><div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: -0.02em; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span aria-label="Workspace 1" style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span aria-label="Workspace 2, active" style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span aria-label="Workspace 3" style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span aria-label="Workspace 4" style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span></span><span>02 / kitty — ~/repos/rice</span></div><div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; color: #f4f2ff">1:52</span><span style="margin-left: 10px">2026.11.24</span></div><div style="display: flex; align-items: center; gap: 16px"><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.3</span></div></div>
+  <div class="win" style="left: 24px; top: 56px; width: 640px; height: 420px">
+    <div class="t"><span>kitty — ~/repos/rice</span><span>□</span></div>
+    <div class="mono" style="padding: 14px 16px; font-size: 13px; line-height: 1.75; color: #e8e6fa">
+      <div><span style="color: #a29fff">~/repos/rice</span> main ↑2</div>
+      <div>$ rice-doctor.sh</div>
+      <div>✓ rice.service          active · 7 parts</div>
+      <div>✓ hypridle.service      active</div>
+      <div>✓ privacy-watch.service active</div>
+      <div>✓ hyprland.lua          no config errors</div>
+      <div>✓ qml syntax            ok</div>
+      <div style="color: #a9a6c8">all good. nothing to fix.</div>
+      <div>$ <span style="display: inline-block; width: 8px; height: 14px; background: #f4f2ff; vertical-align: -2px; animation: blink 1s steps(1) infinite"></span></div>
+    </div>
+  </div>
+  <div class="win" style="left: 24px; top: 492px; width: 640px; height: 384px">
+    <div class="t"><span>nvim — shot-popup/shell.qml</span><span>□</span></div>
+    <div class="mono" style="padding: 12px 16px; font-size: 12px; line-height: 1.7; color: #c9c6e6; white-space: pre"><span style="color: #a29fff">FloatingWindow</span> {
+  title: "shot-popup"
+  <span style="color: #a29fff">Timer</span> { interval: 8000; running: !hover.hovered }
+  <span style="color: #a29fff">Row</span> {
+    <span style="color: #a29fff">Btn</span> { text: "Edit";  key: "E" }
+    <span style="color: #a29fff">Btn</span> { text: "Text";  key: "T" }   <span style="color: #6f6c8f">// tesseract eng+spa</span>
+    <span style="color: #a29fff">Btn</span> { text: "Pin";   key: "P" }
+    <span style="color: #a29fff">Btn</span> { text: "Save";  key: "S" }
+  }
+}</div>
+  </div>
+  <div class="win" style="left: 680px; top: 56px; width: 736px; height: 820px">
+    <div class="t"><span>Zen — Hyprland Wiki · Dispatchers</span><span>□</span></div>
+    <div style="padding: 34px 40px">
+      <div style="font-weight: 800; font-size: 52px; letter-spacing: -0.04em">Dispatchers</div>
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 22px">
+        <span style="height: 9px; width: 92%; background: rgba(240,238,255,0.18)"></span><span style="height: 9px; width: 84%; background: rgba(240,238,255,0.18)"></span><span style="height: 9px; width: 88%; background: rgba(240,238,255,0.18)"></span><span style="height: 9px; width: 61%; background: rgba(240,238,255,0.18)"></span>
+      </div>
+      <div style="margin-top: 34px; height: 260px; background: radial-gradient(circle at 50% 60%, #fff 0%, #a29fff 25%, #2e2a63 60%, #0b0a16 100%); border: 1px solid rgba(240,238,255,0.3)"></div>
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 30px">
+        <span style="height: 9px; width: 90%; background: rgba(240,238,255,0.18)"></span><span style="height: 9px; width: 76%; background: rgba(240,238,255,0.18)"></span><span style="height: 9px; width: 82%; background: rgba(240,238,255,0.18)"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SHOT-FRAME ===== -->
+  <sc-if value="{{framing}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; animation: dimin .25s ease both">
+      <div onMouseDown="{{down}}" onMouseMove="{{move}}" onMouseUp="{{up}}" style="position: absolute; inset: 0; cursor: crosshair">
+        <div aria-hidden="true" style="position: absolute; left: 0; top: 0; right: 0; height: {{sy}}px; background: rgba(4,4,6,0.62)"></div>
+        <div aria-hidden="true" style="position: absolute; left: 0; top: {{sb}}px; right: 0; bottom: 0; background: rgba(4,4,6,0.62)"></div>
+        <div aria-hidden="true" style="position: absolute; left: 0; top: {{sy}}px; width: {{sx}}px; height: {{sh}}px; background: rgba(4,4,6,0.62)"></div>
+        <div aria-hidden="true" style="position: absolute; left: {{sr}}px; top: {{sy}}px; right: 0; height: {{sh}}px; background: rgba(4,4,6,0.62)"></div>
+        <div aria-hidden="true" style="position: absolute; left: {{sx}}px; top: 0; bottom: 0; width: 1px; background: rgba(240,238,255,0.18)"></div>
+        <div aria-hidden="true" style="position: absolute; left: {{srm}}px; top: 0; bottom: 0; width: 1px; background: rgba(240,238,255,0.18)"></div>
+        <div aria-hidden="true" style="position: absolute; top: {{sy}}px; left: 0; right: 0; height: 1px; background: rgba(240,238,255,0.18)"></div>
+        <div aria-hidden="true" style="position: absolute; top: {{sbm}}px; left: 0; right: 0; height: 1px; background: rgba(240,238,255,0.18)"></div>
+        <div aria-hidden="true" style="position: absolute; left: {{sx}}px; top: {{sy}}px; width: {{sw}}px; height: {{sh}}px; box-sizing: border-box; border: 1px solid #f4f2ff; box-shadow: 0 0 30px rgba(143,140,255,0.35)">
+          <span style="position: absolute; left: -4px; top: -4px; width: 14px; height: 14px; border-left: 3px solid #fff; border-top: 3px solid #fff"></span>
+          <span style="position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-right: 3px solid #fff; border-top: 3px solid #fff"></span>
+          <span style="position: absolute; left: -4px; bottom: -4px; width: 14px; height: 14px; border-left: 3px solid #fff; border-bottom: 3px solid #fff"></span>
+          <span style="position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px; border-right: 3px solid #fff; border-bottom: 3px solid #fff"></span>
+          <span class="mono" style="position: absolute; left: 0; top: -26px; font-size: 11px; padding: 2px 6px; background: #f4f2ff; color: #0b0a16; font-weight: 700; white-space: nowrap">{{dims}}</span>
+          <span class="mono" style="position: absolute; right: 0; bottom: -22px; font-size: 10px; color: #c9c6e6; white-space: nowrap">{{origin}}</span>
+        </div>
+      </div>
+      <sc-if value="{{windowMode}}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{pickKitty}}" aria-label="Capture the kitty window" style="position: absolute; left: 24px; top: 56px; width: 640px; height: 420px; background: transparent; border: none; cursor: pointer"></button>
+        <button onClick="{{pickNvim}}" aria-label="Capture the nvim window" style="position: absolute; left: 24px; top: 492px; width: 640px; height: 384px; background: transparent; border: none; cursor: pointer"></button>
+        <button onClick="{{pickZen}}" aria-label="Capture the Zen window" style="position: absolute; left: 680px; top: 56px; width: 736px; height: 820px; background: transparent; border: none; cursor: pointer"></button>
+      </sc-if>
+
+      <div style="position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: stretch; border: 1px solid rgba(240,238,255,0.55); background: rgba(8,7,16,0.92); backdrop-filter: blur(14px)">
+        <span class="lbl" style="display: flex; align-items: center; padding: 0 12px; border-right: 1px solid rgba(240,238,255,0.2)">WHAT</span>
+        <sc-for list="{{whats}}" as="w" hint-placeholder-count="3"><button class="seg" aria-pressed="{{w.on}}" onClick="{{w.pick}}" style="background: {{w.bg}}; color: {{w.fg}}"><b>{{w.k}}</b>{{w.label}}</button></sc-for>
+        <span class="lbl" style="display: flex; align-items: center; padding: 0 12px; border-right: 1px solid rgba(240,238,255,0.2)">THEN</span>
+        <sc-for list="{{thens}}" as="t" hint-placeholder-count="3"><button class="seg" onClick="{{t.go}}"><b>{{t.k}}</b>{{t.label}}</button></sc-for>
+        <span class="mono" style="display: flex; align-items: center; padding: 0 12px; font-size: 10.5px; color: #a9a6c8; white-space: nowrap">esc · right-click cancels</span>
+      </div>
+      <div class="lbl" style="position: absolute; left: 50%; top: 52px; transform: translateX(-50%); padding: 6px 10px; background: rgba(4,4,6,0.8); border: 1px solid rgba(240,238,255,0.3)">SUPER + S · SCREEN FROZEN · DRAG TO SELECT</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{flash}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; inset: 0; background: #fff; animation: flash .35s ease-out forwards; pointer-events: none"></div></sc-if>
+
+  <!-- ===== PIN ===== -->
+  <sc-if value="{{pinned}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: {{pinX}}px; top: 70px; width: {{pinW}}px; height: {{pinH}}px; box-sizing: border-box; border: 1px solid #f4f2ff; box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 0 4px rgba(4,4,6,0.6); animation: pinin .45s cubic-bezier(.3,1.4,.4,1) both; overflow: hidden; background: #0b0a16; opacity: {{pinOp}}">
+      <div style="transform: scale({{pinScale}}); transform-origin: 0 0; width: 640px">
+        <div class="mono" style="padding: 14px 16px; font-size: 13px; line-height: 1.75; color: #e8e6fa">
+          <div><span style="color: #a29fff">~/repos/rice</span> main ↑2</div><div>$ rice-doctor.sh</div><div>✓ rice.service          active · 7 parts</div><div>✓ hypridle.service      active</div><div>✓ privacy-watch.service active</div>
+        </div>
+      </div>
+      <div class="mono" style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: rgba(4,4,6,0.85); font-size: 9.5px; color: #c9c6e6"><span>PINNED · all workspaces</span><span style="display: flex; gap: 6px"><button class="pbtn" style="height: 22px; padding: 0 6px; font-size: 9.5px" onClick="{{fade}}">opacity {{pinPct}}</button><button class="pbtn" style="height: 22px; padding: 0 6px; font-size: 9.5px" onClick="{{unpin}}" aria-label="Close pinned shot">×</button></span></div>
+    </div>
+  </sc-if>
+
+  <!-- ===== SHOT-POPUP ===== -->
+  <sc-if value="{{popup}}" hint-placeholder-val="{{ false }}">
+    <div onMouseEnter="{{hoverOn}}" onMouseLeave="{{hoverOff}}" style="position: absolute; right: 24px; bottom: 24px; width: 420px; box-sizing: border-box; border: 1px solid rgba(240,238,255,0.6); background: rgba(8,7,16,0.92); backdrop-filter: blur(16px); animation: popin .4s cubic-bezier(.2,.8,.2,1) both">
+      <div style="height: 2px; background: rgba(240,238,255,0.1); position: relative; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; background: #c9c4ff; animation: drain 8s linear forwards; animation-play-state: {{drainState}}"></span></div>
+      <div style="display: flex; gap: 14px; padding: 14px">
+        <button onClick="{{pin}}" aria-label="Pin the shot" style="width: 150px; height: 96px; flex: none; padding: 0; border: 1px solid rgba(240,238,255,0.5); background: #0b0a16; cursor: pointer; overflow: hidden; position: relative">
+          <span class="mono" style="position: absolute; left: 6px; top: 6px; font-size: 6.5px; line-height: 1.7; color: #e8e6fa; text-align: left; white-space: pre">~/repos/rice main ↑2
+$ rice-doctor.sh
+✓ rice.service    active
+✓ hypridle        active
+✓ privacy-watch   active</span>
+        </button>
+        <div style="flex: 1; min-width: 0">
+          <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.02em">{{popTitle}}</div>
+          <div class="mono" style="font-size: 10.5px; color: #a9a6c8; margin-top: 4px">{{popSub}}</div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 12px">
+            <button class="pbtn" onClick="{{edit}}">E edit</button><button class="pbtn" onClick="{{ocr}}">T text</button><button class="pbtn" onClick="{{pin}}">P pin</button><button class="pbtn" onClick="{{save}}">S save</button>
+          </div>
+        </div>
+      </div>
+      <sc-if value="{{ocrOn}}" hint-placeholder-val="{{ false }}">
+        <div style="border-top: 1px solid rgba(240,238,255,0.18); padding: 12px 14px">
+          <div class="lbl">RECOGNIZED · TESSERACT ENG+SPA · COPIED</div>
+          <div class="mono" style="margin-top: 8px; font-size: 11.5px; line-height: 1.6; color: #e8e6fa; white-space: pre">~/repos/rice main ↑2
+$ rice-doctor.sh
+rice.service active · 7 parts
+hypridle.service active</div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+    <button class="pbtn" onClick="{{again}}" style="position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); height: 40px; padding: 0 18px; background: rgba(8,7,16,0.9); font-weight: 700">SUPER + S · take another</button>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { phase: 'frame', what: 'region', sel: { x: 40, y: 82, w: 560, h: 250 }, drag: null, flash: false, popTitle: '', popSub: '', ocr: false, pinned: false, pinOp: 1, hover: false };
+    this.timers = [];
+  }
+  later(fn, ms) { const t = setTimeout(fn, ms); this.timers.push(t); return t; }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+  pt(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: Math.round((e.clientX - r.left) * 1440 / r.width), y: Math.round((e.clientY - r.top) * 900 / r.height) };
+  }
+  shoot(action) {
+    const titles = { copy: ['copied to clipboard', 'png · ' + this.state.sel.w + ' × ' + this.state.sel.h], save: ['saved and copied', '~/Pictures/Screenshots/shot-0152.png'], edit: ['opened in satty', 'saving copies it again'] };
+    this.setState({ flash: true, phase: 'popup', popTitle: titles[action][0], popSub: titles[action][1], ocr: false });
+    this.later(() => this.setState({ flash: false }), 400);
+    clearTimeout(this._close);
+    this._close = this.later(() => { if (!this.state.hover && this.state.phase === 'popup') this.setState({ phase: 'done' }); }, 8400);
+  }
+  renderVals() {
+    const s = this.state;
+    const sel = s.sel;
+    const whats = [['region', 'R', 'Region'], ['window', 'W', 'Window'], ['screen', 'S', 'Screen']].map(([id, k, label]) => ({
+      k, label, on: s.what === id ? 'true' : 'false', bg: s.what === id ? '#f4f2ff' : 'transparent', fg: s.what === id ? '#0b0a16' : '#f4f2ff',
+      pick: () => this.setState({ what: id, sel: id === 'screen' ? { x: 0, y: 0, w: 1440, h: 900 } : id === 'window' ? { x: 24, y: 56, w: 640, h: 420 } : { x: 40, y: 82, w: 560, h: 250 } })
+    }));
+    const thens = [['copy', 'C', 'Copy'], ['save', 'D', 'Save'], ['edit', 'E', 'Edit']].map(([id, k, label]) => ({ k, label, go: () => this.shoot(id) }));
+    const pinScale = 0.55;
+    return {
+      framing: s.phase === 'frame',
+      windowMode: s.what === 'window',
+      sx: sel.x, sy: sel.y, sw: sel.w, sh: sel.h, sr: sel.x + sel.w, sb: sel.y + sel.h, srm: sel.x + sel.w - 1, sbm: sel.y + sel.h - 1,
+      dims: sel.w + ' × ' + sel.h, origin: sel.x + ', ' + sel.y,
+      whats, thens,
+      down: (e) => { if (s.what !== 'region') return; const p = this.pt(e); this.setState({ drag: p, sel: { x: p.x, y: p.y, w: 1, h: 1 } }); },
+      move: (e) => { if (!this.state.drag) return; const p = this.pt(e), d = this.state.drag; this.setState({ sel: { x: Math.min(p.x, d.x), y: Math.min(p.y, d.y), w: Math.max(1, Math.abs(p.x - d.x)), h: Math.max(1, Math.abs(p.y - d.y)) } }); },
+      up: () => this.setState({ drag: null }),
+      pickKitty: () => this.setState({ sel: { x: 24, y: 56, w: 640, h: 420 } }),
+      pickNvim: () => this.setState({ sel: { x: 24, y: 492, w: 640, h: 384 } }),
+      pickZen: () => this.setState({ sel: { x: 680, y: 56, w: 736, h: 820 } }),
+      flash: s.flash,
+      popup: s.phase === 'popup', done: s.phase === 'done',
+      popTitle: s.popTitle, popSub: s.popSub,
+      drainState: s.hover ? 'paused' : 'running',
+      hoverOn: () => this.setState({ hover: true }),
+      hoverOff: () => { this.setState({ hover: false }); clearTimeout(this._close); this._close = this.later(() => { if (this.state.phase === 'popup') this.setState({ phase: 'done' }); }, 3000); },
+      ocrOn: s.ocr,
+      ocr: () => this.setState({ ocr: true }),
+      edit: () => this.setState({ popTitle: 'opened in satty', popSub: 'saving copies it again' }),
+      save: () => this.setState({ popTitle: 'saved and copied', popSub: '~/Pictures/Screenshots/shot-0152.png' }),
+      pin: () => this.setState({ pinned: true, pinOp: 1 }),
+      pinned: s.pinned, pinOp: s.pinOp, pinPct: Math.round(s.pinOp * 100) + '%',
+      pinW: Math.round(Math.min(sel.w, 640) * pinScale), pinH: Math.round(Math.min(sel.h, 420) * pinScale) + 20, pinScale, pinX: 1416 - Math.round(Math.min(sel.w, 640) * pinScale),
+      fade: () => this.setState({ pinOp: s.pinOp <= 0.4 ? 1 : +(s.pinOp - 0.2).toFixed(1) }),
+      unpin: () => this.setState({ pinned: false }),
+      again: () => this.setState({ phase: 'frame', what: 'region', sel: { x: 40, y: 82, w: 560, h: 250 }, ocr: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

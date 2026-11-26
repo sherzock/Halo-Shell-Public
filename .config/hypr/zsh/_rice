@@ -1,0 +1,41 @@
+#compdef rice
+# zsh completion for `rice` (~/.config/hypr/scripts/rice.sh). On fpath via ~/.zshrc.
+_rice() {
+  local -a cmds
+  cmds=(
+    'doctor:health report (fix, qml, json)'
+    'check:commit gate (--all or files)'
+    'status:shell parts'
+    'restart:restart the shell or one part'
+    'logs:shell log'
+    'theme:switch theme'
+    'update:safe system update'
+    'rollback:undo an update'
+    'history:past updates'
+    'docs:regenerate docs/keys.md'
+    'shots:README captures'
+    'sheet:panel contact sheet'
+    'video:demo video'
+    'soak:long-uptime test (memory, CPU, Hyprland desyncs)'
+    'motion:animation check (jumps, stalls, pops)'
+    'safe:safe mode (only bar, notifications, launcher, OSD)'
+    'rescue:restart the shell after a crash loop'
+    'help:usage'
+  )
+  if (( CURRENT == 2 )); then _describe 'command' cmds; return; fi
+  case $words[2] in
+    doctor)   _values 'mode' fix qml json ;;
+    check)    _alternative 'flag:flag:(--all)' 'files:file:_files' ;;
+    restart)  _values 'part' bar notifications osd launcher desktop shelf hub music power keys setups welcome overview themes switcher ;;
+    safe)     _values 'mode' on off ;;
+    motion)   _values 'scenario' music power keys setups overview themes hub switcher --keep --list ;;
+    logs)     _values 'flag' -f ;;
+    theme)    _values 'theme' dark light wall-dark wall-light ;;
+    update)   _values 'flag' --no-snapshot ;;
+    rollback) local -a ids; ids=(${(f)"$(ls -1 ${XDG_STATE_HOME:-$HOME/.local/state}/rice/updates 2>/dev/null)"})
+              _alternative 'flag:flag:(--dry-run)' "id:update:(${ids[*]})" ;;
+    sheet)    _values 'flag' --all-themes --only --baseline --compare ;;
+    shots)    _values 'theme' dark light wall-dark wall-light --video ;;
+  esac
+}
+_rice "$@"

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO settings, Super+I</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:1px solid #c9c4ff;outline-offset:3px}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes secin{from{opacity:0;transform:translateY(12px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes secin2{from{opacity:0;transform:translateY(12px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes toast{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes barin{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#a9a6c8}
+.mono{font-family:'JetBrains Mono',monospace}
+.nav{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;width:100%;height:40px;padding:0 10px;background:transparent;border:none;cursor:pointer;text-align:left;position:relative;transition:color .25s}
+.grp{break-inside:avoid;display:inline-block;width:100%;margin-bottom:26px;position:relative;padding-top:10px}
+.grp::before{content:"";position:absolute;left:-12px;right:-12px;top:-1px;height:1px;background:rgba(240,238,255,.22)}
+.grp::after{content:"";position:absolute;top:-12px;height:24px;left:-1px;width:1px;background:rgba(240,238,255,.3)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px;border-bottom:1px solid rgba(240,238,255,.06)}
+.tg{position:relative;width:46px;height:24px;flex:none;border-radius:12px;border:1px solid rgba(240,238,255,.45);cursor:pointer;padding:0;transition:background .25s,border-color .25s}
+.tg span{position:absolute;top:3px;width:16px;height:16px;border-radius:50%;transition:left .3s cubic-bezier(.3,1.3,.4,1),background .25s}
+.sg{height:26px;padding:0 9px;border:1px solid rgba(240,238,255,.25);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:10.5px;transition:background .2s,color .2s}
+.ch{height:28px;padding:0 10px;border:1px solid rgba(240,238,255,.35);background:transparent;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#e8e6fa}
+.ch:hover{border-color:#c9c4ff}
+.rng{-webkit-appearance:none;appearance:none;width:170px;height:24px;background:transparent;margin:0;cursor:pointer}
+.rng::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,#2e2a63,#8f8cff,#f4f2ff)}
+.rng::-moz-range-track{height:3px;background:linear-gradient(90deg,#2e2a63,#8f8cff,#f4f2ff)}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;border:none;background:radial-gradient(circle at 45% 40%,#fff 0%,#d9d5ff 40%,#7b7ef7 95%);box-shadow:0 0 10px rgba(143,140,255,.8)}
+.rng::-moz-range-thumb{width:16px;height:16px;border-radius:50%;border:none;background:radial-gradient(circle at 45% 40%,#fff 0%,#d9d5ff 40%,#7b7ef7 95%)}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 55% 38% at 50% 74%, rgba(130,124,255,0.28), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 60%, #1a1738 0%, #0b0a16 60%, #040406 100%)"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .13; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-g"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-g)"></rect></svg>
+
+  <!-- bar -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0">
+    <div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span></span><span>01 / settings</span></div>
+    <span style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; color: #f4f2ff">3:58</span><span style="margin-left: 10px">2026.11.24</span></span>
+    <span style="display: flex; gap: 16px"><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.3</span></span>
+  </div>
+
+  <!-- panel -->
+  <div style="position: absolute; left: 64px; top: 72px; width: 1312px; height: 788px; box-sizing: border-box; border: 1px solid rgba(240,238,255,0.42); background: rgba(8,7,16,0.84); backdrop-filter: blur(18px); display: grid; grid-template-columns: 270px minmax(0, 1fr)">
+    <!-- nav -->
+    <div style="border-right: 1px solid rgba(240,238,255,0.14); padding: 26px 16px 20px; display: flex; flex-direction: column">
+      <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.02em; padding-left: 10px">[go]</div>
+      <div style="font-weight: 800; font-size: 46px; line-height: .9; letter-spacing: -0.05em; padding-left: 10px">SETTINGS</div>
+      <div role="tablist" aria-label="Sections" style="position: relative; margin-top: 26px">
+        <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{navY}}px; height: 40px; border: 1px solid rgba(201,196,255,0.8); background: linear-gradient(90deg, rgba(107,110,245,0.22), rgba(107,110,245,0.03)); transition: top .3s cubic-bezier(.3,1.3,.4,1)"></span>
+        <sc-for list="{{navs}}" as="n" hint-placeholder-count="9">
+          <button class="nav" role="tab" aria-selected="{{n.sel}}" onClick="{{n.pick}}" style="color: {{n.c}}"><span class="mono" style="font-size: 10px; color: {{n.nc}}">{{n.num}}</span><span style="font-weight: {{n.w}}; font-size: 16px; letter-spacing: -0.02em">{{n.name}}</span></button>
+        </sc-for>
+      </div>
+      <div class="mono" style="margin-top: auto; padding-left: 10px; font-size: 10px; line-height: 1.6; color: #a9a6c8">~/.config/hypr/settings.json<br>every change applies at once<br>↑ ↓ sections · tab in · esc</div>
+    </div>
+
+    <!-- content -->
+    <div style="position: relative; padding: 28px 40px 0 48px; overflow: hidden">
+      <div style="display: flex; align-items: baseline; gap: 18px; animation: {{secAnim}}">
+        <span style="font-weight: 800; font-size: 64px; line-height: .9; letter-spacing: -0.055em">{{secName}}</span>
+        <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 24px; color: #d6d3f0">{{secSub}}</span>
+      </div>
+      <div style="column-count: 2; column-gap: 48px; margin-top: 30px; animation: {{secAnim}}">
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+          <div class="grp">
+            <div class="lbl" style="color: #e8e6fa">{{g.title}}</div>
+            <sc-if value="{{g.isTimeline}}" hint-placeholder-val="{{ false }}">
+              <div aria-hidden="true" style="position: relative; height: 84px; margin: 12px 6px 4px">
+                <div style="position: absolute; left: 0; right: 0; top: 38px; height: 1px; background: linear-gradient(90deg, #8f8cff, rgba(240,238,255,0.25))"></div>
+                <sc-for list="{{g.marks}}" as="m" hint-placeholder-count="5">
+                  <div style="position: absolute; left: {{m.x}}%; top: 0; bottom: 0; width: 0; transition: left .35s cubic-bezier(.3,1.3,.4,1)">
+                    <span class="mono" style="position: absolute; top: {{m.ty}}px; left: 0; transform: translateX(-50%); font-size: 9.5px; color: #c9c6e6; white-space: nowrap">{{m.t}}</span>
+                    <span style="position: absolute; top: 33px; left: -5px; width: 10px; height: 10px; border-radius: 50%; background: {{m.fill}}; box-shadow: 0 0 0 1.3px #f4f2ff"></span>
+                    <span aria-hidden="true" style="position: absolute; left: 0; top: {{m.stemTop}}px; height: {{m.stemH}}px; width: 1px; background: rgba(240,238,255,0.25)"></span>
+                    <span class="mono" style="position: absolute; top: {{m.ny}}px; left: 0; transform: translateX(-50%); font-size: 9.5px; color: #f4f2ff; white-space: nowrap">{{m.label}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+              <div class="row">
+                <span style="font-size: 14.5px; font-weight: 500; color: #e8e6fa">{{r.label}}</span>
+                <sc-if value="{{r.isToggle}}" hint-placeholder-val="{{ false }}">
+                  <button class="tg" role="switch" aria-checked="{{r.on}}" aria-label="{{r.label}}" onClick="{{r.flip}}" style="background: {{r.tgBg}}; border-color: {{r.tgBd}}"><span style="left: {{r.knobX}}px; background: {{r.knob}}"></span></button>
+                </sc-if>
+                <sc-if value="{{r.isSlider}}" hint-placeholder-val="{{ false }}">
+                  <span style="display: flex; align-items: center; gap: 10px"><input class="rng" type="range" min="{{r.min}}" max="{{r.max}}" step="{{r.step}}" value="{{r.v}}" onChange="{{r.set}}" aria-label="{{r.label}}"><span class="mono" style="width: 64px; text-align: right; font-size: 11px; color: #f4f2ff">{{r.shown}}</span></span>
+                </sc-if>
+                <sc-if value="{{r.isSeg}}" hint-placeholder-val="{{ false }}">
+                  <span style="display: flex; gap: 4px">
+                    <sc-for list="{{r.opts}}" as="o" hint-placeholder-count="3"><button class="sg" aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="background: {{o.bg}}; color: {{o.fg}}; border-color: {{o.bd}}">{{o.t}}</button></sc-for>
+                  </span>
+                </sc-if>
+                <sc-if value="{{r.isInfo}}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size: 11px; color: #c9c6e6; text-align: right">{{r.v}}</span></sc-if>
+                <sc-if value="{{r.isAction}}" hint-placeholder-val="{{ false }}"><button class="ch" onClick="{{r.act}}" style="color: {{r.actC}}; border-color: {{r.actBd}}">{{r.v}}</button></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <!-- confirm / toast -->
+    <sc-if value="{{asking}}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; left: 270px; right: 0; bottom: 0; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; background: #f4f2ff; color: #0b0a16; animation: barin .3s cubic-bezier(.2,.8,.2,1) both">
+        <span style="font-weight: 800; font-size: 16px; letter-spacing: -0.02em">Reset every setting to the HALO defaults? Your export stays.</span>
+        <span style="display: flex; gap: 6px"><button onClick="{{confirmReset}}" style="height: 30px; padding: 0 12px; border: none; background: #0b0a16; color: #f4f2ff; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 11px">⏎ reset</button><button onClick="{{cancel}}" style="height: 30px; padding: 0 12px; border: 1px solid #0b0a16; background: transparent; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 11px">esc keep</button></span>
+      </div>
+    </sc-if>
+  </div>
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+    <div role="status" class="mono" style="position: absolute; right: 88px; bottom: 60px; padding: 9px 14px; border: 1px solid rgba(240,238,255,0.5); background: rgba(8,7,16,0.95); font-size: 11px; animation: toast .3s cubic-bezier(.2,.8,.2,1) both">{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const T = (k, label, v, apply) => ({ k, label, type: 'toggle', apply }), S = (k, label, min, max, step, unit, apply) => ({ k, label, type: 'slider', min, max, step, unit, apply });
+    const G = (k, label, opts, apply) => ({ k, label, type: 'seg', opts, apply }), I = (label, v) => ({ label, type: 'info', v }), A = (label, v, act) => ({ label, type: 'action', v, act });
+    this.sections = [
+      { name: 'Display', sub: 'screen, interface, night light', groups: [
+        ['SCREEN', [S('brightness', 'Brightness', 0, 100, 1, '%', 'brightness.sh'), G('refresh', 'Refresh rate', ['auto', '60', '240'], 'apply hypr'), G('external', 'External monitor', ['extend', 'mirror'], 'apply hypr')]],
+        ['INTERFACE', [S('textsize', 'Text size', 80, 140, 5, '%', 'Theme'), T('reduceMotion', 'Reduce motion', 0, 'Theme.motion'), G('contrast', 'Contrast', ['standard', 'high'], 'Theme')]],
+        ['NIGHT LIGHT', [T('night', 'Night light', 0, 'nightlight.sh'), S('nightK', 'Temperature', 3000, 6500, 50, ' K', 'nightlight.sh'), G('nightAuto', 'Automatic', ['off', 'schedule', 'sunset'], 'nightlight-auto.timer')]],
+        ['THEME', [A('Theme & wallpaper', 'open · super⇧t', 'themes'), T('grayWall', 'Grayscale wallpaper', 0, 'wall-treat.sh')]]] },
+      { name: 'Windows', sub: 'how tiles look and move', groups: [
+        ['LAYOUT', [S('gapsIn', 'Gaps between windows', 0, 20, 1, ' px', 'apply hypr'), S('gapsOut', 'Gaps to the screen edge', 0, 40, 1, ' px', 'apply hypr'), S('border', 'Border width', 0, 4, 1, ' px', 'apply hypr'), S('rounding', 'Corner rounding', 0, 16, 1, ' px', 'apply hypr')]],
+        ['TRANSPARENCY', [S('opA', 'Focused window', 50, 100, 1, '%', 'apply hypr'), S('opI', 'Other windows', 50, 100, 1, '%', 'apply hypr'), T('blur', 'Blur', 0, 'apply hypr'), S('blurN', 'Blur strength', 1, 16, 1, '', 'apply hypr')]],
+        ['EFFECTS', [T('anim', 'Animations', 0, 'apply hypr'), T('shadows', 'Shadows', 0, 'apply hypr')]]] },
+      { name: 'Input', sub: 'keyboard, mouse, touchpad', groups: [
+        ['KEYBOARD', [G('layout', 'Layout', ['es', 'es + us', 'us'], 'apply hypr'), S('repDelay', 'Repeat delay', 200, 1000, 25, ' ms', 'apply hypr'), S('repRate', 'Repeat rate', 10, 50, 1, ' /s', 'apply hypr'), G('caps', 'Caps Lock', ['caps', 'esc', 'ctrl'], 'apply hypr')]],
+        ['MOUSE', [S('sens', 'Pointer speed', -10, 10, 1, '', 'apply hypr'), S('scroll', 'Scroll speed', 0.5, 3, 0.1, '×', 'apply hypr'), T('follow', 'Focus follows mouse', 0, 'apply hypr')]],
+        ['TOUCHPAD', [T('natural', 'Natural scrolling', 0, 'apply hypr'), T('tap', 'Tap to click', 0, 'apply hypr'), T('dwt', 'Disable while typing', 0, 'apply hypr'), G('swipe', 'Swipe workspaces', ['off', '3 fingers', '4 fingers'], 'apply hypr')]]] },
+      { name: 'Power', sub: 'idle, battery, lid', groups: [
+        ['WHEN IDLE', [S('idleSaver', 'Screensaver after', 30, 900, 30, 's', 'hypridle.conf'), S('idleDim', 'Dim after', 30, 900, 30, 's', 'hypridle.conf'), S('idleLock', 'Lock after', 60, 1800, 30, 's', 'hypridle.conf'), S('idleOff', 'Screen off after', 60, 1800, 60, 's', 'hypridle.conf'), S('idleSusp', 'Suspend after', 300, 3600, 60, 's', 'hypridle.conf'), T('suspAC', 'Suspend when plugged in', 0, 'hypridle.conf')], 'timeline'],
+        ['PROFILE', [G('profile', 'Power profile', ['saver', 'balanced', 'performance'], 'powerprofilesctl'), I('Automatic', 'battery → saver + 60 Hz · AC → balanced + 240 Hz')]],
+        ['BATTERY', [S('low', 'Low battery warning', 5, 40, 1, '%', 'battery-alert'), S('crit', 'Critical warning', 3, 20, 1, '%', 'battery-alert'), G('suspAt', 'Suspend at', ['never', '5%', '3%'], 'battery-alert')]],
+        ['LID', [G('lidBat', 'Closed on battery', ['suspend', 'lock', 'nothing'], 'lid.sh'), G('lidAC', 'Closed plugged in', ['suspend', 'lock', 'nothing'], 'lid.sh')]]] },
+      { name: 'Notifications', sub: 'when they show, and when not', groups: [
+        ['NOTIFICATIONS', [T('dnd', 'Do not disturb', 0, 'notif'), S('show', 'Show for', 3, 30, 1, ' s', 'notif'), S('showLow', 'Low priority show for', 2, 15, 1, ' s', 'notif')]],
+        ['SILENCE AUTOMATICALLY', [T('quietFs', 'While fullscreen', 0, 'notif'), T('quiet', 'Quiet hours', 0, 'notif'), I('From · until', '00:00 → 08:00')]],
+        ['SOUNDS', [T('sounds', 'Sounds', 0, 'sound.sh'), S('soundVol', 'Sound volume', 0, 100, 5, '%', 'sound.sh')]],
+        ['APPS', [G('appVesktop', 'vesktop', ['normal', 'quiet', 'mute'], 'notif'), G('appSpotify', 'spotify', ['normal', 'quiet', 'mute'], 'notif')]]] },
+      { name: 'Bar & desktop', sub: 'what is always on screen', groups: [
+        ['BAR', [G('clock', 'Clock', ['12 h', '24 h'], 'bar'), T('island', 'Dynamic island', 0, 'bar'), T('cava', 'Audio visualizer', 0, 'bar')]],
+        ['DESKTOP', [T('widget', 'Desktop widget', 0, 'desktop'), T('notes', 'Sticky notes', 0, 'desktop'), T('commits', 'Commit grid', 0, 'desktop'), T('shelfDl', 'Downloads to shelf', 0, 'shelf')]],
+        ['HUB', [G('hubOpens', 'Clock opens', ['today', 'control'], 'hub'), A('Tabs', 'order & hide…', 'hub')]],
+        ['CALENDARS', [I('Feeds', '2 .ics + local events'), A('calendars.txt', 'edit…', 'agenda')]]] },
+      { name: 'Apps', sub: 'startup, captures, clipboard', groups: [
+        ['STARTUP', [T('welcome', 'Welcome panel', 0, 'welcome'), G('restore', 'Restore last session', ['ask', 'always', 'never'], 'startup.sh')]],
+        ['SCREENSHOTS', [I('Folder', '~/Pictures/Screenshots'), T('alwaysSave', 'Always save', 0, 'screenshot.sh')]],
+        ['RECORDING', [I('Folder', '~/Videos'), G('fps', 'Frame rate', ['30', '60'], 'record.sh'), G('recAudio', 'Audio', ['none', 'system', 'system + mic'], 'record.sh')]],
+        ['CLIPBOARD', [S('clipSize', 'History size', 50, 1000, 50, '', 'cliphist'), T('clipLock', 'Clear when locking', 0, 'lock.sh'), T('clipGuard', 'Forget copied passwords', 0, 'clip-guard.py')]]] },
+      { name: 'Region', sub: 'weather, date and time', groups: [
+        ['WEATHER', [I('Location', 'automatic'), G('units', 'Units', ['°C', '°F'], 'weather')]],
+        ['DATE & TIME', [G('datefmt', 'Date format', ['iso', 'dd/mm', 'mm/dd'], 'Theme'), G('firstDay', 'First day of the week', ['monday', 'sunday'], 'calendar'), I('Time zone', 'from the system')]]] },
+      { name: 'System', sub: 'this computer and the shell', groups: [
+        ['THIS COMPUTER', [I('System', 'Arch Linux'), I('Kernel', 'linux 6.17'), I('Hyprland', '0.52'), I('Memory', '32 GB'), I('Disk', '572 G free')]],
+        ['HEALTH', [I('Services', 'halo · hypridle · privacy-watch ✓'), I('Config', 'no errors'), A('Shell', 'restart', 'restart')]],
+        ['SOFTWARE', [I('Packages', '1 412'), A('Updates', '42 · update…', 'update')]],
+        ['BACKUP', [A('Export settings', 'export', 'export'), A('Import settings', 'import…', 'import'), A('Reset everything', 'reset…', 'reset')]]] }
+    ];
+    this.state = {
+      sec: 3, tick: 0, ask: false, toast: '', toastOn: false,
+      v: { brightness: 72, refresh: 'auto', external: 'extend', textsize: 100, reduceMotion: false, contrast: 'standard', night: true, nightK: 5750, nightAuto: 'sunset', grayWall: false,
+        gapsIn: 4, gapsOut: 16, border: 1, rounding: 0, opA: 85, opI: 75, blur: true, blurN: 8, anim: true, shadows: false,
+        layout: 'es', repDelay: 600, repRate: 25, caps: 'caps', sens: 0, scroll: 1.5, follow: true, natural: false, tap: true, dwt: true, swipe: '3 fingers',
+        idleSaver: 120, idleDim: 270, idleLock: 300, idleOff: 600, idleSusp: 900, suspAC: false, profile: 'balanced', low: 20, crit: 10, suspAt: '5%', lidBat: 'suspend', lidAC: 'lock',
+        dnd: false, show: 10, showLow: 5, quietFs: true, quiet: true, sounds: true, soundVol: 50, appVesktop: 'normal', appSpotify: 'quiet',
+        clock: '12 h', island: true, cava: true, widget: true, notes: true, commits: true, shelfDl: true, hubOpens: 'today',
+        welcome: true, restore: 'ask', alwaysSave: false, fps: '60', recAudio: 'system', clipSize: 200, clipLock: true, clipGuard: true,
+        units: '°C', datefmt: 'iso', firstDay: 'monday' }
+    };
+  }
+  componentWillUnmount() { clearTimeout(this._t); }
+  say(t) { this.setState({ toast: t, toastOn: true }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toastOn: false }), 2200); }
+  set(k, val, apply) {
+    this.setState({ v: { ...this.state.v, [k]: val } });
+    this.say('settings.json · ' + k + ' = ' + JSON.stringify(val) + (apply ? ' → ' + apply : ''));
+  }
+  fmtS(s) { return s >= 60 ? (s % 60 ? (s / 60).toFixed(1) : s / 60) + ' min' : s + ' s'; }
+  renderVals() {
+    const s = this.state, v = s.v;
+    const sec = this.sections[s.sec];
+    const groups = sec.groups.map(([title, rows, special]) => {
+      const g = { title, isTimeline: special === 'timeline', marks: [] };
+      if (g.isTimeline) {
+        const max = Math.max(v.idleSusp, v.idleOff, v.idleLock) * 1.04;
+        g.marks = [['saver', v.idleSaver], ['dim', v.idleDim], ['lock', v.idleLock], ['off', v.idleOff], ['sleep', v.idleSusp]].map(([label, t], i) => ({ label, t: this.fmtS(t), x: Math.max(4, Math.min(96, t / max * 100)), fill: i === 2 ? '#f4f2ff' : '#0b0a16', ty: i % 2 ? 0 : 16, ny: i % 2 ? 66 : 50, stemTop: i % 2 ? 12 : 28, stemH: i % 2 ? 54 : 22 }));
+      }
+      g.rows = rows.map((r) => {
+        const o = { label: r.label, isToggle: r.type === 'toggle', isSlider: r.type === 'slider', isSeg: r.type === 'seg', isInfo: r.type === 'info', isAction: r.type === 'action' };
+        if (r.type === 'toggle') { const on = !!v[r.k]; Object.assign(o, { on: on ? 'true' : 'false', tgBg: on ? '#f4f2ff' : 'transparent', tgBd: on ? '#f4f2ff' : 'rgba(240,238,255,0.45)', knobX: on ? 25 : 3, knob: on ? 'radial-gradient(circle at 45% 40%, #fff 0%, #c9c4ff 40%, #6b6ef5 95%)' : 'rgba(240,238,255,0.6)', flip: () => this.set(r.k, !on, r.apply) }); }
+        if (r.type === 'slider') { const val = v[r.k]; Object.assign(o, { min: r.min, max: r.max, step: r.step, v: val, shown: r.unit === 's' ? this.fmtS(val) : (r.step < 1 ? Number(val).toFixed(1) : val) + r.unit, set: (e) => this.set(r.k, Number(e.target.value), r.apply) }); }
+        if (r.type === 'seg') Object.assign(o, { opts: r.opts.map((t) => ({ t, on: v[r.k] === t ? 'true' : 'false', bg: v[r.k] === t ? '#f4f2ff' : 'transparent', fg: v[r.k] === t ? '#0b0a16' : '#d6d3f0', bd: v[r.k] === t ? '#f4f2ff' : 'rgba(240,238,255,0.25)', pick: () => this.set(r.k, t, r.apply) })) });
+        if (r.type === 'info') o.v = r.v;
+        if (r.type === 'action') Object.assign(o, { v: r.v, actC: r.act === 'reset' ? '#ffb4ae' : '#e8e6fa', actBd: r.act === 'reset' ? 'rgba(255,138,128,0.6)' : 'rgba(240,238,255,0.35)', act: () => r.act === 'reset' ? this.setState({ ask: true }) : this.say(r.act === 'themes' ? 'opening the theme centre' : r.act === 'export' ? 'exported → ~/halo-settings-2026-11-24.json' : r.act === 'restart' ? 'quickshell ipc -c halo call halo reload' : r.act + ' …') });
+        return o;
+      });
+      return g;
+    });
+    return {
+      navY: s.sec * 40,
+      navs: this.sections.map((x, i) => ({ name: x.name, num: String(i + 1).padStart(2, '0'), sel: i === s.sec ? 'true' : 'false', c: i === s.sec ? '#ffffff' : '#c9c6e6', nc: i === s.sec ? '#c9c4ff' : '#a9a6c8', w: i === s.sec ? 800 : 500, pick: () => this.setState({ sec: i, tick: s.tick + 1 }) })),
+      secName: sec.name, secSub: sec.sub,
+      secAnim: (s.tick % 2 ? 'secin' : 'secin2') + ' .4s cubic-bezier(.2,.8,.2,1) both',
+      groups,
+      asking: s.ask,
+      confirmReset: () => { this.setState({ ask: false }); this.say('settings reset to the HALO defaults · applied'); },
+      cancel: () => this.setState({ ask: false }),
+      toast: s.toast, toastOn: s.toastOn
+    };
+  }
+}
+</script>
+</body>
+</html>

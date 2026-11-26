@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO desktop, empty workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+a{color:#c9c4ff}a:hover{color:#ffffff}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:1px solid #c9c4ff;outline-offset:3px}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-30px,12px)}40%{transform:translate(18px,-24px)}60%{transform:translate(-12px,30px)}80%{transform:translate(26px,8px)}100%{transform:translate(0,0)}}
+@keyframes beam{from{background-position:0 0}to{background-position:0 90px}}
+@keyframes beam2{from{background-position:0 0}to{background-position:0 130px}}
+@keyframes ripple{0%{transform:translate(-50%,-50%) scale(.82);opacity:0}25%{opacity:.75}100%{transform:translate(-50%,-50%) scale(1.18);opacity:0}}
+@keyframes breathe{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.9}50%{transform:translate(-50%,-50%) scale(1.06);opacity:1}}
+@keyframes rise{0%{transform:translate(-50%,0) scale(.6);opacity:0}12%{opacity:1}100%{transform:translate(-50%,-330px) scale(1.1);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes cava{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
+@keyframes cellin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes islin{from{opacity:0;filter:blur(6px);transform:translateY(4px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+@keyframes dust{0%{transform:translate(0,-20px)}50%{transform:translate(14px,450px)}100%{transform:translate(-6px,940px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes shelfin{from{transform:translateX(-24px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes widgetin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ntin{from{opacity:0;transform:translateX(40px);filter:blur(6px)}to{opacity:1;transform:translateX(0);filter:blur(0)}}
+@keyframes drain{from{width:100%}to{width:0%}}
+.grain{animation:grain .5s steps(4) infinite}
+.cava span{display:block;width:2px;background:#c9c4ff;transform-origin:bottom;animation:cava .9s ease-in-out infinite}
+.isl-in{animation:islin .45s cubic-bezier(.2,.8,.2,1) both;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.wcol{display:flex;flex-direction:column;gap:2px;animation:cellin .5s ease both}
+.wcol span{display:block;width:7px;height:7px}
+.ov{position:relative}
+.ov::before{content:"";position:absolute;left:-12px;right:-12px;top:-1px;height:1px;background:rgba(240,238,255,.28);pointer-events:none}
+.ov::after{content:"";position:absolute;top:-12px;bottom:-12px;left:-1px;width:1px;background:rgba(240,238,255,.28);pointer-events:none}
+.key{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid rgba(240,238,255,.3);background:rgba(4,4,6,.5);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.04em;color:#e8e6fa;transition:background .2s,border-color .2s}
+.key:hover{border-color:#c9c4ff}
+.key b{font-weight:700;color:#ffffff}
+.widget{animation:widgetin .8s cubic-bezier(.2,.8,.2,1) both}
+.nt{animation:ntin .45s cubic-bezier(.2,.8,.2,1) both}
+.nt:hover .drain{animation-play-state:paused !important}
+.nbtn{height:30px;padding:0 10px;background:transparent;border:1px solid rgba(240,238,255,.35);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:10.5px}
+.nbtn:hover{border-color:#c9c4ff}
+.rin::placeholder{color:#8e8ba8}
+.rin:focus{outline:none}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+
+  <!-- ===== WALLPAPER ===== -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 70% 85% at 50% 58%, #262250 0%, #141230 38%, #08070f 66%, #040406 100%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 50%; top: 0; width: 280px; height: 480px; margin-left: -140px; opacity: .55; background-image: radial-gradient(circle, rgba(240,238,255,0.95) 0 1px, transparent 1.5px); background-size: 7px 9px; animation: beam 2.6s linear infinite; -webkit-mask-image: radial-gradient(ellipse 40% 100% at 50% 100%, #000 0%, rgba(0,0,0,0.35) 45%, transparent 72%); mask-image: radial-gradient(ellipse 40% 100% at 50% 100%, #000 0%, rgba(0,0,0,0.35) 45%, transparent 72%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 50%; top: 0; width: 420px; height: 480px; margin-left: -210px; opacity: .35; background-image: radial-gradient(circle, rgba(201,196,255,0.9) 0 1px, transparent 1.6px); background-size: 11px 13px; animation: beam2 5s linear infinite; -webkit-mask-image: radial-gradient(ellipse 45% 100% at 50% 100%, #000 0%, transparent 70%); mask-image: radial-gradient(ellipse 45% 100% at 50% 100%, #000 0%, transparent 70%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 720px; top: 470px; width: 560px; height: 250px; border-radius: 50%; border: 2px solid rgba(143,140,255,0.55); filter: blur(2px); animation: ripple 6s ease-out infinite"></div>
+  <div aria-hidden="true" style="position: absolute; left: 720px; top: 470px; width: 760px; height: 330px; border-radius: 50%; border: 3px solid rgba(107,110,245,0.45); filter: blur(4px); animation: ripple 6s ease-out infinite; animation-delay: -2s"></div>
+  <div aria-hidden="true" style="position: absolute; left: 720px; top: 470px; width: 980px; height: 420px; border-radius: 50%; border: 4px solid rgba(80,76,210,0.4); filter: blur(6px); animation: ripple 6s ease-out infinite; animation-delay: -4s"></div>
+  <div aria-hidden="true" style="position: absolute; left: 720px; top: 448px; width: 640px; height: 330px; border-radius: 50%; background: radial-gradient(ellipse at 50% 62%, rgba(255,255,255,0.95) 0%, rgba(214,208,255,0.85) 12%, rgba(130,124,255,0.55) 30%, rgba(80,70,200,0.22) 52%, rgba(40,30,120,0) 72%); filter: blur(6px); animation: breathe 6s ease-in-out infinite"></div>
+  <div aria-hidden="true" style="position: absolute; left: 50%; top: 446px; width: 240px; height: 50px; margin-left: -120px; border-radius: 50%; background: radial-gradient(ellipse, #ffffff 0%, rgba(255,255,255,0.6) 40%, rgba(255,255,255,0) 75%); filter: blur(3px)"></div>
+  <div aria-hidden="true" style="position: absolute; left: -60px; right: -60px; top: 470px; height: 520px; border-radius: 50% 50% 0 0 / 50px 50px 0 0; background: radial-gradient(ellipse 30% 22% at 50% 0%, rgba(200,195,255,0.32), rgba(200,195,255,0) 100%), linear-gradient(180deg, rgba(70,62,150,0.64) 0%, rgba(30,26,70,0.88) 40%, rgba(8,7,16,0.97) 100%); border-top: 1.5px solid rgba(236,232,255,0.9); box-shadow: 0 -6px 30px rgba(190,182,255,0.5)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 720px; top: 800px; width: 0; height: 0">
+    <div style="position: absolute; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(240,238,255,0.85); animation: rise 7s linear infinite"></div>
+    <div style="position: absolute; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(240,238,255,0.75); animation: rise 7s linear infinite; animation-delay: -1.2s"></div>
+    <div style="position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(240,238,255,0.8); animation: rise 7s linear infinite; animation-delay: -2.4s"></div>
+    <div style="position: absolute; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #9a95ff 70%); animation: rise 7s linear infinite; animation-delay: -3.5s"></div>
+    <div style="position: absolute; width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid rgba(240,238,255,0.7); animation: rise 7s linear infinite; animation-delay: -4.6s"></div>
+    <div style="position: absolute; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(240,238,255,0.8); animation: rise 7s linear infinite; animation-delay: -5.8s"></div>
+  </div>
+  <svg aria-hidden="true" width="36" height="36" viewBox="0 0 38 38" style="position: absolute; left: 648px; top: 560px; opacity: .8"><path d="M26 6a14 14 0 1 0 0 26a11 11 0 1 1 0-26z" fill="none" stroke="#efeaff" stroke-width="1.3"></path></svg>
+
+  <!-- lofi: warm light + slow particle dust -->
+  <sc-if value="{{lofi}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 70% 70% at 50% 60%, rgba(255,170,110,0.12), rgba(255,150,80,0.04)); mix-blend-mode: screen; pointer-events: none"></div>
+    <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none">
+      <sc-for list="{{dust}}" as="d" hint-placeholder-count="0">
+        <span style="position: absolute; left: {{d.x}}%; top: 0; width: {{d.s}}px; height: {{d.s}}px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(201,196,255,0.9); opacity: {{d.o}}; animation: dust {{d.t}}s linear infinite; animation-delay: {{d.dl}}s"></span>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 36%)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(circle at 50% 52%, rgba(0,0,0,0) 48%, rgba(0,0,0,0.5) 66%, rgba(0,0,0,0.9) 86%)"></div>
+  <svg aria-hidden="true" class="grain" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .2; mix-blend-mode: screen; pointer-events: none"><filter id="nz-main"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -0.45"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-main)"></rect></svg>
+
+  <!-- ===== BAR ===== -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); backdrop-filter: blur(12px); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: -0.02em; color: #f4f2ff">[go]</span>
+      <span style="display: flex; align-items: center; gap: 9px">
+        <button aria-label="Workspace 1, active, empty" style="width: 18px; height: 18px; padding: 0; border-radius: 50%; border: none; cursor: pointer; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></button>
+        <button aria-label="Workspace 2" style="width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.75); background: transparent; cursor: pointer"></button>
+        <button aria-label="Workspace 3" style="width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.75); background: transparent; cursor: pointer"></button>
+        <button aria-label="Workspace 4, empty" style="width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4); background: transparent; cursor: pointer"></button>
+      </span>
+      <span>01 / desktop</span>
+      <span class="cava" aria-hidden="true" style="display: flex; align-items: flex-end; gap: 2px; height: 14px">
+        <span style="height: 10px; animation-delay: -.1s"></span><span style="height: 14px; animation-delay: -.4s"></span><span style="height: 8px; animation-delay: -.7s"></span><span style="height: 12px; animation-delay: -.2s"></span><span style="height: 14px; animation-delay: -.55s"></span><span style="height: 6px; animation-delay: -.3s"></span><span style="height: 11px; animation-delay: -.8s"></span><span style="height: 13px; animation-delay: -.15s"></span>
+      </span>
+    </div>
+
+    <!-- island -->
+    <div role="status" aria-live="polite" style="position: absolute; left: 50%; top: 7px; height: 30px; width: {{islandW}}px; transform: translateX(-50%); border-radius: 15px; background: #000; border: 1px solid rgba(240,238,255,0.3); box-shadow: 0 0 22px rgba(107,110,245,0.3); display: flex; align-items: center; justify-content: center; overflow: hidden; transition: width .55s cubic-bezier(.3,1.4,.4,1)">
+      <sc-if value="{{isClock}}" hint-placeholder-val="{{ true }}">
+        <div class="isl-in"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: -0.02em; color: #f4f2ff">{{time}}<span style="font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 10px; letter-spacing: .06em; margin-left: 4px">{{ampmS}}</span></span><span>{{date}}</span></div>
+      </sc-if>
+      <sc-if value="{{isMusic}}" hint-placeholder-val="{{ false }}">
+        <div class="isl-in"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #fff 0%, #c9c4ff 40%, #6b6ef5 90%); box-shadow: 0 0 8px #8f8cff"></span><span style="color: #f4f2ff">[track title]</span><span>[artist]</span></div>
+      </sc-if>
+      <sc-if value="{{isLofi}}" hint-placeholder-val="{{ false }}">
+        <div class="isl-in"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #ffcf9e; box-shadow: 0 0 8px #ffcf9e"></span><span style="color: #f4f2ff">LOFI RADIO</span><span>focus · warm light</span></div>
+      </sc-if>
+      <sc-if value="{{isVolume}}" hint-placeholder-val="{{ false }}">
+        <div class="isl-in"><span style="color: #f4f2ff">VOL</span><span style="width: 120px; height: 4px; background: rgba(240,238,255,0.18); position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 64%; background: linear-gradient(90deg, #6b6ef5, #f4f2ff)"></span></span><span>64</span></div>
+      </sc-if>
+      <sc-if value="{{isCharge}}" hint-placeholder-val="{{ false }}">
+        <div class="isl-in"><svg aria-hidden="true" width="10" height="14" viewBox="0 0 10 14"><path d="M6 0L0 8h4l-1 6l7-9H6z" fill="#c9c4ff"></path></svg><span style="color: #f4f2ff">84%</span><span>AC · 240 Hz · balanced</span></div>
+      </sc-if>
+      <sc-if value="{{isRec}}" hint-placeholder-val="{{ false }}">
+        <div class="isl-in"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #ff5f57; box-shadow: 0 0 10px #ff5f57; animation: pulse 1s ease-in-out infinite"></span><span style="color: #f4f2ff">REC</span><span>{{rec}} · region</span></div>
+      </sc-if>
+      <sc-if value="{{isTimer}}" hint-placeholder-val="{{ false }}">
+        <div class="isl-in"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="rgba(240,238,255,0.25)" stroke-width="1.5"></circle><circle cx="8" cy="8" r="6.5" fill="none" stroke="#c9c4ff" stroke-width="1.5" stroke-dasharray="40.8" stroke-dashoffset="{{timerDash}}" transform="rotate(-90 8 8)"></circle></svg><span style="color: #f4f2ff">FOCUS</span><span style="font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: 14px; color: #f4f2ff">{{timer}}</span></div>
+      </sc-if>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 16px">
+      <sc-if value="{{lofi}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 6px; background: #f4f2ff; color: #0b0a16; font-weight: 700">LOFI</span></sc-if>
+      <span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span>
+      <span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span>
+      <span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span>
+      <span style="display: flex; align-items: center; gap: 6px; color: #ffb4ae"><b style="color: #f4f2ff; font-weight: 500">D.</b><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #ff5f57; animation: pulse 1.6s ease-in-out infinite"></span>MIC</span>
+      <button aria-pressed="{{dndPressed}}" onClick="{{toggleDnd}}" style="height: 44px; padding: 0 2px; background: transparent; border: none; cursor: pointer; font-weight: 700; color: #f4f2ff">{{nLabel}}</button>
+    </div>
+  </div>
+
+  <!-- ===== DESKTOP LAYER (only with the workspace empty) ===== -->
+  <div class="widget" style="position: absolute; left: 64px; top: 92px">
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #a9a6c8">[01] TIME</div>
+    <div style="display: flex; align-items: flex-end; gap: 16px; margin-top: 14px">
+      <span style="font-weight: 800; font-size: 188px; line-height: .78; letter-spacing: -0.075em">{{clockBig}}</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #c9c6e6; padding-bottom: 8px">{{ampm}}</span>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 16px; margin-top: 20px">
+      <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 32px">{{longDate}}</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #a9a6c8">{{isoDate}}</span>
+    </div>
+  </div>
+
+  <div class="widget" style="position: absolute; left: 64px; top: 500px; width: 470px; animation-delay: .15s">
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #a9a6c8">[02] PLAYING · SYNCED LYRICS</div>
+    <div style="display: flex; align-items: center; gap: 14px; margin-top: 12px">
+      <span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 50%; flex: none; background: radial-gradient(circle at 48% 45%, #ffffff 0%, #e4e1ff 22%, #8f8cff 62%, #5a5ce8 100%); box-shadow: 0 0 24px rgba(130,125,255,0.6)"></span>
+      <div>
+        <div style="font-family: 'Instrument Serif', serif; font-size: 28px; line-height: 1">[track title]</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #a9a6c8; margin-top: 4px">[artist] · spotify · speakers</div>
+      </div>
+    </div>
+    <div style="position: relative; height: 176px; margin-top: 18px; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 70%, transparent 100%)">
+      <div style="position: absolute; left: 0; right: 0; top: 0; transform: translateY({{lyricY}}px); transition: transform .7s cubic-bezier(.2,.8,.2,1)">
+        <sc-for list="{{lyrics}}" as="l" hint-placeholder-count="7">
+          <div style="height: 40px; display: flex; align-items: center; font-size: {{l.size}}px; font-weight: {{l.weight}}; letter-spacing: -0.02em; color: {{l.color}}; transition: color .5s, font-size .5s">{{l.text}}</div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <!-- notifications -->
+  <div style="position: absolute; right: 22px; top: 60px; width: 360px; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{notifs}}" as="n" hint-placeholder-count="2">
+      <div class="nt ov" style="border: 1px solid {{n.bd}}; background: rgba(8,7,16,0.86); backdrop-filter: blur(14px)">
+        <div style="display: flex; gap: 12px; padding: 12px 12px 10px">
+          <span aria-hidden="true" style="width: 34px; height: 34px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #0b0a16; background: {{n.orb}}">{{n.glyph}}</span>
+          <div style="flex: 1; min-width: 0">
+            <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #a9a6c8"><span>{{n.app}} · {{n.tag}}</span><button aria-label="Dismiss" onClick="{{n.dismiss}}" style="background: transparent; border: none; cursor: pointer; padding: 0 2px; font-size: 13px; color: #f4f2ff">×</button></div>
+            <div style="font-weight: 700; font-size: 15px; margin-top: 2px">{{n.title}}</div>
+            <div style="font-family: 'Instrument Serif', serif; font-size: 18px; line-height: 1.15; color: #e8e6fa; margin-top: 2px">{{n.body}}</div>
+            <sc-if value="{{n.canReply}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; gap: 6px; margin-top: 10px"><button class="nbtn" onClick="{{n.openReply}}">reply · super⇧N</button><button class="nbtn" onClick="{{n.dismiss}}">mark read</button></div>
+            </sc-if>
+            <sc-if value="{{n.replying}}" hint-placeholder-val="{{ false }}">
+              <label for="rin" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Reply</label>
+              <input id="rin" class="rin" placeholder="type a reply · ⏎ send" value="{{replyText}}" onChange="{{onReply}}" onKeyDown="{{n.send}}" style="width: 100%; box-sizing: border-box; margin-top: 10px; height: 32px; padding: 0 10px; background: transparent; border: 1px solid #c9c4ff; color: #f4f2ff; font-family: 'JetBrains Mono', monospace; font-size: 11px">
+            </sc-if>
+            <sc-if value="{{n.sent}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #c9c4ff">sent ✓</div></sc-if>
+          </div>
+        </div>
+        <div style="height: 2px; background: rgba(240,238,255,0.08); position: relative; overflow: hidden"><span class="drain" onAnimationEnd="{{n.expire}}" style="position: absolute; left: 0; top: 0; bottom: 0; background: {{n.barC}}; animation: {{n.drain}}"></span></div>
+      </div>
+    </sc-for>
+    <sc-if value="{{dnd}}" hint-placeholder-val="{{ false }}">
+      <div style="align-self: flex-end; padding: 6px 10px; border: 1px solid rgba(240,238,255,0.35); background: rgba(4,4,6,0.7); font-family: 'JetBrains Mono', monospace; font-size: 10.5px">do not disturb · {{held}} held · critical still shows</div>
+    </sc-if>
+  </div>
+
+  <!-- sticky note -->
+  <div class="widget ov" style="position: absolute; left: 790px; top: 236px; width: 230px; background: rgba(16,14,34,0.6); backdrop-filter: blur(10px); border: 1px solid rgba(240,238,255,0.4); animation-delay: .35s">
+    <div style="height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; border-bottom: 1px solid rgba(240,238,255,0.18); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #c9c6e6"><span>NOTE · drag here</span><button aria-label="Delete note" style="background: transparent; border: none; cursor: pointer; padding: 0 2px; font-size: 12px">×</button></div>
+    <div style="padding: 10px 12px 14px; font-family: 'Instrument Serif', serif; font-size: 20px; line-height: 1.2">push the rice to dotfiles<br>try lofi at 240 Hz</div>
+  </div>
+  <div style="position: absolute; left: 790px; top: 372px; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #a9a6c8">right-click the desktop → New note…</div>
+
+  <!-- commits -->
+  <div class="widget" style="position: absolute; left: 900px; top: 660px; width: 476px; animation-delay: .25s">
+    <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .1em; color: #a9a6c8">
+      <span>[03] COMMITS · 12 MONTHS · ALL LOCAL REPOS</span><span style="color: #f4f2ff">{{commitTotal}}</span>
+    </div>
+    <div style="position: relative; height: 14px; margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #a9a6c8">
+      <sc-for list="{{months}}" as="m" hint-placeholder-count="12"><span style="position: absolute; left: {{m.x}}px">{{m.label}}</span></sc-for>
+    </div>
+    <div style="display: flex; gap: 2px">
+      <sc-for list="{{weeks}}" as="w" hint-placeholder-count="53">
+        <div class="wcol" style="animation-delay: {{w.delay}}ms">
+          <sc-for list="{{w.days}}" as="d" hint-placeholder-count="7"><span style="background: {{d.c}}; box-shadow: {{d.s}}"></span></sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- shelf (left edge) -->
+  <sc-if value="{{shelfClosed}}" hint-placeholder-val="{{ true }}">
+    <button aria-label="Open shelf, 3 items" onClick="{{toggleShelf}}" style="position: absolute; left: 0; top: 380px; width: 14px; height: 110px; padding: 0; border: 1px solid rgba(240,238,255,0.4); border-left: none; background: rgba(4,4,6,0.6); cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 9px; writing-mode: vertical-rl">SHELF 3</button>
+  </sc-if>
+  <sc-if value="{{shelfOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 300px; width: 236px; box-sizing: border-box; padding: 14px; border: 1px solid rgba(240,238,255,0.45); border-left: none; background: rgba(8,7,16,0.82); backdrop-filter: blur(14px); animation: shelfin .35s cubic-bezier(.2,.8,.2,1) both">
+      <div style="display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #c9c6e6"><span>SHELF · drag out, click to open</span><button aria-label="Close shelf" onClick="{{toggleShelf}}" style="background: transparent; border: none; cursor: pointer; padding: 4px">×</button></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px">
+        <button style="display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid rgba(240,238,255,0.25); background: transparent; cursor: pointer; text-align: left"><span aria-hidden="true" style="width: 34px; height: 24px; background: linear-gradient(135deg, #2a2650, #8f8cff)"></span><span><span style="display: block; font-size: 12px; font-weight: 600">shot-0144.png</span><span style="display: block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #a9a6c8">file · Screenshots</span></span></button>
+        <button style="display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid rgba(201,196,255,0.7); background: rgba(107,110,245,0.12); cursor: pointer; text-align: left"><span aria-hidden="true" style="width: 34px; height: 24px; border: 1px solid #c9c4ff; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 8px">ZIP</span><span><span style="display: block; font-size: 12px; font-weight: 600">renders.zip</span><span style="display: block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #c9c4ff">new download · just now</span></span></button>
+        <button style="display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid rgba(240,238,255,0.25); background: transparent; cursor: pointer; text-align: left"><span aria-hidden="true" style="width: 34px; height: 24px; display: flex; align-items: center; justify-content: center; font-family: 'Instrument Serif', serif; font-size: 18px">“</span><span><span style="display: block; font-size: 12px; font-weight: 600">hyprctl dispatch …</span><span style="display: block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #a9a6c8">text · from clipboard</span></span></button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- demo controls (real keybinds) -->
+  <div style="position: absolute; left: 64px; bottom: 28px; display: flex; gap: 10px; align-items: center">
+    <button class="key" aria-pressed="{{lofiPressed}}" onClick="{{toggleLofi}}"><b>SUPER⇧D</b> lofi mode</button>
+    <button class="key" aria-pressed="{{shelfPressed}}" onClick="{{toggleShelf}}"><b>SUPER Y</b> shelf</button>
+    <button class="key" onClick="{{push}}"><b>NOTIFY</b> send a test notification</button>
+    <button class="key" onClick="{{replyLatest}}"><b>SUPER⇧N</b> reply to latest</button>
+  </div>
+  <div style="position: absolute; right: 64px; bottom: 28px; font-size: 11px; line-height: 1.35; color: #d6d3f0; text-align: right">
+    <div>Uptime</div><div style="font-weight: 700; color: #f4f2ff">03:12:44</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.lyr = ['light bends where the water ends', 'every ring we left is rising', 'hold the horizon, hold it still', 'violet hours, quiet machines', 'we were never really sleeping', 'count the circles to the surface', 'and the signal finds its way home', 'light bends where the water ends'];
+    this.queue = [
+      { app: 'vesktop', tag: 'message', title: 'Alex', body: 'are you still up? the build finished', glyph: 'V', reply: true },
+      { app: 'pacman', tag: 'low', title: '42 updates ready', body: 'kernel, mesa and 40 more', glyph: 'P', low: true },
+      { app: 'battery', tag: 'critical', title: 'Battery at 10%', body: 'plug in — suspending at 5%', glyph: '!', critical: true },
+      { app: 'shot', tag: 'normal', title: 'Screenshot copied', body: 'shot-0153.png · 612 × 384', glyph: 'S' }
+    ];
+    this.qi = 1;
+    this.nid = 1;
+    this.state = { tick: 0, lofi: false, shelf: false, dnd: false, held: 0, replyText: '', notifs: [{ ...this.queue[0], id: this.nid++ }] };
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const colors = ['rgba(240,238,255,0.08)', '#3a3680', '#5b5ee8', '#a29fff', '#f4f2ff'];
+    const today = new Date(2026, 10, 24);
+    const dow = (today.getDay() + 6) % 7;
+    const monday = new Date(today); monday.setDate(today.getDate() - dow);
+    let total = 0; const months = []; let lastM = -1;
+    this.weeks = [];
+    for (let c = 0; c < 53; c++) {
+      const start = new Date(monday); start.setDate(monday.getDate() - (52 - c) * 7);
+      if (start.getMonth() !== lastM && c < 51) { months.push({ x: c * 9, label: start.toLocaleString('en', { month: 'short' }) }); lastM = start.getMonth(); }
+      const days = [];
+      for (let r = 0; r < 7; r++) {
+        const future = c === 52 && r > dow;
+        const burst = Math.sin(c / 5) > 0.2 ? 0.25 : 0;
+        let lvl = 0;
+        if (!future) { const v = rnd() + burst - (r >= 5 ? 0.35 : 0); lvl = v > 0.95 ? 4 : v > 0.8 ? 3 : v > 0.6 ? 2 : v > 0.42 ? 1 : 0; }
+        total += [0, 1, 3, 6, 11][lvl];
+        const isToday = c === 52 && r === dow;
+        days.push({ c: future ? 'transparent' : colors[lvl], s: isToday ? '0 0 0 1.5px #040406, 0 0 0 2.5px #f4f2ff' : (lvl === 4 ? '0 0 6px rgba(201,196,255,0.7)' : 'none') });
+      }
+      this.weeks.push({ days, delay: c * 22 });
+    }
+    this.months = months.filter((m, i) => i === 0 || m.x - months[i - 1].x > 22);
+    this.commitTotal = total.toLocaleString('en') + ' commits';
+    this.dust = Array.from({ length: 46 }, (_, i) => ({
+      x: ((i * 137.5) % 100).toFixed(2), s: 1 + (i % 3), o: (0.35 + ((i * 3) % 5) / 10).toFixed(2),
+      t: (9 + ((i * 7) % 10)).toFixed(1), dl: (-((i * 13) % 90) / 5).toFixed(1)
+    }));
+  }
+  componentDidMount() { this._iv = setInterval(() => this.setState({ tick: this.state.tick + 1 }), 1000); }
+  componentWillUnmount() { clearInterval(this._iv); clearTimeout(this._t); }
+  drop(id) { this.setState({ notifs: this.state.notifs.filter((x) => x.id !== id) }); }
+  renderVals() {
+    const { tick, lofi, shelf, dnd } = this.state;
+    const now = new Date();
+    const h = now.getHours(), m = String(now.getMinutes()).padStart(2, '0');
+    const h12 = ((h + 11) % 12) + 1;
+    const modes = lofi ? ['lofi', 'clock', 'music', 'timer'] : ['clock', 'music', 'volume', 'charge', 'rec', 'timer'];
+    const mode = modes[Math.floor(tick / 3) % modes.length];
+    const widths = { clock: 200, music: 290, lofi: 300, volume: 230, charge: 300, rec: 210, timer: 200 };
+    const left = Math.max(0, 24 * 60 + 13 - tick);
+    const li = Math.floor(tick / 3) % (this.lyr.length - 1);
+    const lyrics = this.lyr.map((t, i) => ({ text: t, size: i === li ? 26 : 19, weight: i === li ? 700 : 500, color: i === li ? '#ffffff' : (i < li ? 'rgba(240,238,255,0.32)' : 'rgba(240,238,255,0.55)') }));
+    const iso = now.getFullYear() + '.' + String(now.getMonth() + 1).padStart(2, '0') + '.' + String(now.getDate()).padStart(2, '0');
+    const notifs = this.state.notifs.slice(-3).map((n) => ({
+      ...n,
+      bd: n.critical ? '#ff8a80' : 'rgba(240,238,255,0.42)',
+      orb: n.critical ? 'radial-gradient(circle at 50% 45%, #fff 0%, #ffb4ae 45%, #ff5f57 100%)' : 'radial-gradient(circle at 50% 45%, #ffffff 0%, #d9d5ff 40%, #7b7ef7 100%)',
+      barC: n.critical ? '#ff8a80' : '#c9c4ff',
+      drain: n.critical || n.replying ? 'none' : 'drain ' + (n.low ? 5 : 10) + 's linear forwards',
+      canReply: !!n.reply && !n.replying && !n.sent,
+      replying: !!n.replying, sent: !!n.sent,
+      dismiss: () => this.drop(n.id),
+      expire: () => this.drop(n.id),
+      openReply: () => this.setState({ notifs: this.state.notifs.map((x) => x.id === n.id ? { ...x, replying: true } : x), replyText: '' }),
+      send: (e) => {
+        if (e.key === 'Escape') { this.setState({ notifs: this.state.notifs.map((x) => x.id === n.id ? { ...x, replying: false } : x) }); return; }
+        if (e.key !== 'Enter' || !this.state.replyText.trim()) return;
+        this.setState({ notifs: this.state.notifs.map((x) => x.id === n.id ? { ...x, replying: false, sent: true, reply: false } : x) });
+        clearTimeout(this._t); this._t = setTimeout(() => this.drop(n.id), 1400);
+      }
+    }));
+    const count = this.state.notifs.length + this.state.held;
+    return {
+      islandW: widths[mode],
+      isClock: mode === 'clock', isMusic: mode === 'music', isLofi: mode === 'lofi', isVolume: mode === 'volume',
+      isCharge: mode === 'charge', isRec: mode === 'rec', isTimer: mode === 'timer',
+      time: h12 + ':' + m, ampmS: h < 12 ? 'AM' : 'PM', date: iso,
+      rec: '00:' + String(12 + (tick % 40)).padStart(2, '0'),
+      timer: String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0'),
+      timerDash: (40.8 * (1 - left / 1500)).toFixed(1),
+      clockBig: h12 + ':' + m, ampm: h < 12 ? 'AM' : 'PM',
+      longDate: now.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' }), isoDate: iso,
+      lyrics, lyricY: 40 - li * 40,
+      weeks: this.weeks, months: this.months, commitTotal: this.commitTotal,
+      notifs, dnd, held: this.state.held,
+      nLabel: dnd ? 'N.DND' : 'N.' + count, dndPressed: dnd ? 'true' : 'false',
+      toggleDnd: () => this.setState({ dnd: !dnd, held: dnd ? 0 : this.state.held }),
+      replyText: this.state.replyText,
+      onReply: (e) => this.setState({ replyText: e.target.value }),
+      push: () => {
+        const n = { ...this.queue[this.qi % this.queue.length], id: this.nid++ };
+        this.qi++;
+        if (dnd && !n.critical) { this.setState({ held: this.state.held + 1 }); return; }
+        this.setState({ notifs: [...this.state.notifs, n] });
+      },
+      replyLatest: () => {
+        const list = this.state.notifs;
+        const last = [...list].reverse().find((x) => x.reply);
+        if (last) { this.setState({ notifs: list.map((x) => x.id === last.id ? { ...x, replying: true } : x), replyText: '' }); return; }
+        const n = { ...this.queue[0], id: this.nid++, replying: true };
+        this.setState({ notifs: [...list, n], replyText: '' });
+      },
+      lofi, dust: this.dust, lofiPressed: lofi ? 'true' : 'false',
+      shelfOpen: shelf, shelfClosed: !shelf, shelfPressed: shelf ? 'true' : 'false',
+      toggleLofi: () => this.setState({ lofi: !lofi }),
+      toggleShelf: () => this.setState({ shelf: !shelf })
+    };
+  }
+}
+</script>
+</body>
+</html>

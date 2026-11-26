@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO repo viewer, Super+K</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:1px solid #c9c4ff;outline-offset:2px}
+input:focus{outline:none}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes rowin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes panein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes barin{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#a9a6c8}
+.mono{font-family:'JetBrains Mono',monospace}
+.chip{height:30px;padding:0 10px;border:1px solid rgba(240,238,255,.3);background:transparent;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11px;color:#e8e6fa}
+.chip:hover{border-color:#c9c4ff}
+.chip b{font-weight:700;color:#fff;margin-right:6px}
+.br{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;height:30px;padding:0 6px;background:transparent;border:none;cursor:pointer;text-align:left}
+.br:hover{background:rgba(240,238,255,.05)}
+.row{animation:rowin .4s cubic-bezier(.2,.8,.2,1) both}
+.pane{animation:panein .35s cubic-bezier(.2,.8,.2,1) both}
+.tab{height:30px;padding:0 2px;background:transparent;border:none;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em}
+.msg::placeholder{color:#6f6c8f}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 60% 40% at 50% 70%, rgba(130,124,255,0.3), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 60%, #1a1738 0%, #0b0a16 60%, #040406 100%)"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .12; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-r"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-r)"></rect></svg>
+
+  <!-- bar -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0">
+    <div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span></span><span>03 / repo — ~/repos/renderer</span></div>
+    <span style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; color: #f4f2ff">3:56</span><span style="margin-left: 10px">2026.11.24</span></span>
+    <span style="display: flex; gap: 16px"><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.3</span></span>
+  </div>
+
+  <!-- the window -->
+  <div style="position: absolute; left: 16px; top: 60px; width: 1408px; height: 824px; box-sizing: border-box; border: 1px solid rgba(240,238,255,0.5); background: rgba(8,7,16,0.92); overflow: hidden">
+    <div style="height: 26px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid rgba(240,238,255,0.15); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #c9c6e6"><span>repo — ~/repos/renderer</span><span>SUPER+K · repo of the focused terminal</span></div>
+
+    <!-- header: where you are -->
+    <div style="display: grid; grid-template-columns: 300px minmax(0, 1fr) auto; align-items: end; gap: 28px; padding: 18px 24px 16px; border-bottom: 1px solid rgba(240,238,255,0.12)">
+      <div>
+        <div class="lbl">[HEAD] ON BRANCH</div>
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-top: 6px"><span style="font-weight: 800; font-size: 56px; line-height: .85; letter-spacing: -0.05em">main</span><span class="mono" style="font-size: 12px; color: #c9c4ff">↑{{ahead}} ↓0</span></div>
+        <div class="mono" style="font-size: 10.5px; color: #a9a6c8; margin-top: 6px">tracking origin/main · fetched 3 min ago</div>
+      </div>
+      <div style="font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1.15; color: #e8e6fa; padding-bottom: 2px">{{advice}}</div>
+      <div style="display: flex; gap: 6px">
+        <button class="chip" onClick="{{fetch}}"><b>F</b>fetch</button>
+        <button class="chip" onClick="{{pull}}"><b>P</b>pull</button>
+        <button class="chip" onClick="{{askPush}}" style="background: {{pushBg}}; color: {{pushFg}}; border-color: {{pushBd}}"><b style="color: {{pushFg}}">⇧P</b>push {{ahead}}</button>
+      </div>
+    </div>
+
+    <!-- body -->
+    <div style="display: grid; grid-template-columns: 230px minmax(0, 1fr) 400px; gap: 24px; padding: 16px 24px 0; height: 600px">
+      <!-- branches -->
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div>
+          <div class="lbl">LOCAL</div>
+          <div style="margin-top: 6px">
+            <sc-for list="{{locals}}" as="b" hint-placeholder-count="3">
+              <button class="br" onClick="{{b.pick}}" style="background: {{b.bg}}"><span style="width: {{b.dot}}px; height: {{b.dot}}px; border-radius: 50%; box-sizing: border-box; border: {{b.bd}}; background: {{b.fill}}; justify-self: center"></span><span style="font-weight: {{b.w}}; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.name}}</span><span class="mono" style="font-size: 10px; color: #a9a6c8">{{b.ab}}</span></button>
+            </sc-for>
+          </div>
+        </div>
+        <div>
+          <div class="lbl">REMOTE</div>
+          <div class="mono" style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px; font-size: 11.5px; color: #c9c6e6; padding-left: 6px"><span>origin/main</span><span>origin/dev</span></div>
+        </div>
+        <div>
+          <div class="lbl">TAGS</div>
+          <div class="mono" style="margin-top: 8px; display: flex; gap: 6px; padding-left: 6px; font-size: 11px"><span style="padding: 2px 6px; border: 1px solid rgba(240,238,255,0.35)">v0.2</span><span style="padding: 2px 6px; border: 1px solid rgba(240,238,255,0.35)">v0.1</span></div>
+        </div>
+        <div>
+          <div class="lbl">STASHES</div>
+          <div style="margin-top: 8px; padding-left: 6px"><div style="font-family: 'Instrument Serif', serif; font-size: 17px">wip: area lights</div><div class="mono" style="font-size: 10px; color: #a9a6c8">2 days ago · 3 files · apply / drop</div></div>
+        </div>
+        <div class="mono" style="margin-top: auto; padding-bottom: 14px; font-size: 10px; line-height: 1.6; color: #a9a6c8">recovery: every HEAD move<br>is in the reflog · u undoes</div>
+      </div>
+
+      <!-- graph -->
+      <div style="display: flex; flex-direction: column; min-width: 0">
+        <div style="display: flex; gap: 18px; align-items: center; border-bottom: 1px solid rgba(240,238,255,0.12)">
+          <button class="tab" aria-pressed="true" style="color: #f4f2ff; border-bottom: 2px solid #f4f2ff">GRAPH · ALL BRANCHES</button>
+          <span class="mono" style="font-size: 10px; color: #a9a6c8">/ search · b blame · d diff · ⏎ open</span>
+        </div>
+        <div style="position: relative; margin-top: 8px">
+          <svg aria-hidden="true" width="80" height="{{gh}}" style="position: absolute; left: 0; top: 0; overflow: visible">
+            <sc-for list="{{edges}}" as="e" hint-placeholder-count="6"><path d="{{e.d}}" fill="none" stroke="{{e.c}}" stroke-width="{{e.w}}"></path></sc-for>
+            <sc-for list="{{nodes}}" as="n" hint-placeholder-count="12"><circle cx="{{n.x}}" cy="{{n.y}}" r="{{n.r}}" fill="{{n.fill}}" stroke="{{n.stroke}}" stroke-width="1.5"></circle></sc-for>
+          </svg>
+          <div style="padding-left: 80px">
+            <sc-for list="{{commits}}" as="c" hint-placeholder-count="12">
+              <div class="row" style="display: grid; grid-template-columns: minmax(0, 1fr) auto 64px 58px; align-items: center; gap: 10px; height: 40px; border-bottom: 1px solid rgba(240,238,255,0.06); animation-delay: {{c.delay}}ms">
+                <span style="font-size: 14px; font-weight: {{c.w}}; color: {{c.color}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.msg}}</span>
+                <span style="display: flex; gap: 4px">
+                  <sc-for list="{{c.refs}}" as="r" hint-placeholder-count="0"><span class="mono" style="font-size: 9.5px; padding: 1px 5px; border: 1px solid {{r.bd}}; background: {{r.bg}}; color: {{r.fg}}">{{r.t}}</span></sc-for>
+                </span>
+                <span class="mono" style="font-size: 10px; color: #a9a6c8">{{c.sha}}</span>
+                <span class="mono" style="font-size: 10px; color: #a9a6c8; text-align: right">{{c.when}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+
+      <!-- right pane -->
+      <div style="display: flex; flex-direction: column; min-width: 0">
+        <div style="display: flex; gap: 18px; border-bottom: 1px solid rgba(240,238,255,0.12)">
+          <button class="tab" onClick="{{showChanges}}" style="color: {{tabCC}}; border-bottom: 2px solid {{tabCB}}">CHANGES</button>
+          <button class="tab" onClick="{{showBranch}}" style="color: {{tabBC}}; border-bottom: 2px solid {{tabBB}}">BRANCH · {{simName}}</button>
+        </div>
+
+        <sc-if value="{{isChanges}}" hint-placeholder-val="{{ true }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px">
+            <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+              <div>
+                <div class="lbl">{{g.name}} · {{g.n}}</div>
+                <div style="margin-top: 4px">
+                  <sc-for list="{{g.files}}" as="f" hint-placeholder-count="1">
+                    <div style="display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 70px; align-items: center; gap: 8px; height: 30px">
+                      <span class="mono" style="font-size: 11px; font-weight: 700; color: {{f.kc}}">{{f.k}}</span>
+                      <span class="mono" style="font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.path}}</span>
+                      <span class="mono" style="font-size: 10px; color: #a9a6c8">{{f.delta}}</span>
+                      <button class="chip" onClick="{{f.toggle}}" style="height: 26px; padding: 0 8px; font-size: 10.5px">{{f.btn}}</button>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{g.empty}}" hint-placeholder-val="{{ false }}"><div style="height: 30px; display: flex; align-items: center; font-family: 'Instrument Serif', serif; font-style: italic; font-size: 17px; color: #a9a6c8">nothing here.</div></sc-if>
+                </div>
+              </div>
+            </sc-for>
+            <div class="mono" style="font-size: 10px; color: #a9a6c8">s on a hunk stages just that hunk · u undoes the last action</div>
+            <div style="border: 1px solid rgba(240,238,255,0.35); padding: 12px">
+              <label for="msg" class="lbl">COMMIT MESSAGE</label>
+              <input id="msg" class="msg" placeholder="ibl: prefilter at load time" value="{{msg}}" onChange="{{onMsg}}" onKeyDown="{{onMsgKey}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 8px; background: transparent; border: none; border-bottom: 1px solid rgba(240,238,255,0.25); color: #f4f2ff; font-family: 'Inter Tight', sans-serif; font-weight: 600; font-size: 18px; padding: 0 0 6px">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px">
+                <span class="mono" style="font-size: 10px; color: #c9c4ff">secrets scan ✓ nothing sensitive leaves</span>
+                <button onClick="{{commit}}" style="height: 34px; padding: 0 14px; border: none; cursor: pointer; background: {{commitBg}}; color: {{commitFg}}; font-weight: 800; font-size: 14px">commit · ctrl ⏎</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isBranch}}" hint-placeholder-val="{{ false }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 14px; margin-top: 14px">
+            <div class="lbl">MERGE SIMULATION · NOTHING IS TOUCHED</div>
+            <div style="font-weight: 800; font-size: 34px; letter-spacing: -0.04em; line-height: 1">{{simName}} → main</div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{simStats}}" as="st" hint-placeholder-count="3">
+                <div style="border: 1px solid rgba(240,238,255,0.25); padding: 10px"><div class="mono" style="font-size: 9.5px; color: #a9a6c8">{{st.k}}</div><div style="font-weight: 800; font-size: 22px; letter-spacing: -0.03em; margin-top: 4px; color: {{st.c}}">{{st.v}}</div></div>
+              </sc-for>
+            </div>
+            <div style="font-family: 'Instrument Serif', serif; font-size: 20px; line-height: 1.2; color: #e8e6fa">{{simText}}</div>
+            <div>
+              <div class="lbl">COMMITS THAT COME IN</div>
+              <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px">
+                <sc-for list="{{simCommits}}" as="sc" hint-placeholder-count="3"><div style="display: flex; gap: 10px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #8f8cff"></span><span style="font-size: 13px">{{sc}}</span></div></sc-for>
+              </div>
+            </div>
+            <div style="display: flex; gap: 6px">
+              <button class="chip" onClick="{{askMerge}}">merge into main…</button>
+              <button class="chip">rebase onto main…</button>
+              <button class="chip">checkout</button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+
+    <!-- bottom: confirmation or keys -->
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 46px; border-top: 1px solid rgba(240,238,255,0.15); overflow: hidden">
+      <sc-if value="{{noAsk}}" hint-placeholder-val="{{ true }}">
+        <div class="mono" style="height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; font-size: 10.5px; color: #a9a6c8"><span>{{status}}</span><span>f fetch · p pull · ⇧p push · c commit · tab panes · esc close</span></div>
+      </sc-if>
+      <sc-if value="{{asking}}" hint-placeholder-val="{{ false }}">
+        <div style="height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: #f4f2ff; color: #0b0a16; animation: barin .3s cubic-bezier(.2,.8,.2,1) both">
+          <span style="font-weight: 800; font-size: 16px; letter-spacing: -0.02em">{{askText}}</span>
+          <span style="display: flex; gap: 6px"><button onClick="{{confirm}}" style="height: 30px; padding: 0 12px; border: none; background: #0b0a16; color: #f4f2ff; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 11px">⏎ yes</button><button onClick="{{cancel}}" style="height: 30px; padding: 0 12px; border: 1px solid #0b0a16; background: transparent; color: #0b0a16; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 11px">esc no</button></span>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.base = [
+      { msg: 'ibl: split-sum lookup table', sha: 'a41f0c2', when: '2 h', lane: 0, refs: ['HEAD → main'] },
+      { msg: 'gbuffer: octahedral normals', sha: '9be21d7', when: '5 h', lane: 0, refs: [] },
+      { msg: 'shadows: PCF 3×3 kernel', sha: '3c70e19', when: '1 d', lane: 1, refs: ['dev'] },
+      { msg: 'taa: neighbourhood clamp', sha: '77d0aa4', when: '1 d', lane: 0, refs: ['origin/main'] },
+      { msg: 'lights: clustered forward+', sha: 'e02b5f8', when: '2 d', lane: 1, refs: ['origin/dev'] },
+      { msg: 'splat: triangle raster pass', sha: 'c915e3a', when: '2 d', lane: 2, refs: ['feat/splat'] },
+      { msg: 'merge main into dev', sha: '58a1d0b', when: '3 d', lane: 1, refs: [], merge: 0 },
+      { msg: 'tonemap: AgX', sha: '0fd34c1', when: '3 d', lane: 0, refs: ['v0.2'] },
+      { msg: 'splat: load .ply', sha: 'b27e6f0', when: '4 d', lane: 2, refs: [] },
+      { msg: 'vk: dynamic rendering', sha: '6aa0e93', when: '5 d', lane: 0, refs: [] },
+      { msg: 'vk: swapchain recreation', sha: 'd3f8b21', when: '6 d', lane: 0, refs: ['v0.1'] }
+    ];
+    this.state = {
+      extra: [], ahead: 2, pane: 'changes', sim: 'dev', msg: '',
+      files: [
+        { path: 'shaders/ibl.frag', k: 'M', delta: '+24 −6', staged: true },
+        { path: 'src/gbuffer.cpp', k: 'M', delta: '+9 −2', staged: false },
+        { path: 'src/main.cpp', k: 'M', delta: '+1 −1', staged: false },
+        { path: 'notes/todo.md', k: '?', delta: 'new', staged: false }
+      ],
+      ask: null, status: 'fetched 3 min ago · no conflicts · stash 1'
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const all = [...s.extra, ...this.base];
+    const R = 40, X = (l) => 14 + l * 22, Y = (i) => i * R + 20;
+    const firstOf = (lane) => all.findIndex((c) => c.lane === lane);
+    const lastOf = (lane) => { let k = -1; all.forEach((c, i) => { if (c.lane === lane) k = i; }); return k; };
+    const edges = [];
+    edges.push({ d: 'M' + X(0) + ' ' + Y(0) + ' L' + X(0) + ' ' + Y(all.length - 1), c: '#f4f2ff', w: 2.5 });
+    [1, 2].forEach((ln) => {
+      const a = firstOf(ln), b = lastOf(ln);
+      const fork = Math.min(all.length - 1, b + 2);
+      edges.push({ d: 'M' + X(ln) + ' ' + Y(a) + ' L' + X(ln) + ' ' + Y(b) + ' C' + X(ln) + ' ' + (Y(b) + 24) + ' ' + X(0) + ' ' + (Y(fork) - 24) + ' ' + X(0) + ' ' + Y(fork), c: ln === 1 ? 'rgba(143,140,255,0.85)' : 'rgba(201,196,255,0.55)', w: 1.5 });
+    });
+    const mi = all.findIndex((c) => c.merge === 0);
+    if (mi >= 0) edges.push({ d: 'M' + X(1) + ' ' + Y(mi) + ' C' + X(1) + ' ' + (Y(mi) + 20) + ' ' + X(0) + ' ' + (Y(mi + 1) - 14) + ' ' + X(0) + ' ' + Y(mi + 1), c: 'rgba(143,140,255,0.85)', w: 1.5 });
+    const nodes = all.map((c, i) => ({ x: X(c.lane), y: Y(i), r: c.lane === 0 ? (i === 0 ? 7 : 5) : 4.5, fill: c.lane === 0 ? (i === 0 ? '#ffffff' : '#c9c4ff') : '#0b0a16', stroke: c.lane === 0 ? '#ffffff' : c.lane === 1 ? '#8f8cff' : '#c9c4ff' }));
+    const refStyle = (t) => t.startsWith('HEAD') ? { bd: '#f4f2ff', bg: '#f4f2ff', fg: '#0b0a16' } : t.startsWith('v') ? { bd: 'rgba(240,238,255,0.25)', bg: 'transparent', fg: '#a9a6c8' } : t.startsWith('origin') ? { bd: 'rgba(143,140,255,0.6)', bg: 'transparent', fg: '#c9c4ff' } : { bd: 'rgba(240,238,255,0.5)', bg: 'transparent', fg: '#f4f2ff' };
+    const staged = s.files.filter((f) => f.staged), unstaged = s.files.filter((f) => !f.staged && f.k !== '?'), untracked = s.files.filter((f) => !f.staged && f.k === '?');
+    const fileRow = (f) => ({ ...f, kc: f.k === '?' ? '#a9a6c8' : f.staged ? '#c9c4ff' : '#f4f2ff', btn: f.staged ? 'unstage' : 'stage', toggle: () => this.setState({ files: this.state.files.map((x) => x === f ? { ...x, staged: !x.staged } : x) }) });
+    const sims = {
+      dev: { stats: [['FAST-FORWARD', 'no', '#f4f2ff'], ['COMING IN', '3 commits', '#f4f2ff'], ['CONFLICTS', '1 likely', '#ffb4ae']], text: 'Both sides changed src/gbuffer.cpp around lines 88–112. Merging will stop there and open the resolver: ours | theirs, side by side.', commits: ['shadows: PCF 3×3 kernel', 'lights: clustered forward+', 'merge main into dev'] },
+      'feat/splat': { stats: [['FAST-FORWARD', 'no', '#f4f2ff'], ['COMING IN', '2 commits', '#f4f2ff'], ['CONFLICTS', 'none', '#c9c4ff']], text: 'Clean merge: nothing overlaps. It would be a merge commit on top of main.', commits: ['splat: triangle raster pass', 'splat: load .ply'] }
+    };
+    const sim = sims[s.sim] || sims.dev;
+    const advice = s.files.some((f) => f.staged) ? staged.length + (staged.length === 1 ? ' file is' : ' files are') + ' staged — write a message and commit. Then ' + s.ahead + ' commits wait to be pushed.'
+      : s.ahead > 0 ? 'Working tree clean enough. ' + s.ahead + (s.ahead === 1 ? ' commit waits' : ' commits wait') + ' to be pushed to origin/main.' : 'Everything is pushed. Nothing to do.';
+    return {
+      ahead: s.ahead, advice,
+      pushBg: s.ahead ? '#f4f2ff' : 'transparent', pushFg: s.ahead ? '#0b0a16' : '#e8e6fa', pushBd: s.ahead ? '#f4f2ff' : 'rgba(240,238,255,0.3)',
+      fetch: () => this.setState({ status: 'fetched just now · origin is up to date' }),
+      pull: () => this.setState({ status: 'pull: already up to date' }),
+      askPush: () => s.ahead && this.setState({ ask: 'push' }),
+      locals: [['main', '·', true], ['dev', '+3 −2', false], ['feat/splat', '+2 −6', false]].map(([name, ab, head]) => ({
+        name, ab: head ? 'HEAD' : ab, w: head ? 800 : 500,
+        dot: head ? 12 : 9, bd: head ? 'none' : '1.5px solid #8f8cff', fill: head ? 'radial-gradient(circle at 50% 45%, #fff 0%, #c9c4ff 40%, #6b6ef5 90%)' : 'transparent',
+        bg: !head && s.pane === 'branch' && s.sim === name ? 'rgba(107,110,245,0.16)' : 'transparent',
+        pick: () => head ? this.setState({ pane: 'changes' }) : this.setState({ pane: 'branch', sim: name })
+      })),
+      gh: all.length * R,
+      edges, nodes,
+      commits: all.map((c, i) => ({ ...c, delay: c.fresh ? 0 : i * 25, w: i === 0 ? 700 : 500, color: c.lane === 0 ? '#f4f2ff' : '#c9c6e6', refs: c.refs.map((t) => ({ t, ...refStyle(t) })) })),
+      isChanges: s.pane === 'changes', isBranch: s.pane === 'branch',
+      tabCC: s.pane === 'changes' ? '#f4f2ff' : '#a9a6c8', tabCB: s.pane === 'changes' ? '#f4f2ff' : 'transparent',
+      tabBC: s.pane === 'branch' ? '#f4f2ff' : '#a9a6c8', tabBB: s.pane === 'branch' ? '#f4f2ff' : 'transparent',
+      showChanges: () => this.setState({ pane: 'changes' }), showBranch: () => this.setState({ pane: 'branch' }),
+      simName: s.sim,
+      groups: [['STAGED', staged], ['CHANGED', unstaged], ['NEW', untracked]].map(([name, fs]) => ({ name, n: fs.length, files: fs.map(fileRow), empty: fs.length === 0 })),
+      msg: s.msg, onMsg: (e) => this.setState({ msg: e.target.value }),
+      onMsgKey: (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) this.doCommit(); },
+      commitBg: staged.length ? '#f4f2ff' : 'rgba(240,238,255,0.12)', commitFg: staged.length ? '#0b0a16' : '#a9a6c8',
+      commit: () => this.doCommit(),
+      simStats: sim.stats.map(([k, v, c]) => ({ k, v, c })), simText: sim.text, simCommits: sim.commits,
+      askMerge: () => this.setState({ ask: 'merge' }),
+      asking: !!s.ask, noAsk: !s.ask,
+      askText: s.ask === 'push' ? 'Push ' + s.ahead + ' commits to origin/main?' : 'Merge ' + s.sim + ' into main? ' + (s.sim === 'dev' ? '1 conflict is likely.' : 'It is clean.'),
+      confirm: () => {
+        if (s.ask === 'push') this.setState({ ask: null, ahead: 0, status: 'pushed to origin/main ✓', extra: this.state.extra.map((c) => c), });
+        else this.setState({ ask: null, status: s.sim === 'dev' ? 'merging… stopped at src/gbuffer.cpp — resolver open' : 'merged ' + s.sim + ' ✓', pane: 'changes' });
+      },
+      cancel: () => this.setState({ ask: null }),
+      status: s.status
+    };
+  }
+  doCommit() {
+    const s = this.state;
+    const staged = s.files.filter((f) => f.staged);
+    if (!staged.length) return;
+    const msg = s.msg.trim() || 'ibl: prefilter at load time';
+    const extra = [{ msg, sha: Math.random().toString(16).slice(2, 9), when: 'now', lane: 0, refs: ['HEAD → main'], fresh: true }, ...s.extra.map((c) => ({ ...c, refs: c.refs.filter((r) => !r.startsWith('HEAD')) }))];
+    this.base = this.base.map((c) => ({ ...c, refs: c.refs.filter((r) => !r.startsWith('HEAD')) }));
+    this.setState({ extra, files: s.files.filter((f) => !f.staged), msg: '', ahead: s.ahead + 1, status: 'committed ' + extra[0].sha + ' · undo with u' });
+  }
+}
+</script>
+</body>
+</html>

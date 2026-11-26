@@ -1,0 +1,14 @@
+[Unit]
+Description=Power mode by charger state (60/240 Hz, power-profiles)
+PartOf=graphical-session.target
+After=graphical-session.target
+# rice-doctor.sh: aviso con "Retry" si se rinde (5 fallos en 60 s)
+OnFailure=rice-failed@%n.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+
+[Service]
+ExecStart=%h/.config/hypr/scripts/power-mode.sh
+Restart=on-failure
+RestartSec=5

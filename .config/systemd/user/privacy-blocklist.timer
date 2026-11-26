@@ -1,0 +1,7 @@
+[Unit]
+Description=DNS shield blocklist, weekly
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h

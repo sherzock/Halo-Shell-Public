@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO hub: today, control, system</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+a{color:#c9c4ff}a:hover{color:#ffffff}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:1px solid #c9c4ff;outline-offset:2px}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes drop{from{opacity:0;transform:translateY(-14px) scaleY(.97)}to{opacity:1;transform:translateY(0) scaleY(1)}}
+@keyframes tabin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes leave{to{opacity:0;transform:translateX(30px);height:0}}
+.tab{animation:tabin .4s cubic-bezier(.2,.8,.2,1) both}
+.ov{position:relative}
+.ov::before{content:"";position:absolute;left:-14px;right:-14px;top:-1px;height:1px;background:rgba(240,238,255,.3);pointer-events:none}
+.ov::after{content:"";position:absolute;top:-14px;bottom:-14px;left:-1px;width:1px;background:rgba(240,238,255,.3);pointer-events:none}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#a9a6c8}
+.mono{font-family:'JetBrains Mono',monospace}
+.box{border:1px solid rgba(240,238,255,.22)}
+.ghost{background:transparent;border:1px solid rgba(240,238,255,.35);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11px;padding:0 10px;height:30px}
+.ghost:hover{border-color:#c9c4ff}
+.rng{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;cursor:pointer}
+.rng::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,#2e2a63,#8f8cff,#f4f2ff)}
+.rng::-moz-range-track{height:4px;background:linear-gradient(90deg,#2e2a63,#8f8cff,#f4f2ff)}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;border:none;background:radial-gradient(circle at 45% 40%,#fff 0%,#d9d5ff 40%,#7b7ef7 95%);box-shadow:0 0 12px rgba(143,140,255,.8)}
+.rng::-moz-range-thumb{width:18px;height:18px;border-radius:50%;border:none;background:radial-gradient(circle at 45% 40%,#fff 0%,#d9d5ff 40%,#7b7ef7 95%);box-shadow:0 0 12px rgba(143,140,255,.8)}
+.add::placeholder{color:#6f6c8f}
+.add:focus{outline:none;border-color:#c9c4ff !important}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 55% 40% at 50% 62%, rgba(130,124,255,0.35), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 60%, #1d1a40 0%, #0b0a16 60%, #040406 100%); filter: blur(24px)"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .14; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-h"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-h)"></rect></svg>
+
+  <!-- bar (context) -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); backdrop-filter: blur(12px); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0"><div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: -0.02em; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span aria-label="Workspace 1, active" style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span aria-label="Workspace 2" style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span aria-label="Workspace 3" style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span aria-label="Workspace 4" style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span></span><span>01 / desktop</span></div><div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center"><span style="padding: 5px 16px; border-radius: 15px; background: #000; border: 1px solid #c9c4ff; box-shadow: 0 0 18px rgba(143,140,255,0.45); color: #f4f2ff">{{barClock}}</span></div><div style="display: flex; align-items: center; gap: 16px"><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.3</span></div></div>
+
+  <!-- HUB -->
+  <div class="ov" style="position: absolute; left: 200px; top: 56px; width: 1040px; height: 652px; box-sizing: border-box; background: rgba(8,7,16,0.86); backdrop-filter: blur(18px); border: 1px solid rgba(240,238,255,0.42); animation: drop .5s cubic-bezier(.2,.8,.2,1) both; transform-origin: top center">
+    <div style="height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; border-bottom: 1px solid rgba(240,238,255,0.16)">
+      <div role="tablist" aria-label="Hub" style="position: relative; display: flex; gap: 8px; height: 54px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+          <button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="width: 120px; height: 54px; padding: 0; background: transparent; border: none; cursor: pointer; text-align: left; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; color: {{t.color}}"><span class="mono" style="font-size: 10px; font-weight: 400; color: #a9a6c8; margin-right: 6px">{{t.num}}</span>{{t.label}}</button>
+        </sc-for>
+        <span aria-hidden="true" style="position: absolute; bottom: -1px; left: {{ulX}}px; width: 96px; height: 2px; background: #f4f2ff; box-shadow: 0 0 10px #c9c4ff; transition: left .35s cubic-bezier(.3,1.3,.4,1)"></span>
+      </div>
+      <span class="lbl">CTRL+TAB · ALT+1…3 · ESC</span>
+    </div>
+
+    <!-- ================= TODAY ================= -->
+    <sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}">
+      <div class="tab" style="display: grid; grid-template-columns: 500px minmax(0, 1fr); gap: 34px; padding: 24px 26px">
+        <div>
+          <div style="display: flex; align-items: flex-end; justify-content: space-between">
+            <div><span style="font-family: 'Instrument Serif', serif; font-size: 52px; line-height: .9">{{monthName}}</span><span class="mono" style="font-size: 12px; color: #a9a6c8; margin-left: 10px">{{year}}</span></div>
+            <div style="display: flex; gap: 6px">
+              <button class="ghost" aria-label="Previous month" onClick="{{prevMonth}}">‹</button>
+              <button class="ghost" onClick="{{goToday}}">today</button>
+              <button class="ghost" aria-label="Next month" onClick="{{nextMonth}}">›</button>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 16px" class="lbl">
+            <span style="text-align: center">MO</span><span style="text-align: center">TU</span><span style="text-align: center">WE</span><span style="text-align: center">TH</span><span style="text-align: center">FR</span><span style="text-align: center">SA</span><span style="text-align: center">SU</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 6px">
+            <sc-for list="{{cells}}" as="c" hint-placeholder-count="42">
+              <button aria-label="{{c.aria}}" onClick="{{c.pick}}" style="position: relative; height: 46px; padding: 0; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; cursor: pointer; font-size: 16px; font-weight: 600; opacity: {{c.op}}">{{c.n}}<span aria-hidden="true" style="position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: {{c.dot}}"></span></button>
+            </sc-for>
+          </div>
+          <div style="margin-top: 22px">
+            <div class="lbl">AGENDA · {{selLabel}}</div>
+            <div style="margin-top: 8px; display: flex; flex-direction: column">
+              <sc-for list="{{agenda}}" as="e" hint-placeholder-count="2">
+                <div style="display: grid; grid-template-columns: 66px minmax(0, 1fr) 30px; align-items: center; height: 38px; border-bottom: 1px solid rgba(240,238,255,0.1)">
+                  <span class="mono" style="font-size: 12px; color: #c9c4ff">{{e.t}}</span>
+                  <span style="font-size: 16px; font-weight: 600">{{e.title}}</span>
+                  <button aria-label="Delete event" onClick="{{e.del}}" style="background: transparent; border: none; cursor: pointer; color: #a9a6c8">×</button>
+                </div>
+              </sc-for>
+              <sc-if value="{{noEvents}}" hint-placeholder-val="{{ false }}"><div style="height: 38px; display: flex; align-items: center; font-family: 'Instrument Serif', serif; font-style: italic; font-size: 20px; color: #a9a6c8">a free day.</div></sc-if>
+            </div>
+            <label for="addev" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Add event</label>
+            <input id="addev" class="add mono" placeholder="18:30 Title + Enter" value="{{draft}}" onChange="{{onDraft}}" onKeyDown="{{onAdd}}" style="width: 100%; box-sizing: border-box; height: 36px; margin-top: 10px; padding: 0 10px; background: transparent; border: 1px dashed rgba(240,238,255,0.35); color: #f4f2ff; font-size: 12px">
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <div class="box" style="display: flex; align-items: center; gap: 20px; padding: 16px 18px">
+            <div aria-hidden="true" style="width: 70px; height: 70px; border-radius: 50%; flex: none; background: radial-gradient(circle at 48% 46%, #ffffff 0%, #ece9ff 26%, #a29fff 62%, #6b6ef5 100%); box-shadow: 0 0 34px rgba(143,140,255,0.55); animation: breathe 5s ease-in-out infinite"></div>
+            <div style="flex: 1">
+              <div style="display: flex; align-items: baseline; gap: 12px"><span style="font-weight: 800; font-size: 56px; letter-spacing: -0.05em; line-height: .9">12°</span><span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 24px">clear night</span></div>
+              <div class="mono" style="font-size: 11px; color: #a9a6c8; margin-top: 6px">feels 10° · ↑15° ↓6° · wind 9 km/h</div>
+            </div>
+          </div>
+
+          <div class="box" style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; align-items: center; padding: 16px 18px">
+            <div style="position: relative; width: 150px; height: 150px">
+              <svg aria-hidden="true" width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="66" fill="none" stroke="rgba(240,238,255,0.12)" stroke-width="2"></circle><circle cx="75" cy="75" r="66" fill="none" stroke="#c9c4ff" stroke-width="3" stroke-dasharray="414.7" stroke-dashoffset="{{ringOff}}" transform="rotate(-90 75 75)" style="transition: stroke-dashoffset 1s linear; filter: drop-shadow(0 0 6px #8f8cff)"></circle></svg>
+              <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+                <span class="mono" style="font-size: 10px; letter-spacing: .2em; color: #a9a6c8">{{pomoMode}}</span>
+                <span style="font-weight: 800; font-size: 38px; letter-spacing: -0.04em">{{pomoTime}}</span>
+              </div>
+            </div>
+            <div>
+              <div class="lbl">TIMER · POMODORO</div>
+              <div style="display: flex; gap: 6px; margin-top: 10px">
+                <sc-for list="{{pomoModes}}" as="pm" hint-placeholder-count="3"><button class="ghost" aria-pressed="{{pm.on}}" onClick="{{pm.pick}}" style="background: {{pm.bg}}; color: {{pm.fg}}">{{pm.label}}</button></sc-for>
+              </div>
+              <div style="display: flex; gap: 6px; margin-top: 10px">
+                <button class="ghost" onClick="{{togglePomo}}" style="height: 40px; padding: 0 18px; font-weight: 700; background: #f4f2ff; color: #0b0a16; border-color: #f4f2ff">{{pomoBtn}}</button>
+                <button class="ghost" onClick="{{resetPomo}}" style="height: 40px">reset</button>
+              </div>
+              <div class="mono" style="font-size: 10.5px; color: #a9a6c8; margin-top: 10px">focus also turns on focus mode</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="lbl">QUICK ACCESS</div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px">
+              <sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+                <button aria-pressed="{{q.on}}" onClick="{{q.flip}}" style="height: 64px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 9px 10px; border: 1px solid rgba(240,238,255,0.3); background: {{q.bg}}; color: {{q.fg}}; cursor: pointer; text-align: left; transition: background .25s, color .25s"><span class="mono" style="font-size: 10px">{{q.state}}</span><span style="font-weight: 700; font-size: 14px">{{q.label}}</span></button>
+              </sc-for>
+            </div>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between" class="lbl"><span>SYSTEM</span><span>settings · btop</span></div>
+            <div style="display: flex; flex-direction: column; gap: 7px; margin-top: 8px">
+              <sc-for list="{{usage}}" as="u" hint-placeholder-count="3">
+                <div style="display: grid; grid-template-columns: 46px minmax(0, 1fr) 70px; align-items: center; gap: 10px" class="mono"><span style="font-size: 11px">{{u.k}}</span><span style="height: 6px; background: rgba(240,238,255,0.1); position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{u.v}}%; background: linear-gradient(90deg, #6b6ef5, #f4f2ff); transition: width .8s"></span></span><span style="font-size: 11px; text-align: right; color: #c9c6e6">{{u.t}}</span></div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ================= CONTROL ================= -->
+    <sc-if value="{{isControl}}" hint-placeholder-val="{{ false }}">
+      <div class="tab" style="padding: 24px 26px; display: flex; flex-direction: column; gap: 22px">
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{toggles}}" as="t" hint-placeholder-count="8">
+            <div style="display: flex; height: 92px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.fg}}; transition: background .25s, color .25s, border-color .25s">
+              <button aria-pressed="{{t.on}}" onClick="{{t.flip}}" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 12px; background: transparent; border: none; cursor: pointer; text-align: left">
+                <span class="mono" style="display: flex; width: 100%; justify-content: space-between; font-size: 10.5px"><span>{{t.code}}</span><span>{{t.state}}</span></span>
+                <span style="font-weight: 800; font-size: 20px; letter-spacing: -0.03em">{{t.label}}</span>
+              </button>
+              <button aria-label="{{t.more}}" style="width: 34px; background: transparent; border: none; border-left: 1px solid {{t.bd}}; cursor: pointer; font-size: 16px">›</button>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px">
+          <div>
+            <div style="display: flex; justify-content: space-between"><label for="vol" class="lbl">VOLUME · speakers</label><span class="mono" style="font-size: 12px">{{vol}}</span></div>
+            <input id="vol" class="rng" type="range" min="0" max="100" value="{{vol}}" onChange="{{onVol}}">
+            <div style="display: flex; justify-content: space-between; margin-top: 10px"><label for="bri" class="lbl">BRIGHTNESS · night light 5750 K</label><span class="mono" style="font-size: 12px">{{bri}}</span></div>
+            <input id="bri" class="rng" type="range" min="0" max="100" value="{{bri}}" onChange="{{onBri}}">
+            <div class="box" style="display: flex; align-items: center; gap: 14px; padding: 12px; margin-top: 14px">
+              <span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; flex: none; background: conic-gradient(from 30deg, #fff, #8f8cff, #2a2650, #c9c4ff, #6b6ef5, #fff); animation: spin 6s linear infinite"></span>
+              <div style="flex: 1"><div style="font-family: 'Instrument Serif', serif; font-size: 22px">[track title]</div><div class="mono" style="font-size: 10.5px; color: #a9a6c8">[artist] · spotify</div></div>
+              <button class="ghost" aria-label="Previous track">⏮</button><button class="ghost" aria-label="Pause">❚❚</button><button class="ghost" aria-label="Next track">⏭</button>
+            </div>
+          </div>
+          <div>
+            <div style="display: flex; align-items: baseline; gap: 14px"><span style="font-weight: 800; font-size: 72px; letter-spacing: -0.05em; line-height: .9">84%</span><span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 24px">charging</span></div>
+            <div class="mono" style="font-size: 11px; color: #a9a6c8; margin-top: 8px">full in 41 min · health 92% · 14.2 W</div>
+            <div class="lbl" style="margin-top: 20px">POWER PROFILE</div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; border: 1px solid rgba(240,238,255,0.35); position: relative">
+              <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{profX}}%; width: 33.333%; background: #f4f2ff; transition: left .35s cubic-bezier(.3,1.3,.4,1)"></span>
+              <sc-for list="{{profiles}}" as="p" hint-placeholder-count="3"><button aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="position: relative; height: 42px; background: transparent; border: none; cursor: pointer; font-weight: 700; font-size: 13px; color: {{p.fg}}; transition: color .3s">{{p.label}}</button></sc-for>
+            </div>
+            <div class="mono" style="font-size: 10.5px; line-height: 1.6; color: #a9a6c8; margin-top: 12px">auto (power-mode.sh) · battery → 60 Hz + power-saver<br>AC → 240 Hz + balanced · game mode keeps performance</div>
+          </div>
+        </div>
+        <div class="mono" style="font-size: 10.5px; color: #a9a6c8">← → ↑ ↓ move · ⏎ / space toggle · ⇧⏎ open its menu</div>
+      </div>
+    </sc-if>
+
+    <!-- ================= SYSTEM ================= -->
+    <sc-if value="{{isSystem}}" hint-placeholder-val="{{ false }}">
+      <div class="tab" style="padding: 24px 26px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 26px">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+            <sc-for list="{{graphs}}" as="g" hint-placeholder-count="4">
+              <div class="box" style="padding: 12px 14px 8px">
+                <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="lbl">{{g.k}}</span><span style="font-weight: 800; font-size: 26px; letter-spacing: -0.03em">{{g.v}}</span></div>
+                <svg aria-hidden="true" width="100%" height="84" viewBox="0 0 300 84" preserveAspectRatio="none" style="display: block; margin-top: 4px"><polygon points="{{g.area}}" fill="rgba(143,140,255,0.16)"></polygon><polyline points="{{g.line}}" fill="none" stroke="#c9c4ff" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline></svg>
+                <div class="mono" style="font-size: 10px; color: #a9a6c8">{{g.sub}}</div>
+              </div>
+            </sc-for>
+          </div>
+          <div>
+            <div class="lbl">PER CORE · 16</div>
+            <div style="display: flex; gap: 4px; align-items: flex-end; height: 56px; margin-top: 8px">
+              <sc-for list="{{cores}}" as="c" hint-placeholder-count="16"><span style="flex: 1; height: {{c}}%; background: linear-gradient(0deg, #6b6ef5, #f4f2ff); transition: height .8s cubic-bezier(.2,.8,.2,1)"></span></sc-for>
+            </div>
+          </div>
+          <div class="mono" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-size: 11px">
+            <div class="box" style="padding: 10px">FANS<br><span style="font-size: 15px; color: #fff">3 100 rpm</span><br><span style="color: #a9a6c8">gpu fan off</span></div>
+            <div class="box" style="padding: 10px">DISK /<br><span style="font-size: 15px; color: #fff">61% · 572 G</span><br><span style="color: #a9a6c8">nvme0n1</span></div>
+            <div class="box" style="padding: 10px">NVIDIA<br><span style="font-size: 15px; color: #fff">asleep</span><br><span style="color: #a9a6c8">read only if awake</span></div>
+          </div>
+        </div>
+        <div>
+          <div style="display: flex; justify-content: space-between" class="lbl"><span>PROCESSES</span><span>↑↓ · DEL end · TAB sort</span></div>
+          <div style="margin-top: 8px; display: flex; flex-direction: column">
+            <sc-for list="{{procs}}" as="p" hint-placeholder-count="8">
+              <div style="display: grid; grid-template-columns: minmax(0, 1fr) 50px 54px 62px; align-items: center; gap: 6px; height: 44px; border-bottom: 1px solid rgba(240,238,255,0.08); background: {{p.bg}}; padding-left: 8px; opacity: {{p.op}}; transition: opacity .6s, background .2s">
+                <button onClick="{{p.pick}}" style="background: transparent; border: none; cursor: pointer; text-align: left; padding: 0; min-width: 0"><span style="display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span><span class="mono" style="display: block; font-size: 9.5px; color: #a9a6c8">{{p.note}}</span></button>
+                <span class="mono" style="font-size: 11px; text-align: right">{{p.cpu}}%</span>
+                <span class="mono" style="font-size: 11px; text-align: right; color: #c9c6e6">{{p.mem}}</span>
+                <button class="ghost" onClick="{{p.act}}" style="height: 28px; padding: 0 8px; font-size: 10.5px; color: {{p.btnFg}}; border-color: {{p.btnBd}}">{{p.btn}}</button>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const hist = (base, amp) => Array.from({ length: 48 }, (_, i) => Math.max(2, Math.min(98, base + Math.sin(i / 3) * amp + Math.cos(i / 1.7) * amp / 2)));
+    this.state = {
+      tab: 'today', tick: 0,
+      view: { y: 2026, m: 10 }, sel: '2026-11-24',
+      events: {
+        '2026-11-24': [{ t: '11:00', title: 'review renders' }, { t: '19:30', title: 'dinner' }],
+        '2026-11-26': [{ t: '16:00', title: 'dentist' }],
+        '2026-11-27': [{ t: '20:00', title: 'movie night' }],
+        '2026-11-30': [{ t: '09:00', title: 'submit report' }],
+        '2026-12-01': [{ t: '—', title: 'release v0.3 of the rice' }],
+        '2026-11-12': [{ t: '18:00', title: 'climbing' }]
+      },
+      draft: '',
+      pomo: { mode: 'focus', left: 1500, total: 1500, running: true },
+      quick: { dnd: false, night: true, game: false, prof: 1 },
+      tg: { wifi: true, bt: true, vpn: false, dnd: false, focus: true, night: true, awake: false, game: false },
+      vol: 64, bri: 72, prof: 1,
+      hist: { cpu: hist(22, 10), mem: hist(38, 3), gpu: hist(6, 4), net: hist(20, 15) },
+      procs: [
+        { name: 'blender', pid: 4412, cpu: 38.2, mem: '2.1 G', note: 'pid 4412 · ignores SIGTERM', stubborn: true },
+        { name: 'zen', pid: 2210, cpu: 9.4, mem: '1.4 G', note: 'pid 2210 · 31 tabs' },
+        { name: 'quickshell', pid: 1180, cpu: 2.1, mem: '212 M', note: 'pid 1180 · rice.service' },
+        { name: 'Hyprland', pid: 902, cpu: 3.3, mem: '188 M', note: 'pid 902' },
+        { name: 'spotify', pid: 3307, cpu: 1.8, mem: '402 M', note: 'pid 3307' },
+        { name: 'vesktop', pid: 3555, cpu: 1.2, mem: '520 M', note: 'pid 3555 · mic in use' },
+        { name: 'kitty', pid: 2091, cpu: 0.4, mem: '96 M', note: 'pid 2091' },
+        { name: 'pipewire', pid: 811, cpu: 0.6, mem: '34 M', note: 'pid 811' }
+      ],
+      psel: 0, pstate: {}
+    };
+  }
+  componentDidMount() {
+    this._iv = setInterval(() => {
+      const s = this.state;
+      const push = (arr, base, amp) => [...arr.slice(1), Math.max(2, Math.min(98, base + (Math.random() - 0.5) * amp * 2))];
+      const p = { ...s.pomo };
+      if (p.running && p.left > 0) p.left -= 1;
+      this.setState({
+        tick: s.tick + 1, pomo: p,
+        hist: { cpu: push(s.hist.cpu, 24, 14), mem: push(s.hist.mem, 39, 2), gpu: push(s.hist.gpu, 7, 4), net: push(s.hist.net, 22, 18) }
+      });
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this._iv); }
+  key(y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  renderVals() {
+    const s = this.state;
+    const tabsDef = [['today', 'Today'], ['control', 'Control'], ['system', 'System']];
+    const ti = tabsDef.findIndex((t) => t[0] === s.tab);
+    // calendar
+    const { y, m } = s.view;
+    const first = new Date(y, m, 1);
+    const off = (first.getDay() + 6) % 7;
+    const dim = new Date(y, m + 1, 0).getDate();
+    const todayK = '2026-11-24';
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = i - off + 1;
+      const inM = d >= 1 && d <= dim;
+      const dt = new Date(y, m, d);
+      const k = this.key(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      const isT = k === todayK, isS = k === s.sel;
+      cells.push({
+        n: dt.getDate(), aria: k + (s.events[k] ? ', has events' : ''),
+        op: inM ? 1 : 0.3,
+        bg: isT ? 'radial-gradient(circle at 50% 40%, #ffffff 0%, #d9d5ff 45%, #7b7ef7 100%)' : 'transparent',
+        fg: isT ? '#0b0a16' : '#f4f2ff',
+        bd: isS ? '#f4f2ff' : 'rgba(240,238,255,0.08)',
+        dot: s.events[k] ? (isT ? '#0b0a16' : '#c9c4ff') : 'transparent',
+        pick: () => this.setState({ sel: k, view: { y: dt.getFullYear(), m: dt.getMonth() } })
+      });
+    }
+    const ev = (s.events[s.sel] || []).slice().sort((a, b) => a.t.localeCompare(b.t));
+    const selD = new Date(s.sel + 'T12:00:00');
+    // pomodoro
+    const P = s.pomo;
+    const mm = String(Math.floor(P.left / 60)).padStart(2, '0'), ss = String(P.left % 60).padStart(2, '0');
+    const pomoModes = [['focus', 'FOCUS 25', 1500], ['break', 'BREAK 5', 300], ['timer', 'TIMER 10', 600]].map(([id, label, secs]) => ({
+      label, on: P.mode === id ? 'true' : 'false', bg: P.mode === id ? 'rgba(240,238,255,0.14)' : 'transparent', fg: '#f4f2ff',
+      pick: () => this.setState({ pomo: { mode: id, left: secs, total: secs, running: false } })
+    }));
+    // quick
+    const Q = s.quick;
+    const profNames = ['power-saver', 'balanced', 'performance'];
+    const quick = [
+      { id: 'dnd', label: 'DND', on: Q.dnd },
+      { id: 'night', label: 'Night light', on: Q.night },
+      { id: 'game', label: 'Game mode', on: Q.game },
+      { id: 'prof', label: profNames[Q.prof], on: true, cycle: true }
+    ].map((q) => ({
+      label: q.label, on: q.on ? 'true' : 'false', state: q.cycle ? 'PROFILE ↻' : (q.on ? 'ON' : 'OFF'),
+      bg: q.on && !q.cycle ? '#f4f2ff' : 'transparent', fg: q.on && !q.cycle ? '#0b0a16' : '#f4f2ff',
+      flip: () => this.setState({ quick: q.cycle ? { ...Q, prof: (Q.prof + 1) % 3 } : { ...Q, [q.id]: !Q[q.id] } })
+    }));
+    // control toggles
+    const T = s.tg;
+    const tdef = [['wifi', 'A.NET', 'Wi‑Fi', 'home-5G'], ['bt', 'B.BT', 'Bluetooth', '1 connected'], ['vpn', 'C.VPN', 'VPN', 'Proton'], ['dnd', 'D.DND', 'Do not disturb', 'quiet 00–08'], ['focus', 'E.FOCUS', 'Focus', 'no popups'], ['night', 'F.NIGHT', 'Night light', '5750 K'], ['awake', 'G.AWAKE', 'Awake', 'screen stays on'], ['game', 'H.GAME', 'Game', 'performance']];
+    const toggles = tdef.map(([id, code, label, sub]) => {
+      const on = !!T[id];
+      return {
+        code, label, more: label + ' menu', on: on ? 'true' : 'false', state: on ? sub : 'off',
+        bg: on ? '#f4f2ff' : 'transparent', fg: on ? '#0b0a16' : '#f4f2ff', bd: on ? '#f4f2ff' : 'rgba(240,238,255,0.3)',
+        flip: () => this.setState({ tg: { ...T, [id]: !on } })
+      };
+    });
+    // system
+    const H = s.hist;
+    const path = (arr) => arr.map((v, i) => (i * 300 / 47).toFixed(1) + ',' + (84 - v * 0.8).toFixed(1)).join(' ');
+    const graphs = [
+      ['CPU', H.cpu, Math.round(H.cpu[47]) + '%', '16 threads · 58°C'],
+      ['MEMORY', H.mem, (H.mem[47] * 0.32).toFixed(1) + ' G', 'of 32 G · swap 0'],
+      ['GPU', H.gpu, Math.round(H.gpu[47]) + '%', 'iGPU · dGPU asleep'],
+      ['NETWORK', H.net, (H.net[47] * 0.12).toFixed(1) + ' MB/s', '↓ wlan0 · ↑ 0.2 MB/s']
+    ].map(([k, arr, v, sub]) => ({ k, v, sub, line: path(arr), area: '0,84 ' + path(arr) + ' 300,84' }));
+    const cores = Array.from({ length: 16 }, (_, i) => Math.round(12 + Math.abs(Math.sin(s.tick / 2 + i * 1.3)) * 70));
+    const procs = s.procs.map((p, i) => {
+      const st = s.pstate[p.pid] || 'alive';
+      const on = i === s.psel;
+      return {
+        ...p, op: st === 'gone' ? 0.15 : 1,
+        note: st === 'term' ? 'SIGTERM sent — still alive' : st === 'gone' ? 'ended' : p.note,
+        bg: on ? 'rgba(107,110,245,0.18)' : 'transparent',
+        btn: st === 'term' ? 'Kill' : st === 'gone' ? '—' : 'End',
+        btnFg: st === 'term' ? '#ffb4ae' : '#f4f2ff', btnBd: st === 'term' ? '#ff8a80' : 'rgba(240,238,255,0.35)',
+        pick: () => this.setState({ psel: i }),
+        act: () => {
+          if (st === 'alive') {
+            this.setState({ psel: i, pstate: { ...this.state.pstate, [p.pid]: p.stubborn ? 'term' : 'gone' } });
+          } else if (st === 'term') {
+            this.setState({ pstate: { ...this.state.pstate, [p.pid]: 'gone' } });
+          }
+        }
+      };
+    });
+    const now = new Date();
+    const h = now.getHours();
+    return {
+      barClock: ((h + 11) % 12 + 1) + ':' + String(now.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM') + ' · 2026.11.24',
+      tabs: tabsDef.map(([id, label], i) => ({ label, num: '0' + (i + 1), sel: id === s.tab ? 'true' : 'false', color: id === s.tab ? '#ffffff' : '#a9a6c8', pick: () => this.setState({ tab: id }) })),
+      ulX: ti * 128,
+      isToday: s.tab === 'today', isControl: s.tab === 'control', isSystem: s.tab === 'system',
+      monthName: first.toLocaleString('en', { month: 'long' }), year: y,
+      prevMonth: () => this.setState({ view: m === 0 ? { y: y - 1, m: 11 } : { y, m: m - 1 } }),
+      nextMonth: () => this.setState({ view: m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 } }),
+      goToday: () => this.setState({ view: { y: 2026, m: 10 }, sel: todayK }),
+      cells,
+      selLabel: selD.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'short' }).toUpperCase() + (s.sel === todayK ? ' · TODAY' : ''),
+      agenda: ev.map((e) => ({ ...e, del: () => this.setState({ events: { ...s.events, [s.sel]: (s.events[s.sel] || []).filter((x) => x !== e) } }) })),
+      noEvents: ev.length === 0,
+      draft: s.draft,
+      onDraft: (e) => this.setState({ draft: e.target.value }),
+      onAdd: (e) => {
+        if (e.key !== 'Enter') return;
+        const mt = this.state.draft.trim().match(/^(\d{1,2}:\d{2})\s+(.+)$/);
+        if (!mt) return;
+        const list = [...(this.state.events[this.state.sel] || []), { t: mt[1].padStart(5, '0'), title: mt[2] }];
+        this.setState({ events: { ...this.state.events, [this.state.sel]: list }, draft: '' });
+      },
+      ringOff: (414.7 * (1 - P.left / P.total)).toFixed(1),
+      pomoMode: P.mode.toUpperCase(), pomoTime: mm + ':' + ss,
+      pomoModes, pomoBtn: P.running ? 'pause' : 'start',
+      togglePomo: () => this.setState({ pomo: { ...P, running: !P.running } }),
+      resetPomo: () => this.setState({ pomo: { ...P, left: P.total, running: false } }),
+      quick,
+      usage: [{ k: 'CPU', v: Math.round(H.cpu[47]), t: Math.round(H.cpu[47]) + '%' }, { k: 'RAM', v: Math.round(H.mem[47]), t: (H.mem[47] * 0.32).toFixed(1) + ' G' }, { k: 'DISK', v: 61, t: '61%' }],
+      toggles,
+      vol: s.vol, bri: s.bri,
+      onVol: (e) => this.setState({ vol: Number(e.target.value) }),
+      onBri: (e) => this.setState({ bri: Number(e.target.value) }),
+      profX: s.prof * 33.333,
+      profiles: profNames.map((n, i) => ({ label: n, on: i === s.prof ? 'true' : 'false', fg: i === s.prof ? '#0b0a16' : '#f4f2ff', pick: () => this.setState({ prof: i }) })),
+      graphs, cores, procs
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -uo pipefail
+source "$(dirname "$(readlink -f "$0")")/menu-lib.sh"
+
+if bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
+  bluetoothctl power off &>/dev/null && notify "Bluetooth" "Bluetooth off"
+  refresh_waybar 9
+  exit 0
+fi
+
+rfkill unblock bluetooth &>/dev/null
+if bluetoothctl power on &>/dev/null; then
+  notify "Bluetooth" "Bluetooth on"
+  refresh_waybar 9
+  # reconectar al último si existe
+  mac="$(cat "$HOME/.cache/waybar_last_bt" 2>/dev/null)"
+  [[ -n "$mac" ]] && timeout 10 bluetoothctl connect "$mac" &>/dev/null
+else
+  notify "Bluetooth" "Couldn't turn Bluetooth on"
+fi
+refresh_waybar 9

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO window switcher, Alt+Tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:1px solid #c9c4ff;outline-offset:3px}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes cardin{from{opacity:0;transform:translateY(22px) scale(.94);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes namein{from{opacity:0;transform:translateY(10px);filter:blur(8px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 1.5px #f4f2ff,0 0 26px 4px rgba(201,196,255,.45)}50%{box-shadow:0 0 0 1.5px #ffffff,0 0 40px 8px rgba(201,196,255,.65)}}
+@keyframes veil{from{opacity:0}to{opacity:1}}
+@keyframes jump{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#a9a6c8}
+.mono{font-family:'JetBrains Mono',monospace}
+.card{animation:cardin .45s cubic-bezier(.2,.8,.2,1) both}
+.nm{animation:namein .35s cubic-bezier(.2,.8,.2,1) both}
+.key{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid rgba(240,238,255,.3);background:rgba(4,4,6,.5);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11px;color:#e8e6fa}
+.key:hover{border-color:#c9c4ff}
+.key b{font-weight:700;color:#fff}
+.t{position:absolute;left:0;right:0;top:0;height:14px;border-bottom:1px solid rgba(240,238,255,.15);font-family:'JetBrains Mono',monospace;font-size:7px;color:#a9a6c8;padding:3px 6px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+  <!-- the desktop behind, blurred -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; filter: blur(18px); opacity: .7">
+    <div style="position: absolute; inset: 0; background: radial-gradient(ellipse 60% 40% at 50% 64%, rgba(130,124,255,0.45), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 60%, #1d1a40 0%, #0b0a16 60%, #040406 100%)"></div>
+    <div style="position: absolute; left: 16px; top: 60px; width: 640px; height: 820px; border: 1px solid rgba(240,238,255,0.4); background: rgba(8,7,16,0.8)"></div>
+    <div style="position: absolute; left: 672px; top: 60px; width: 752px; height: 820px; border: 1px solid rgba(240,238,255,0.4); background: rgba(8,7,16,0.8)"></div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(4,4,6,0.55); animation: veil .25s ease both"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .14; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-s"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-s)"></rect></svg>
+
+  <!-- bar -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0">
+    <div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span></span><span>02 / kitty — ~/repos/halo</span></div>
+    <span style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; color: #f4f2ff">3:48</span><span style="margin-left: 10px">2026.11.24</span></span>
+    <span style="display: flex; gap: 16px"><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.3</span></span>
+  </div>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; animation: {{closeAnim}}">
+      <!-- selected window, big -->
+      <div style="position: absolute; left: 64px; top: 112px">
+        <div class="lbl">ALT + TAB · {{count}} WINDOWS · MOST RECENT FIRST</div>
+      </div>
+      <div class="nm" style="position: absolute; left: 0; right: 0; top: 150px; text-align: center">
+        <div style="font-family: 'Instrument Serif', serif; font-size: 92px; line-height: .95; letter-spacing: -0.01em">{{selApp}}</div>
+        <div class="mono" style="margin-top: 14px; font-size: 12px; color: #d6d3f0">{{selTitle}}</div>
+        <div class="mono" style="margin-top: 6px; font-size: 10.5px; color: #a9a6c8">{{selMeta}}</div>
+      </div>
+
+      <!-- card strip -->
+      <div style="position: absolute; left: 60px; top: 410px; width: 1320px; height: 240px">
+        <div aria-hidden="true" style="position: absolute; top: -12px; left: {{hiX}}px; width: 224px; height: 186px; animation: glow 3s ease-in-out infinite; transition: left .3s cubic-bezier(.3,1.3,.4,1)"></div>
+        <div aria-hidden="true" style="position: absolute; top: -26px; left: {{dotX}}px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #9a95ff 85%); box-shadow: 0 0 10px #9a95ff; transition: left .3s cubic-bezier(.3,1.3,.4,1)"></div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px">
+          <sc-for list="{{wins}}" as="w" hint-placeholder-count="6">
+            <button class="card" onClick="{{w.pick}}" aria-label="{{w.aria}}" style="display: flex; flex-direction: column; gap: 12px; padding: 0; background: transparent; border: none; cursor: pointer; text-align: left; animation-delay: {{w.delay}}ms; opacity: {{w.op}}; transition: opacity .25s">
+              <span style="position: relative; display: block; width: 200px; height: 125px; overflow: hidden; border: 1px solid rgba(240,238,255,0.45); background: #0b0a16">
+                <span class="t">{{w.cls}}</span>
+                <sc-if value="{{w.isTerm}}" hint-placeholder-val="{{ false }}"><span class="mono" style="position: absolute; left: 8px; top: 22px; font-size: 7.5px; line-height: 1.6; color: #e8e6fa; white-space: pre"><span style="color: #a29fff">~/repos/halo</span> main ↑1
+$ quickshell -c halo
+  bar ok · island ok
+  notifications ok
+$ ▍</span></sc-if>
+                <sc-if value="{{w.isWeb}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 12px; right: 12px; top: 24px; display: flex; flex-direction: column; gap: 5px"><span style="font-weight: 800; font-size: 15px; letter-spacing: -0.03em">Dispatchers</span><span style="height: 3px; width: 92%; background: rgba(240,238,255,0.2)"></span><span style="height: 3px; width: 80%; background: rgba(240,238,255,0.2)"></span><span style="height: 40px; margin-top: 4px; background: radial-gradient(circle at 50% 60%, #fff 0%, #a29fff 30%, #2e2a63 70%)"></span></span></sc-if>
+                <sc-if value="{{w.isCode}}" hint-placeholder-val="{{ false }}"><span class="mono" style="position: absolute; left: 8px; top: 22px; font-size: 7.5px; line-height: 1.6; color: #c9c6e6; white-space: pre"><span style="color: #a29fff">PanelWindow</span> {
+  implicitHeight: 44
+  <span style="color: #a29fff">Island</span> { mode: "music" }
+  <span style="color: #a29fff">Workspaces</span> { }
+}</span></sc-if>
+                <sc-if value="{{w.isMusic}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 14px; top: 30px; width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle at 48% 45%, #fff 0%, #d9d5ff 30%, #6b6ef5 80%); box-shadow: 0 0 20px rgba(143,140,255,0.6)"></span><span style="position: absolute; left: 96px; top: 46px; display: flex; flex-direction: column; gap: 6px"><span style="font-family: 'Instrument Serif', serif; font-size: 14px">[track title]</span><span style="height: 3px; width: 80px; background: linear-gradient(90deg, #8f8cff, rgba(240,238,255,0.2))"></span></span></sc-if>
+                <sc-if value="{{w.isFiles}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 10px; right: 10px; top: 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><span style="height: 38px; background: linear-gradient(135deg, #2a2650, #8f8cff)"></span><span style="height: 38px; background: linear-gradient(135deg, #141230, #c9c4ff)"></span><span style="height: 38px; background: linear-gradient(135deg, #2e2a63, #6b6ef5)"></span><span style="height: 38px; border: 1px solid rgba(240,238,255,0.3)"></span><span style="height: 38px; background: linear-gradient(135deg, #6b6ef5, #f4f2ff)"></span><span style="height: 38px; border: 1px solid rgba(240,238,255,0.3)"></span><span style="height: 38px; background: linear-gradient(135deg, #0b0a16, #8f8cff)"></span><span style="height: 38px; border: 1px solid rgba(240,238,255,0.3)"></span></span></sc-if>
+                <sc-if value="{{w.isChat}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 10px; right: 10px; top: 24px; display: flex; flex-direction: column; gap: 6px"><span style="align-self: flex-start; padding: 4px 8px; border: 1px solid rgba(240,238,255,0.35); font-size: 8px">are you still up?</span><span style="align-self: flex-end; padding: 4px 8px; background: #f4f2ff; color: #0b0a16; font-size: 8px">compiling the island</span><span style="align-self: flex-start; padding: 4px 8px; border: 1px solid rgba(240,238,255,0.35); font-size: 8px">send a screenshot</span></span></sc-if>
+              </span>
+              <span style="display: flex; align-items: center; gap: 8px; padding-left: 2px">
+                <span class="mono" style="font-size: 10.5px; font-weight: 700; color: {{w.letterC}}">{{w.letter}}.</span>
+                <span style="font-weight: {{w.weight}}; font-size: 15px; letter-spacing: -0.02em">{{w.app}}</span>
+                <span class="mono" style="margin-left: auto; font-size: 10px; color: #a9a6c8">ws {{w.ws}}</span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div class="mono" style="position: absolute; left: 0; right: 0; top: 690px; text-align: center; font-size: 11px; color: #c9c6e6">hold ALT · TAB next · ⇧TAB back · ← → · release ALT or ⏎ to jump · ESC cancels</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{closed}}" hint-placeholder-val="{{ false }}">
+    <div role="status" class="mono" style="position: absolute; left: 50%; top: 420px; transform: translateX(-50%); padding: 10px 16px; border: 1px solid rgba(240,238,255,0.5); background: rgba(8,7,16,0.92); font-size: 11px; white-space: nowrap">focused → {{selApp}} · workspace {{selWs}}</div>
+  </sc-if>
+
+  <!-- demo keys -->
+  <div style="position: absolute; left: 64px; bottom: 28px; display: flex; gap: 10px">
+    <button class="key" onClick="{{next}}"><b>TAB</b> next</button>
+    <button class="key" onClick="{{prev}}"><b>⇧TAB</b> back</button>
+    <button class="key" onClick="{{release}}"><b>ALT ↑</b> release → jump</button>
+    <button class="key" onClick="{{reopen}}"><b>ALT+TAB</b> open again</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.wins = [
+      { app: 'kitty', cls: 'kitty', title: '~/repos/halo — quickshell -c halo', ws: 2, kind: 'Term', used: 'now' },
+      { app: 'Zen', cls: 'zen', title: 'Hyprland Wiki — Dispatchers', ws: 2, kind: 'Web', used: '12 s ago' },
+      { app: 'Neovim', cls: 'kitty · nvim', title: 'bar/Bar.qml', ws: 3, kind: 'Code', used: '1 min ago' },
+      { app: 'Spotify', cls: 'spotify', title: '[track title] — [artist]', ws: 'X', kind: 'Music', used: '4 min ago' },
+      { app: 'Thunar', cls: 'thunar', title: '~/Pictures/Screenshots', ws: 1, kind: 'Files', used: '9 min ago' },
+      { app: 'Vesktop', cls: 'vesktop', title: 'Alex — direct messages', ws: 4, kind: 'Chat', used: '22 min ago' }
+    ];
+    this.state = { sel: 1, open: true, closing: false };
+  }
+  componentWillUnmount() { clearTimeout(this._t); }
+  jump() {
+    this.setState({ closing: true });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ open: false, closing: false }), 260);
+  }
+  renderVals() {
+    const s = this.state, n = this.wins.length;
+    const w = this.wins[s.sel];
+    return {
+      open: s.open, closed: !s.open,
+      closeAnim: s.closing ? 'jump .26s ease forwards' : 'none',
+      count: n,
+      sel: s.sel,
+      selApp: w.app, selTitle: w.title, selWs: w.ws,
+      selMeta: 'workspace ' + w.ws + (w.ws === 'X' ? ' (scratchpad)' : '') + ' · last used ' + w.used,
+      hiX: s.sel * (200 + 24) - 12,
+      dotX: s.sel * (200 + 24) + 95,
+      wins: this.wins.map((x, i) => ({
+        ...x, letter: 'ABCDEF'[i], delay: i * 35,
+        aria: x.app + ', ' + x.title + ', workspace ' + x.ws,
+        isTerm: x.kind === 'Term', isWeb: x.kind === 'Web', isCode: x.kind === 'Code', isMusic: x.kind === 'Music', isFiles: x.kind === 'Files', isChat: x.kind === 'Chat',
+        op: i === s.sel ? 1 : 0.62, weight: i === s.sel ? 800 : 600, letterC: i === s.sel ? '#c9c4ff' : '#a9a6c8',
+        pick: () => { this.setState({ sel: i }); this.jump(); }
+      })),
+      next: () => this.setState({ sel: (s.sel + 1) % n, open: true }),
+      prev: () => this.setState({ sel: (s.sel - 1 + n) % n, open: true }),
+      release: () => this.jump(),
+      reopen: () => this.setState({ open: true, closing: false, sel: 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

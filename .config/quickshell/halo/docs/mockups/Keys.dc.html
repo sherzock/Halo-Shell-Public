@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO keyboard shortcuts, Super+H</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+button{font:inherit;color:inherit}
+input:focus{outline:none}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes colin{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes veil{from{opacity:0}to{opacity:1}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#a9a6c8}
+.mono{font-family:'JetBrains Mono',monospace}
+.col{animation:colin .5s cubic-bezier(.2,.8,.2,1) both}
+.cap{display:inline-flex;align-items:center;justify-content:center;min-width:12px;height:18px;padding:0 5px;border:1px solid rgba(240,238,255,.45);font-family:'JetBrains Mono',monospace;font-size:10px;color:#f4f2ff;background:rgba(240,238,255,.04)}
+.q::placeholder{color:#6f6c8f}
+.ov{position:relative}
+.ov::before{content:"";position:absolute;left:-14px;right:-14px;top:-1px;height:1px;background:rgba(240,238,255,.3);pointer-events:none}
+.ov::after{content:"";position:absolute;top:-14px;bottom:-14px;left:-1px;width:1px;background:rgba(240,238,255,.3);pointer-events:none}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 55% 38% at 50% 72%, rgba(130,124,255,0.32), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 60%, #1a1738 0%, #0b0a16 60%, #040406 100%); filter: blur(20px)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(4,4,6,0.5); animation: veil .25s ease both"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .14; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-k"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-k)"></rect></svg>
+
+  <!-- bar -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0">
+    <div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%); box-shadow: 0 0 12px rgba(150,145,255,0.9)"></span><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.7)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(244,242,255,0.4)"></span></span><span>01 / desktop</span></div>
+    <span style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; color: #f4f2ff">3:49</span><span style="margin-left: 10px">2026.11.24</span></span>
+    <span style="display: flex; gap: 16px"><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.3</span></span>
+  </div>
+
+  <!-- headline + filter -->
+  <div style="position: absolute; left: 64px; top: 66px">
+    <div style="font-weight: 800; font-size: 20px; letter-spacing: -0.02em">[go]</div>
+    <div style="font-weight: 800; font-size: 108px; line-height: .84; letter-spacing: -0.06em">KEYS</div>
+  </div>
+  <div style="position: absolute; left: 504px; top: 86px; width: 600px">
+    <label for="kq" class="lbl">[FILTER] {{countLabel}}</label>
+    <input id="kq" class="q" autocomplete="off" spellcheck="false" placeholder="type: screenshot, workspace, super shift…" value="{{query}}" onChange="{{onInput}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 8px; background: transparent; border: none; border-bottom: 1px solid rgba(240,238,255,0.35); color: #f4f2ff; caret-color: #c9c4ff; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -0.03em; padding: 0 0 8px">
+  </div>
+  <div class="mono" style="position: absolute; right: 64px; top: 92px; text-align: right; font-size: 10.5px; line-height: 1.6; color: #a9a6c8">read live from <span style="color: #e8e6fa">hyprctl binds -j</span><br>each bind's desc = "Category: text"<br>esc closes</div>
+
+  <!-- columns -->
+  <div style="position: absolute; left: 64px; top: 236px; width: 1312px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px">
+    <sc-for list="{{cols}}" as="col" hint-placeholder-count="3">
+      <div class="col" style="display: flex; flex-direction: column; gap: 20px; animation-delay: {{col.delay}}ms">
+        <sc-for list="{{col.cats}}" as="c" hint-placeholder-count="2">
+          <div class="ov" style="padding-top: 10px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="lbl" style="color: #e8e6fa">{{c.letter}}.{{c.name}}</span><span class="mono" style="font-size: 10px; color: #a9a6c8">{{c.n}}</span></div>
+            <div style="display: flex; flex-direction: column; margin-top: 6px">
+              <sc-for list="{{c.rows}}" as="r" hint-placeholder-count="5">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 23px; border-bottom: 1px solid rgba(240,238,255,0.06)">
+                  <span style="font-size: 13px; font-weight: 500; color: #e8e6fa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.desc}}</span>
+                  <span style="display: flex; align-items: center; gap: 3px; flex: none">
+                    <sc-for list="{{r.keys}}" as="k" hint-placeholder-count="2"><span class="cap">{{k}}</span></sc-for>
+                  </span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+  <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 64px; top: 260px; font-family: 'Instrument Serif', serif; font-style: italic; font-size: 34px; color: #c9c6e6">no shortcut for that. yet.</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const K = (s) => s.split(' ');
+    this.cats = [
+      { name: 'APPS', col: 0, rows: [['Terminal', 'SUPER Q'], ['File manager', 'SUPER E'], ['Launcher', 'SUPER SPACE'], ['Browser', 'SUPER W'], ['Setups: code, gaming, study, chill', 'SUPER U']] },
+      { name: 'WINDOWS', col: 0, rows: [['Close', 'SUPER C'], ['Toggle floating', 'SUPER V'], ['Fullscreen', 'SUPER F'], ['Focus', 'SUPER ← → ↑ ↓'], ['Move', 'SUPER SHIFT ← → ↑ ↓'], ['Resize', 'SUPER CTRL ← → ↑ ↓'], ['Pseudotile', 'SUPER P'], ['Rotate split', 'SUPER J'], ['Switch window', 'ALT TAB'], ['Switch window (back)', 'ALT SHIFT TAB'], ['Drag', 'SUPER LMB'], ['Resize with the mouse', 'SUPER RMB']] },
+      { name: 'WORKSPACES', col: 1, rows: [['Go to workspace', 'SUPER 1 … 0'], ['Move window and follow', 'SUPER SHIFT 1 … 0'], ['Move window and stay', 'SUPER CTRL 1 … 0'], ['Show / hide scratchpad', 'SUPER X'], ['Send window to scratchpad', 'SUPER SHIFT S'], ['Next / previous', 'SUPER WHEEL'], ['Overview', 'SUPER TAB']] },
+      { name: 'SYSTEM', col: 1, rows: [['Power menu', 'SUPER M'], ['Log out (no confirmation)', 'SUPER SHIFT M'], ['Lock screen', 'SUPER L'], ['Lock not responding → hyprlock', 'SUPER CTRL ALT L'], ['Restart the shell (rescue)', 'SUPER CTRL ALT R'], ['Themes and wallpapers', 'SUPER SHIFT T'], ['Settings', 'SUPER I'], ['Control center', 'SUPER N'], ['Keyboard shortcuts', 'SUPER H'], ['Game mode', 'SUPER G'], ['Focus mode', 'SUPER D'], ['Awake mode', 'SUPER A'], ['Lofi mode', 'SUPER SHIFT D'], ['Screensaver', 'SUPER SHIFT X'], ['System monitor', 'CTRL SHIFT ESC']] },
+      { name: 'TOOLS', col: 2, rows: [['Color picker', 'SUPER B'], ['Clipboard history', 'SUPER SHIFT V'], ['Screenshot (copies it)', 'SUPER S'], ['Record screen', 'SUPER R'], ['Record a region', 'SUPER SHIFT R'], ['Repo viewer', 'SUPER K'], ['Shelf', 'SUPER Y'], ['Add clipboard to shelf', 'SUPER SHIFT Y']] },
+      { name: 'MEDIA', col: 2, rows: [['Volume up / down', 'VOL+ VOL−'], ['Mute', 'MUTE'], ['Mute microphone', 'MIC'], ['Brightness up / down', 'BRI+ BRI−'], ['Play / pause', 'PLAY'], ['Next / previous track', 'NEXT PREV']] },
+      { name: 'PRIVACY', col: 2, rows: [['Privacy menu', 'SUPER O'], ['Ghost mode', 'SUPER SHIFT G'], ['Panic', 'SUPER ESC']] },
+      { name: 'NOTIFICATIONS', col: 2, rows: [['Reply to latest message', 'SUPER SHIFT N']] }
+    ].map((c) => ({ ...c, rows: c.rows.map(([d, k]) => ({ desc: d, keys: K(k) })) }));
+    this.total = this.cats.reduce((a, c) => a + c.rows.length, 0);
+    this.state = { query: '' };
+  }
+  renderVals() {
+    const q = this.state.query.trim().toLowerCase();
+    const words = q.split(/\s+/).filter(Boolean);
+    const match = (r, c) => {
+      const hay = (r.desc + ' ' + c.name + ' ' + r.keys.join(' ')).toLowerCase();
+      return words.every((w) => hay.includes(w));
+    };
+    let shown = 0;
+    const cats = this.cats.map((c, i) => {
+      const rows = q ? c.rows.filter((r) => match(r, c)) : c.rows;
+      shown += rows.length;
+      return { name: c.name, col: c.col, letter: 'ABCDEFGH'[i], rows, n: rows.length };
+    }).filter((c) => c.rows.length);
+    const cols = q
+      ? (() => { const out = [[], [], []]; let h = [0, 0, 0]; cats.forEach((c) => { const i = h.indexOf(Math.min(...h)); out[i].push(c); h[i] += c.rows.length + 2; }); return out; })()
+      : [0, 1, 2].map((i) => cats.filter((c) => c.col === i));
+    return {
+      query: this.state.query,
+      countLabel: q ? '· ' + shown + ' OF ' + this.total : '· ' + this.total + ' SHORTCUTS',
+      cols: cols.map((cs, i) => ({ cats: cs, delay: i * 60 })),
+      none: shown === 0,
+      onInput: (e) => this.setState({ query: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

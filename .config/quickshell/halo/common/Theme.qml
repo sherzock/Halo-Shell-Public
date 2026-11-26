@@ -1,0 +1,179 @@
+pragma Singleton
+// HALO Theme (2026-11-24): every token of docs/DESIGN.md in one place. Parts use these names only —
+// no hard-coded colours or sizes in parts.
+//
+// Scale: the mockups are drawn at 1440×900. s(px) scales a mockup value to the real primary monitor
+// (eDP-1 2560×1600 @1.25 → 2048 logical → ×1.42). HALO_SCALE=1.2 overrides it (debugging, other screens).
+//
+// Light / dark: `light` flips the palette (mockup 06 is the light reference). The tokens keep their
+// *role* names, so a part written against `glow`/`ink` works in both. Persisted by the theme centre.
+//
+// Colours (2026-11-24, theme centre, mockup 12): ~/.local/state/halo/colours = "halo" (periwinkle) or "wall"
+// (the accent family comes from the wallpaper: palette.json {accent, glow}, written by the theme centre
+// before it flips `colours`). Only the accent family follows the wallpaper (peri, peri2, lilac, haze); ink,
+// text and muted stay HALO's so contrast never depends on a photo.
+//
+// Motion: the CSS cubic-beziers of DESIGN.md as QML BezierSpline lists (use with Easing.BezierSpline).
+// Decorative motion never uses Qt animations (they tick at the 240 Hz refresh); it uses an Ambient
+// clock at ≤ 30 fps instead (common/Ambient.qml).
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: t
+
+    // ---------- mode ----------
+    // ~/.local/state/halo/theme holds "light" or "dark" (written by `halo theme …` IPC, later the theme
+    // centre); watched, so every part flips live. HALO_LIGHT=1/0 overrides it (screenshots).
+    readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/halo"
+    readonly property string envLight: Quickshell.env("HALO_LIGHT") ?? ""
+    readonly property bool light: envLight !== "" ? envLight === "1" : modeFile.text().trim() === "light"
+    function setMode(mode) {
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf %s "$2" > "$1/theme"', "sh", stateDir, mode])
+    }
+    property FileView modeFile: FileView {
+        path: t.stateDir + "/theme"
+        watchChanges: true
+        onFileChanged: reload()
+        printErrors: false
+        blockLoading: true
+        // a missing file is not watched: create it ("dark") and load again, so the first switch is seen
+        onLoadFailed: Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && [ -f "$1/theme" ] || printf dark > "$1/theme"', "sh", t.stateDir])
+    }
+    property Timer _retry: Timer { interval: 1000; running: true; onTriggered: { t.modeFile.reload(); t.coloursFile.reload(); t.paletteFile.reload() } }
+
+    // ---------- colours: HALO or from the wallpaper ----------
+    property FileView coloursFile: FileView {
+        path: t.stateDir + "/colours"; watchChanges: true; onFileChanged: reload(); printErrors: false; blockLoading: true
+        onLoadFailed: Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && [ -f "$1/colours" ] || printf halo > "$1/colours"', "sh", t.stateDir])
+    }
+    property FileView paletteFile: FileView {
+        path: t.stateDir + "/palette.json"; watchChanges: true; onFileChanged: reload(); printErrors: false; blockLoading: true
+        onLoadFailed: Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && [ -f "$1/palette.json" ] || printf "{}" > "$1/palette.json"', "sh", t.stateDir])
+    }
+    readonly property var wallPal: { try { return JSON.parse(paletteFile.text() || "{}") } catch (e) { return {} } }
+    readonly property bool wallColours: coloursFile.text().trim() === "wall" && !!wallPal.accent && !!wallPal.glow
+    // the accent family for a mode + source; the theme centre previews with the same function
+    function accentFamily(isLight, wall, pal) {
+        if (wall && pal && pal.accent && pal.glow) {
+            const a = Qt.color(pal.accent)
+            return { peri: a, peri2: isLight ? a : Qt.lighter(a, 1.25), lilac: Qt.color(pal.glow),
+                     haze: isLight ? Qt.tint(a, Qt.rgba(1, 1, 1, 0.55)) : Qt.darker(a, 2.4) }
+        }
+        return isLight ? { peri: "#5b5ef0", peri2: "#5b5ef0", lilac: "#a9a6ff", haze: "#a9a6ff" }
+                       : { peri: "#6b6ef5", peri2: "#8f8cff", lilac: "#c9c4ff", haze: "#2e2a63" }
+    }
+    readonly property var accents: accentFamily(light, wallColours, wallPal)
+    // the fixed part of a palette (ground, panel, text, muted) — for previews of the other mode
+    function basePalette(isLight) {
+        return isLight ? { ground: "#e9e9ee", panel: "#f6f6f9", text: "#141418", muted: "#3c3c46" }
+                       : { ground: darkInk, panel: "#0b0a16", text: darkGlow, muted: "#a9a6c8" }
+    }
+    // the theme centre's apply: palette first, then the switch (both watched)
+    function setColours(src, pal) {
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf %s "$3" > "$1/palette.json.tmp" && mv "$1/palette.json.tmp" "$1/palette.json" && printf %s "$2" > "$1/colours"',
+                                 "sh", stateDir, src, JSON.stringify(pal || {})])
+    }
+
+    // ---------- scale ----------
+    readonly property real scale: {
+        const env = Number(Quickshell.env("HALO_SCALE"))
+        if (env > 0) return env
+        const sc = Quickshell.screens.length ? Quickshell.screens[0] : null
+        return sc ? Math.max(1, Math.min(2, sc.width / 1440)) : 1
+    }
+    function s(px) { return Math.round(px * scale) }
+    // hairlines stay 1 logical px (crisp), strokes that are "drawn" (rings) scale but never below 1
+    function stroke(px) { return Math.max(1, px * scale) }
+
+    // ---------- colour: dark (default) ----------
+    readonly property color darkInk: "#040406"
+    readonly property color darkGlow: "#f4f2ff"
+    readonly property color darkSoft: "#d6d3f0"     // the dark mode's soft / muted, for screens that are always
+    readonly property color darkSoft2: "#c9c6e6"
+    readonly property color darkMuted: "#a9a6c8"    // dark (welcome, screensaver) — 2026-11-25
+
+    // role tokens (switch with `light`)
+    readonly property color ink:    light ? "#e9e9ee" : darkInk           // background
+    readonly property color inkLock: light ? "#e9e9ee" : "#000000"
+    readonly property color night:  light ? "#ffffff" : "#0b0a16"         // deep panel tone / text on inverted fills
+    readonly property color deep0:  "#141230"                             // wallpaper lens (dark only)
+    readonly property color deep1:  "#262250"
+    readonly property color haze:   accents.haze         // low end of gradients
+    readonly property color peri:   accents.peri         // the accent
+    readonly property color peri2:  accents.peri2         // glows, sparklines
+    readonly property color lilac:  accents.lilac         // focus rings, active marks
+    readonly property color glow:   light ? "#141418" : darkGlow          // primary text, borders, inverted fills
+    readonly property color soft:   light ? "#2a2a33" : darkSoft         // secondary text
+    readonly property color soft2:  light ? "#33333d" : darkSoft2
+    readonly property color muted:  light ? "#3c3c46" : darkMuted         // labels, meta (≥ 4.5:1)
+    readonly property color alarm:  "#ff5f57"                             // ONLY mic/cam, REC, PANIC, critical
+    readonly property color alarmSoft: "#ffb4ae"
+    readonly property color warm:   "#ffcf9e"                             // lofi only
+    readonly property color white:  "#ffffff"
+
+    // orb gradient (stays blue/white in light mode)
+    readonly property color orbMid:  "#d9d5ff"
+    readonly property color orbEdge: "#7b7ef7"
+
+    // panels: radius 0, 1 px border, translucent fill + Hyprland blur (layer rule)
+    readonly property color panelFill:   light ? Qt.rgba(0.96, 0.96, 0.97, 0.86) : Qt.rgba(8/255, 7/255, 16/255, 0.82)
+    readonly property color panelBorder: Qt.alpha(glow, light ? 0.5 : 0.40)
+    readonly property color hairline:    Qt.alpha(glow, light ? 0.24 : 0.18)
+    readonly property color overshoot:   Qt.alpha(glow, light ? 0.36 : 0.28)
+    readonly property color keyBorder:   Qt.alpha(glow, 0.30)
+    readonly property color keyFill:     light ? Qt.rgba(1, 1, 1, 0.5) : Qt.rgba(4/255, 4/255, 6/255, 0.5)
+    readonly property color btnBorder:   Qt.alpha(glow, 0.35)
+    readonly property color chipBorder:  Qt.alpha(glow, 0.28)
+    readonly property color hover:       Qt.alpha(glow, 0.06)
+
+    // ---------- type ----------
+    readonly property string display: "Inter Tight"      // 800, tight tracking: clocks, LAUNCH, PRIVACY…
+    readonly property string mono:    "JetBrains Mono"   // labels, meta
+    readonly property string serif:   "Instrument Serif" // dates, titles, lyrics, bodies, empty states
+
+    // sizes in mockup px (pass through s())
+    readonly property real fsLabel: 10.5   // [01] TIME
+    readonly property real fsMeta:  11
+    readonly property real fsUi:    14
+    readonly property real fsSerif: 20
+    readonly property real fsTitle: 32
+    readonly property real fsHuge:  84     // LAUNCH
+    readonly property real fsClock: 190    // desktop clock
+    // letter-spacing is in em in the design; Qt wants px → tracking(em, size)
+    function tracking(em, sizePx) { return em * sizePx }
+
+    // ---------- layout (mockup px) ----------
+    readonly property int margin: 64        // content margin
+    readonly property int marginWide: 80    // music composition
+    readonly property int corner: 40        // corner labels / huge words
+    readonly property int barHeight: 44
+    readonly property int barPad: 22
+    readonly property int islandHeight: 30
+    readonly property int notifWidth: 360
+    readonly property int notifGap: 10
+    readonly property int notifEdge: 22
+    readonly property int overshootLen: 12
+    readonly property int keyHeight: 32
+    readonly property int btnHeight: 30
+    readonly property int gap: 8
+
+    // ---------- motion ----------
+    readonly property var easeEnter:  [0.2, 0.8, 0.2, 1, 1, 1]     // entrances .4–.8 s
+    readonly property var easeGlide:  [0.3, 1.3, 0.4, 1, 1, 1]     // gliding selection .28–.35 s
+    readonly property var easeIsland: [0.3, 1.4, 0.4, 1, 1, 1]     // island width .55 s
+    readonly property var easeUnlock: [0.6, 0, 0.2, 1, 1, 1]       // eclipse ×14 .9 s
+    readonly property int durEnter: 500
+    readonly property int durGlide: 320
+    readonly property int durIsland: 550
+    readonly property int durUnlock: 900
+    readonly property int stagger: 40
+    readonly property int enterShift: 10   // entrances come from +8–14 px
+
+    // ambient periods (s)
+    readonly property real breathe: 4
+    readonly property real ripple: 6
+    readonly property real rise: 7
+    readonly property int ambientFps: 30
+}

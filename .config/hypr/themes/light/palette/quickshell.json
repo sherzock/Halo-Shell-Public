@@ -1,0 +1,8 @@
+{
+  "_comment": "Paleta clara para los paneles de Quickshell (theme-center, music-menu, window-switcher). Colores #AARRGGBB.",
+  "bg":    "#B8DADFE1",
+  "bgAlt": "#B3FFFFFF",
+  "fg":    "#000000",
+  "fgInv": "#FFFFFF",
+  "selBg": "#FFFFFF"
+}

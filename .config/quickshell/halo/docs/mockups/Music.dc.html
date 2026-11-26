@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO music menu, light theme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#e9e9ee}
+a{color:#3d40c8}a:hover{color:#141418}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:1px solid #141418;outline-offset:3px}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.05)}40%{transform:scale(.99)}}
+@keyframes bar{0%,100%{transform:scaleY(.15)}50%{transform:scaleY(1)}}
+@keyframes boxin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#3c3c46}
+.mono{font-family:'JetBrains Mono',monospace}
+.wave span{display:block;width:4px;border-radius:2px;background:#5b5ef0;transform-origin:center;animation:bar 1.2s ease-in-out infinite}
+.br{background:transparent;border:none;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:0 4px;height:30px;color:#141418}
+.br:hover{color:#3d40c8}
+.band{position:relative}
+.band:focus-within{outline:1px solid #141418;outline-offset:2px}
+.band input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ns-resize;writing-mode:vertical-lr;direction:rtl}
+.seek{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;cursor:pointer}
+.seek::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#8a8a94,#d9d9e0 70%,#e9e9ee)}
+.seek::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#8a8a94,#d9d9e0 70%,#e9e9ee)}
+.seek::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8px;border-radius:50%;border:none;background:radial-gradient(circle at 45% 45%,#fff 0%,#a9a6ff 45%,#5b5ef0 90%)}
+.seek::-moz-range-thumb{width:26px;height:26px;border-radius:50%;border:none;background:radial-gradient(circle at 45% 45%,#fff 0%,#a9a6ff 45%,#5b5ef0 90%)}
+.cur{animation:boxin .45s cubic-bezier(.2,.8,.2,1) both}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #e9e9ee; font-family: 'Inter Tight', system-ui, sans-serif; color: #141418">
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .2; mix-blend-mode: multiply; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-m"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.3 -0.45"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-m)"></rect></svg>
+
+  <!-- bar (light theme) -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(20,20,24,0.18); background: rgba(233,233,238,0.85); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #3c3c46">
+    <div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; color: #141418">[go]</span><span style="display: flex; align-items: center; gap: 9px"><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid #141418"></span><span style="width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #a9a6ff 40%, #5b5ef0 85%)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(20,20,24,0.45)"></span><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid rgba(20,20,24,0.45)"></span></span><span>02 / spotify</span></div>
+    <span style="position: absolute; left: 50%; transform: translateX(-50%); padding: 5px 14px; border-radius: 15px; background: #141418; color: #e9e9ee">[track title] · {{posLabel}}</span>
+    <span style="display: flex; gap: 16px"><span><b style="color: #141418; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #141418; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #141418; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #141418">N.3</span></span>
+  </div>
+
+  <!-- blueprint frame -->
+  <div aria-hidden="true" style="position: absolute; left: 80px; top: 76px; width: 940px; height: 420px; border: 1px solid rgba(20,20,24,0.55)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 168px; top: 60px; width: 1px; height: 450px; background: rgba(20,20,24,0.55)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 180px; top: 66px; width: 1px; height: 440px; background: rgba(20,20,24,0.25)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 60px; top: 420px; width: 980px; height: 1px; background: rgba(20,20,24,0.4)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 620px; top: 96px; width: 1px; height: 300px; background: rgba(20,20,24,0.22)"></div>
+  <div style="position: absolute; left: 92px; top: 86px; writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 500; font-size: 62px; letter-spacing: -0.04em">audio</div>
+  <svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40" style="position: absolute; left: 196px; top: 372px; animation: spin 18s linear infinite"><path d="M20 2v36M2 20h36M7 7l26 26M33 7L7 33" stroke="#141418" stroke-width="1"></path></svg>
+
+  <!-- cover orb + waveform -->
+  <div aria-hidden="true" style="position: absolute; left: 190px; top: 112px; width: 250px; height: 250px; border-radius: 50%; background: radial-gradient(circle at 48% 50%, #ffffff 0%, #f1f0ff 18%, #a9a6ff 52%, #6b6ef5 82%, #5b5ef0 100%); box-shadow: 0 0 60px rgba(91,94,240,0.35); animation: beat .52s ease-out infinite; animation-play-state: {{playState}}"></div>
+  <div class="wave" aria-hidden="true" style="position: absolute; left: 456px; top: 177px; height: 120px; width: 540px; display: flex; align-items: center; gap: 4px">
+    <sc-for list="{{wave}}" as="w" hint-placeholder-count="60"><span style="height: {{w.h}}px; animation-delay: {{w.d}}s; animation-play-state: {{w.ps}}"></span></sc-for>
+  </div>
+  <div style="position: absolute; left: 204px; top: 432px; width: 790px; display: flex; align-items: baseline; justify-content: space-between">
+    <span style="font-family: 'Instrument Serif', serif; font-size: 46px; line-height: 1">[track title]</span>
+    <span class="mono" style="font-size: 11px; color: #3c3c46">[artist] · [album]</span>
+  </div>
+  <div class="lbl" style="position: absolute; left: 820px; top: 92px; text-align: right; width: 180px">OUTPUT speakers<br>PLAYER spotify<br>music players first</div>
+
+  <!-- progress + controls -->
+  <div style="position: absolute; left: 80px; top: 516px; width: 940px">
+    <label for="seek" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Seek</label>
+    <input id="seek" class="seek" type="range" min="0" max="222" value="{{pos}}" onChange="{{onSeek}}">
+    <div class="mono" style="display: flex; justify-content: space-between; font-size: 11px; color: #3c3c46; margin-top: 4px"><span>[ {{posLabel}} ]</span><span>[ audio ]</span><span>[ 3:42 ]</span></div>
+  </div>
+  <div style="position: absolute; left: 80px; top: 580px; display: flex; align-items: center; gap: 14px">
+    <button aria-label="Previous track" onClick="{{prev}}" style="width: 48px; height: 48px; border-radius: 50%; border: 1px solid #141418; background: transparent; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M2 2v10M12 2L4 7l8 5z" fill="#141418" stroke="#141418" stroke-width="1.5"></path></svg></button>
+    <button aria-label="{{playLabel}}" onClick="{{toggle}}" style="width: 64px; height: 64px; border-radius: 50%; border: none; cursor: pointer; background: radial-gradient(circle at 45% 42%, #ffffff 0%, #a9a6ff 45%, #5b5ef0 92%); display: flex; align-items: center; justify-content: center">
+      <sc-if value="{{playing}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2v12M12 2v12" stroke="#141418" stroke-width="3"></path></svg></sc-if>
+      <sc-if value="{{paused}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2l10 6l-10 6z" fill="#141418"></path></svg></sc-if>
+    </button>
+    <button aria-label="Next track" onClick="{{next}}" style="width: 48px; height: 48px; border-radius: 50%; border: 1px solid #141418; background: transparent; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M12 2v10M2 2l8 5l-8 5z" fill="#141418" stroke="#141418" stroke-width="1.5"></path></svg></button>
+    <span class="mono" style="font-size: 10.5px; color: #3c3c46; margin-left: 10px">space play · ← → track · E eq · L lyrics · esc</span>
+  </div>
+
+  <!-- EQ on a staff -->
+  <div style="position: absolute; left: 80px; top: 668px; width: 940px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <span class="lbl">[02] EQUALIZER · 10 BANDS · ±12 dB</span>
+      <span style="display: flex; gap: 4px; align-items: center">
+        <sc-for list="{{presets}}" as="p" hint-placeholder-count="5"><button class="br" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="font-weight: {{p.w}}; text-decoration: {{p.u}}">[ {{p.name}} ]</button></sc-for>
+        <button class="br" aria-pressed="{{eqOnP}}" onClick="{{toggleEq}}" style="margin-left: 8px; padding: 0 10px; background: {{eqBg}}; color: {{eqFg}}">{{eqLabel}}</button>
+      </span>
+    </div>
+    <div style="position: relative; height: 128px; margin-top: 14px; opacity: {{eqOp}}; transition: opacity .3s">
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 16px; height: 97px; background: repeating-linear-gradient(180deg, rgba(20,20,24,0.5) 0 1px, transparent 1px 24px)"></div>
+      <svg aria-hidden="true" width="940" height="128" viewBox="0 0 940 128" style="position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible"><path d="{{curve}}" fill="none" stroke="#5b5ef0" stroke-width="1.5" style="transition: d .45s cubic-bezier(.2,.8,.2,1)"></path></svg>
+      <div style="position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr))">
+        <sc-for list="{{bands}}" as="b" hint-placeholder-count="10">
+          <div class="band" style="height: 128px">
+            <span aria-hidden="true" style="position: absolute; left: calc(50% + 7px); top: calc({{b.y}}px - 34px); width: 1.5px; height: 34px; background: #141418; transition: top .45s cubic-bezier(.2,.8,.2,1)"></span>
+            <span aria-hidden="true" style="position: absolute; left: 50%; top: {{b.y}}px; width: 18px; height: 14px; margin: -7px 0 0 -9px; border-radius: 50%; transform: rotate(-20deg); background: radial-gradient(circle at 45% 40%, #ffffff 0%, #a9a6ff 45%, #5b5ef0 95%); box-shadow: 0 0 0 1px #141418; transition: top .45s cubic-bezier(.2,.8,.2,1)"></span>
+            <input type="range" min="-12" max="12" step="1" value="{{b.v}}" onChange="{{b.set}}" aria-label="{{b.aria}}">
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div class="mono" style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin-top: 6px; font-size: 10px; color: #3c3c46; text-align: center">
+      <span>31</span><span>62</span><span>125</span><span>250</span><span>500</span><span>1k</span><span>2k</span><span>4k</span><span>8k</span><span>16k</span>
+    </div>
+  </div>
+
+  <!-- lyrics -->
+  <div style="position: absolute; left: 1080px; top: 76px; width: 280px">
+    <div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl">[03] LYRICS · SYNCED</span><button class="br" aria-pressed="{{lyrP}}" onClick="{{toggleLyr}}">[ L ]</button></div>
+    <sc-if value="{{lyrOn}}" hint-placeholder-val="{{ true }}">
+      <div style="margin-top: 30px; display: flex; flex-direction: column; gap: 14px">
+        <sc-for list="{{before}}" as="l" hint-placeholder-count="2"><div class="mono" style="font-size: 11px; color: rgba(20,20,24,0.45)">{{l}}</div></sc-for>
+        <div class="cur" style="border: 1px solid #141418; padding: 26px 22px; display: flex; gap: 16px; align-items: flex-start; margin: 10px 0">
+          <span aria-hidden="true" style="width: 12px; height: 12px; border: 1.5px solid #141418; flex: none; margin-top: 10px"></span>
+          <span style="font-weight: 700; font-size: 30px; letter-spacing: -0.03em; line-height: 1.08">{{current}}</span>
+        </div>
+        <sc-for list="{{after}}" as="l" hint-placeholder-count="4"><div style="font-family: 'Instrument Serif', serif; font-size: 22px; line-height: 1.15; color: rgba(20,20,24,0.7)">{{l}}</div></sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{lyrOff}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 30px; font-family: 'Instrument Serif', serif; font-style: italic; font-size: 24px; color: #3c3c46">lyrics hidden · press L</div></sc-if>
+  </div>
+  <div class="lbl" style="position: absolute; right: 80px; bottom: 40px">THEME · LIGHT · CTRL+T IN THEME CENTER</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.presetsDef = {
+      flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      bass: [8, 7, 5, 2, 0, -1, -1, 0, 1, 2],
+      vocal: [-3, -2, 0, 2, 5, 6, 5, 2, 0, -1],
+      lofi: [4, 3, 2, 0, -1, -2, -4, -7, -10, -12],
+      treble: [-2, -2, -1, 0, 0, 1, 3, 6, 8, 9]
+    };
+    this.state = { playing: true, pos: 48, eq: [...this.presetsDef.vocal], preset: 'vocal', eqOn: true, lyr: true };
+    this.lyr = ['light bends where the water ends', 'every ring we left is rising', 'hold the horizon, hold it still', 'violet hours, quiet machines', 'we were never really sleeping', 'count the circles to the surface', 'and the signal finds its way home', '(instrumental)', 'a halo over the kitchen sink', 'the fans spin up, the room goes blue', 'say it slower, say it twice', 'every ring we left is rising', 'hold the horizon', 'hold it still'];
+    this.wave = Array.from({ length: 60 }, (_, i) => {
+      const env = Math.exp(-Math.pow((i - 10) / 7, 2)) * 110 + Math.exp(-Math.pow((i - 34) / 4, 2)) * 90 + 8;
+      return { h: Math.round(Math.min(120, env)), d: (-(i * 0.17) % 1.2).toFixed(2) };
+    });
+  }
+  componentDidMount() { this._iv = setInterval(() => { if (this.state.playing) this.setState({ pos: (this.state.pos + 1) % 222 }); }, 1000); }
+  componentWillUnmount() { clearInterval(this._iv); }
+  renderVals() {
+    const s = this.state;
+    const yOf = (v) => 64 - (v / 12) * 48;
+    const colW = 94;
+    const pts = s.eq.map((v, i) => [i * colW + colW / 2, yOf(v)]);
+    let d = 'M' + pts[0][0] + ' ' + pts[0][1].toFixed(1);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ' C' + c1.map((n) => n.toFixed(1)).join(' ') + ' ' + c2.map((n) => n.toFixed(1)).join(' ') + ' ' + p2.map((n) => n.toFixed(1)).join(' ');
+    }
+    const freqs = ['31 Hz', '62 Hz', '125 Hz', '250 Hz', '500 Hz', '1 kHz', '2 kHz', '4 kHz', '8 kHz', '16 kHz'];
+    const li = Math.floor(s.pos / 5) % this.lyr.length;
+    const at = (k) => this.lyr[(k + this.lyr.length) % this.lyr.length];
+    return {
+      playState: s.playing ? 'running' : 'paused',
+      wave: this.wave.map((w) => ({ ...w, ps: s.playing ? 'running' : 'paused' })),
+      pos: s.pos, posLabel: Math.floor(s.pos / 60) + ':' + String(s.pos % 60).padStart(2, '0'),
+      onSeek: (e) => this.setState({ pos: Number(e.target.value) }),
+      playing: s.playing, paused: !s.playing, playLabel: s.playing ? 'Pause' : 'Play',
+      toggle: () => this.setState({ playing: !s.playing }),
+      prev: () => this.setState({ pos: 0 }), next: () => this.setState({ pos: 0, playing: true }),
+      presets: Object.keys(this.presetsDef).map((n) => ({ name: n, on: s.preset === n ? 'true' : 'false', w: s.preset === n ? 700 : 400, u: s.preset === n ? 'underline' : 'none', pick: () => this.setState({ eq: [...this.presetsDef[n]], preset: n }) })),
+      eqOnP: s.eqOn ? 'true' : 'false', eqLabel: s.eqOn ? 'EQ ON' : 'EQ OFF',
+      eqBg: s.eqOn ? '#141418' : 'transparent', eqFg: s.eqOn ? '#e9e9ee' : '#141418', eqOp: s.eqOn ? 1 : 0.35,
+      toggleEq: () => this.setState({ eqOn: !s.eqOn }),
+      curve: d,
+      bands: s.eq.map((v, i) => ({ v, y: yOf(v).toFixed(1), aria: freqs[i] + ', ' + v + ' dB', set: (e) => { const eq = [...this.state.eq]; eq[i] = Number(e.target.value); this.setState({ eq, preset: 'custom' }); } })),
+      lyrOn: s.lyr, lyrOff: !s.lyr, lyrP: s.lyr ? 'true' : 'false',
+      toggleLyr: () => this.setState({ lyr: !s.lyr }),
+      li, current: at(li), before: [at(li - 2), at(li - 1)], after: [at(li + 1), at(li + 2), at(li + 3), at(li + 4)]
+    };
+  }
+}
+</script>
+</body>
+</html>

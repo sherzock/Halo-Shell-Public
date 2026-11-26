@@ -1,0 +1,14 @@
+[Unit]
+Description=Privacy: who is using the mic, camera and screen (bar MIC/CAM/SCREEN, share mode)
+PartOf=graphical-session.target
+After=graphical-session.target
+# rice-doctor.sh: aviso con "Retry" si se rinde (5 fallos en 60 s)
+OnFailure=rice-failed@%n.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+
+[Service]
+ExecStart=%h/.config/hypr/scripts/privacy-watch.py
+Restart=on-failure
+RestartSec=3

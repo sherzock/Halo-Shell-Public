@@ -1,0 +1,9 @@
+# Luz nocturna automática: comprueba cada 5 min (no hace nada con display.night_auto.mode = off)
+[Unit]
+Description=Automatic night light check
+PartOf=graphical-session.target
+[Timer]
+OnActiveSec=20
+OnUnitActiveSec=5min
+[Install]
+WantedBy=timers.target

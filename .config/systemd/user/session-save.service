@@ -1,0 +1,7 @@
+# Guarda qué apps hay abiertas y dónde (hypr/scripts/session.py save) para "Restore last session"
+[Unit]
+Description=Save the open apps for session restore
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/session.py save

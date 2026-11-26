@@ -1,0 +1,878 @@
+{
+  "$comment": "Every key of ~/.config/hypr/settings.json (2026-11-16): type, default, limits, what it is. The one place keys are defined: Settings (Super+I) takes its defaults from here, `rice doctor` and `rice check` validate settings.json against it, `rice docs` writes docs/settings.md from it. enum = the only valid values; presets = what Settings offers (another value works but is unusual). Add a key here when you add one to the code.",
+  "keys": {
+    "hypr.animations.enabled": {
+      "type": "bool",
+      "default": true,
+      "desc": "Animations",
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.decoration.active_opacity": {
+      "type": "number",
+      "default": 0.85,
+      "desc": "Focused window opacity",
+      "min": 0.1,
+      "max": 1.0,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.decoration.blur.enabled": {
+      "type": "bool",
+      "default": true,
+      "desc": "Blur",
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.decoration.blur.passes": {
+      "type": "int",
+      "default": 3,
+      "desc": "Blur passes (strength)",
+      "min": 1,
+      "max": 6,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.decoration.blur.size": {
+      "type": "int",
+      "default": 8,
+      "desc": "Blur radius",
+      "min": 1,
+      "max": 20,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.decoration.inactive_opacity": {
+      "type": "number",
+      "default": 0.75,
+      "desc": "Unfocused window opacity",
+      "min": 0.1,
+      "max": 1.0,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.decoration.rounding": {
+      "type": "int",
+      "default": 0,
+      "desc": "Corner rounding",
+      "min": 0,
+      "max": 20,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.decoration.shadow.enabled": {
+      "type": "bool",
+      "default": false,
+      "desc": "Shadows",
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.general.border_size": {
+      "type": "int",
+      "default": 1,
+      "desc": "Border width",
+      "min": 0,
+      "max": 5,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.general.gaps_in": {
+      "type": "int",
+      "default": 5,
+      "desc": "Gaps between windows",
+      "min": 0,
+      "max": 30,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.general.gaps_out": {
+      "type": "int",
+      "default": 15,
+      "desc": "Gaps to screen edge",
+      "min": 0,
+      "max": 40,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.gestures.workspace_swipe_invert": {
+      "type": "bool",
+      "default": true,
+      "desc": "Invert swipe direction",
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.follow_mouse": {
+      "type": "int",
+      "default": 1,
+      "desc": "Focus follows mouse",
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.kb_layout": {
+      "type": "string",
+      "default": "",
+      "desc": "Layout (empty = the system's)",
+      "section": "Windows & input (Hyprland)",
+      "presets": [
+        "",
+        "es",
+        "us",
+        "es,us"
+      ]
+    },
+    "hypr.input.kb_options": {
+      "type": "string",
+      "default": "",
+      "desc": "XKB options (e.g. caps:escape)",
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.numlock_by_default": {
+      "type": "bool",
+      "default": false,
+      "desc": "Num Lock on at start",
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.repeat_delay": {
+      "type": "int",
+      "default": 600,
+      "desc": "Repeat delay",
+      "min": 150,
+      "max": 1000,
+      "step": 50,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.repeat_rate": {
+      "type": "int",
+      "default": 25,
+      "desc": "Repeat rate",
+      "min": 10,
+      "max": 80,
+      "step": 5,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.scroll_factor": {
+      "type": "number",
+      "default": 1.5,
+      "desc": "Scroll speed",
+      "min": 0.25,
+      "max": 4,
+      "step": 0.25,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.sensitivity": {
+      "type": "number",
+      "default": 0,
+      "desc": "Pointer speed",
+      "min": -1,
+      "max": 1,
+      "step": 0.1,
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.touchpad.disable_while_typing": {
+      "type": "bool",
+      "default": true,
+      "desc": "Disable while typing",
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.touchpad.natural_scroll": {
+      "type": "bool",
+      "default": false,
+      "desc": "Natural scrolling",
+      "section": "Windows & input (Hyprland)"
+    },
+    "hypr.input.touchpad.tap_to_click": {
+      "type": "bool",
+      "default": true,
+      "desc": "Tap to click",
+      "section": "Windows & input (Hyprland)"
+    },
+    "display.external": {
+      "type": "string",
+      "default": "extend",
+      "desc": "External monitor",
+      "enum": [
+        "extend",
+        "mirror"
+      ],
+      "section": "Display"
+    },
+    "display.night_auto.from": {
+      "type": "int",
+      "default": 21,
+      "desc": "From",
+      "min": 0,
+      "max": 23,
+      "section": "Display"
+    },
+    "display.night_auto.mode": {
+      "type": "string",
+      "default": "off",
+      "desc": "Automatic",
+      "enum": [
+        "off",
+        "schedule",
+        "sunset"
+      ],
+      "section": "Display"
+    },
+    "display.night_auto.to": {
+      "type": "int",
+      "default": 7,
+      "desc": "Until",
+      "min": 0,
+      "max": 23,
+      "section": "Display"
+    },
+    "display.nightlight_temp": {
+      "type": "int",
+      "default": 4000,
+      "desc": "Temperature",
+      "min": 2500,
+      "max": 6500,
+      "step": 250,
+      "section": "Display"
+    },
+    "display.refresh": {
+      "type": "string",
+      "default": "auto",
+      "desc": "Refresh rate",
+      "enum": [
+        "auto",
+        "60",
+        "240"
+      ],
+      "section": "Display"
+    },
+    "idle.dim": {
+      "type": "int",
+      "default": 270,
+      "desc": "Dim screen after",
+      "presets": [
+        0,
+        60,
+        120,
+        180,
+        270,
+        300,
+        600,
+        900
+      ],
+      "min": 0,
+      "section": "Idle & lock"
+    },
+    "idle.lock": {
+      "type": "int",
+      "default": 300,
+      "desc": "Lock after",
+      "presets": [
+        0,
+        60,
+        120,
+        180,
+        300,
+        600,
+        900,
+        1800
+      ],
+      "min": 0,
+      "section": "Idle & lock"
+    },
+    "idle.screen_off": {
+      "type": "int",
+      "default": 600,
+      "desc": "Screen off after",
+      "presets": [
+        0,
+        120,
+        300,
+        600,
+        900,
+        1200,
+        1800,
+        3600
+      ],
+      "min": 0,
+      "section": "Idle & lock"
+    },
+    "idle.screensaver": {
+      "type": "int",
+      "default": 120,
+      "desc": "Screensaver after",
+      "presets": [
+        0,
+        60,
+        120,
+        180,
+        240,
+        300,
+        600
+      ],
+      "min": 0,
+      "section": "Idle & lock"
+    },
+    "idle.suspend": {
+      "type": "int",
+      "default": 900,
+      "desc": "Suspend after",
+      "presets": [
+        0,
+        300,
+        600,
+        900,
+        1200,
+        1800,
+        3600
+      ],
+      "min": 0,
+      "section": "Idle & lock"
+    },
+    "idle.suspend_on_ac": {
+      "type": "bool",
+      "default": false,
+      "desc": "Suspend when plugged in",
+      "section": "Idle & lock"
+    },
+    "lock.engine": {
+      "type": "string",
+      "default": "halo",
+      "desc": "Lock screen",
+      "enum": [
+        "halo",
+        "hyprlock"
+      ],
+      "section": "Idle & lock"
+    },
+    "notifications.apps": {
+      "type": "map",
+      "default": {},
+      "desc": "Per-app notification mode: {\"app name\": \"normal\" | \"quiet\" | \"mute\"}",
+      "enum": [
+        "normal",
+        "quiet",
+        "mute"
+      ],
+      "section": "Notifications"
+    },
+    "notifications.dnd_fullscreen": {
+      "type": "bool",
+      "default": true,
+      "desc": "While fullscreen",
+      "section": "Notifications"
+    },
+    "notifications.quiet.enabled": {
+      "type": "bool",
+      "default": false,
+      "desc": "Quiet hours",
+      "section": "Notifications"
+    },
+    "notifications.quiet.from": {
+      "type": "int",
+      "default": 23,
+      "desc": "From",
+      "min": 0,
+      "max": 23,
+      "section": "Notifications"
+    },
+    "notifications.quiet.to": {
+      "type": "int",
+      "default": 8,
+      "desc": "Until",
+      "min": 0,
+      "max": 23,
+      "section": "Notifications"
+    },
+    "notifications.timeout": {
+      "type": "int",
+      "default": 6,
+      "desc": "Show for",
+      "min": 3,
+      "max": 30,
+      "section": "Notifications"
+    },
+    "notifications.timeout_low": {
+      "type": "int",
+      "default": 4,
+      "desc": "Low priority show for",
+      "min": 2,
+      "max": 30,
+      "section": "Notifications"
+    },
+    "bar.cava": {
+      "type": "bool",
+      "default": true,
+      "desc": "Audio visualizer",
+      "section": "Bar"
+    },
+    "bar.clock24": {
+      "type": "bool",
+      "default": false,
+      "desc": "Clock",
+      "section": "Bar"
+    },
+    "bar.island": {
+      "type": "bool",
+      "default": false,
+      "desc": "Dynamic island",
+      "section": "Bar"
+    },
+    "desktop.enabled": {
+      "type": "bool",
+      "default": true,
+      "desc": "Desktop widget",
+      "section": "Desktop"
+    },
+    "desktop.notes": {
+      "type": "bool",
+      "default": true,
+      "desc": "Sticky notes",
+      "section": "Desktop"
+    },
+    "desktop.radar": {
+      "type": "bool",
+      "default": true,
+      "desc": "Radar",
+      "section": "Desktop"
+    },
+    "desktop.commits": {
+      "type": "bool",
+      "default": true,
+      "desc": "Commit grid",
+      "section": "Desktop"
+    },
+    "desktop.x": {
+      "type": "bool",
+      "default": true,
+      "desc": "Living X",
+      "section": "Desktop"
+    },
+    "shelf.downloads": {
+      "type": "bool",
+      "default": true,
+      "desc": "Downloads to shelf",
+      "section": "Shelf"
+    },
+    "wallpaper.mono": {
+      "type": "bool",
+      "default": false,
+      "desc": "Grayscale wallpaper",
+      "section": "Wallpaper"
+    },
+    "wallpaper.treat": {
+      "type": "bool",
+      "default": true,
+      "desc": "Treat wallpapers (tint to the theme)",
+      "section": "Wallpaper"
+    },
+    "sounds.enabled": {
+      "type": "bool",
+      "default": true,
+      "desc": "Sounds",
+      "section": "Sounds"
+    },
+    "sounds.ui": {
+      "type": "bool",
+      "default": true,
+      "desc": "Interface (hover, select)",
+      "section": "Sounds"
+    },
+    "sounds.volume": {
+      "type": "int",
+      "default": 50,
+      "desc": "Sound volume",
+      "min": 10,
+      "max": 100,
+      "step": 10,
+      "section": "Sounds"
+    },
+    "ui.contrast": {
+      "type": "string",
+      "default": "standard",
+      "desc": "Text and border contrast: standard, or aa (WCAG AA on the panel colour; high contrast overrides it)",
+      "enum": [
+        "standard",
+        "aa"
+      ],
+      "section": "Interface"
+    },
+    "ui.high_contrast": {
+      "type": "bool",
+      "default": false,
+      "desc": "High contrast: AA text plus near-solid panels (Settings → Contrast → High)",
+      "section": "Interface"
+    },
+    "ui.hub": {
+      "type": "bool",
+      "default": true,
+      "desc": "Hub",
+      "section": "Interface"
+    },
+    "ui.reduce_motion": {
+      "type": "bool",
+      "default": false,
+      "desc": "Reduce motion",
+      "section": "Interface"
+    },
+    "ui.text_scale": {
+      "type": "number",
+      "default": 1,
+      "desc": "Text size",
+      "enum": [
+        1,
+        1.1,
+        1.2
+      ],
+      "section": "Interface"
+    },
+    "gestures.fingers": {
+      "type": "int",
+      "default": 3,
+      "desc": "Fingers for workspace swipe",
+      "enum": [
+        3,
+        4
+      ],
+      "section": "Gestures"
+    },
+    "gestures.swipe": {
+      "type": "bool",
+      "default": true,
+      "desc": "Swipe between workspaces",
+      "section": "Gestures"
+    },
+    "input.caps": {
+      "type": "string",
+      "default": "normal",
+      "desc": "Caps Lock",
+      "enum": [
+        "normal",
+        "escape",
+        "ctrl",
+        "swap"
+      ],
+      "section": "Keyboard"
+    },
+    "power.lid_ac": {
+      "type": "string",
+      "default": "suspend",
+      "desc": "When closed plugged in",
+      "enum": [
+        "suspend",
+        "lock",
+        "nothing"
+      ],
+      "section": "Power"
+    },
+    "power.lid_battery": {
+      "type": "string",
+      "default": "suspend",
+      "desc": "When closed on battery",
+      "enum": [
+        "suspend",
+        "lock",
+        "nothing"
+      ],
+      "section": "Power"
+    },
+    "battery.critical": {
+      "type": "int",
+      "default": 10,
+      "desc": "Critical warning",
+      "min": 5,
+      "max": 25,
+      "step": 1,
+      "section": "Battery"
+    },
+    "battery.suspend": {
+      "type": "int",
+      "default": 0,
+      "desc": "Suspend at",
+      "presets": [
+        0,
+        3,
+        5,
+        8
+      ],
+      "section": "Battery"
+    },
+    "battery.warn": {
+      "type": "int",
+      "default": 20,
+      "desc": "Low battery warning",
+      "min": 10,
+      "max": 50,
+      "step": 5,
+      "section": "Battery"
+    },
+    "apps.browser": {
+      "type": "string",
+      "default": "zen-browser",
+      "desc": "Default browser (desktop file id)",
+      "section": "Default apps"
+    },
+    "apps.editor": {
+      "type": "string",
+      "default": "code",
+      "desc": "Default editor",
+      "section": "Default apps"
+    },
+    "apps.files": {
+      "type": "string",
+      "default": "thunar",
+      "desc": "Default file manager",
+      "section": "Default apps"
+    },
+    "apps.terminal": {
+      "type": "string",
+      "default": "kitty",
+      "desc": "Default terminal",
+      "section": "Default apps"
+    },
+    "startup.restore": {
+      "type": "string",
+      "default": "ask",
+      "desc": "Restore last session",
+      "enum": [
+        "ask",
+        "always",
+        "never"
+      ],
+      "section": "Startup"
+    },
+    "startup.welcome": {
+      "type": "bool",
+      "default": true,
+      "desc": "Welcome panel",
+      "section": "Startup"
+    },
+    "capture.autosave": {
+      "type": "bool",
+      "default": false,
+      "desc": "Always save",
+      "section": "Capture"
+    },
+    "capture.dir": {
+      "type": "string",
+      "default": "~/Pictures/Screenshots",
+      "desc": "Screenshot folder",
+      "section": "Capture"
+    },
+    "capture.rec_audio": {
+      "type": "string",
+      "default": "system",
+      "desc": "Audio",
+      "enum": [
+        "none",
+        "system",
+        "both"
+      ],
+      "section": "Capture"
+    },
+    "capture.rec_dir": {
+      "type": "string",
+      "default": "~/Videos/Grabaciones",
+      "desc": "Recordings folder",
+      "section": "Capture"
+    },
+    "capture.rec_fps": {
+      "type": "int",
+      "default": 60,
+      "desc": "Frame rate",
+      "enum": [
+        30,
+        60
+      ],
+      "section": "Capture"
+    },
+    "clipboard.clear_on_lock": {
+      "type": "bool",
+      "default": false,
+      "desc": "Clear when locking",
+      "section": "Clipboard"
+    },
+    "clipboard.max": {
+      "type": "int",
+      "default": 750,
+      "desc": "History size",
+      "min": 100,
+      "max": 2000,
+      "step": 50,
+      "section": "Clipboard"
+    },
+    "privacy.clipguard": {
+      "type": "bool",
+      "default": true,
+      "desc": "Forget copied passwords",
+      "section": "Privacy"
+    },
+    "privacy.clipguard_secs": {
+      "type": "int",
+      "default": 30,
+      "desc": "Forget copied passwords after (s)",
+      "min": 10,
+      "max": 120,
+      "step": 10,
+      "section": "Privacy"
+    },
+    "privacy.share_mode": {
+      "type": "bool",
+      "default": true,
+      "desc": "Screen-share mode: hide notifications and the clipboard history while the screen is shared (Privacy menu)",
+      "section": "Privacy"
+    },
+    "weather.city": {
+      "type": "string",
+      "default": "",
+      "desc": "Weather city (empty = by IP)",
+      "section": "Weather"
+    },
+    "weather.units": {
+      "type": "string",
+      "default": "c",
+      "desc": "Units",
+      "enum": [
+        "c",
+        "f"
+      ],
+      "section": "Weather"
+    },
+    "region.date": {
+      "type": "string",
+      "default": "iso",
+      "desc": "Date format",
+      "enum": [
+        "iso",
+        "dmy",
+        "mdy"
+      ],
+      "section": "Region"
+    },
+    "region.tz_auto": {
+      "type": "bool",
+      "default": false,
+      "desc": "Check at login",
+      "section": "Region"
+    },
+    "region.week_start": {
+      "type": "int",
+      "default": 1,
+      "desc": "First day of the week",
+      "enum": [
+        1,
+        0
+      ],
+      "section": "Region"
+    },
+    "hub.default": {
+      "type": "string",
+      "default": "today",
+      "desc": "Tab the clock opens",
+      "enum": [
+        "today",
+        "wifi",
+        "bt",
+        "sound",
+        "battery",
+        "privacy",
+        "system",
+        "settings"
+      ],
+      "section": "Hub"
+    },
+    "hub.hidden": {
+      "type": "list",
+      "default": [],
+      "desc": "Hidden tabs (shown as their own panel)",
+      "section": "Hub"
+    },
+    "hub.order": {
+      "type": "list",
+      "default": [],
+      "desc": "Tab order",
+      "section": "Hub"
+    },
+    "startpage.search": {
+      "type": "string",
+      "default": "https://duckduckgo.com/?q=%s",
+      "desc": "Zen start page search URL (%s = the query)",
+      "section": "Start page"
+    },
+    "startpage.links": {
+      "type": "list",
+      "default": [],
+      "desc": "Start page links: [{\"name\": …, \"url\": …}]; empty = the 8 most visited",
+      "section": "Start page"
+    },
+    "ui.lite": {
+      "type": "bool",
+      "default": false,
+      "desc": "Lite mode (no blur, shadows, cava or decorative motion)",
+      "section": "Interface"
+    },
+    "workspaces.shown": {
+      "type": "int",
+      "default": 4,
+      "desc": "Workspaces always shown",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "section": "Workspaces"
+    },
+    "workspaces.names": {
+      "type": "string",
+      "default": "",
+      "desc": "Workspace names (comma-separated, by number)",
+      "section": "Workspaces"
+    },
+    "sounds.notify": {
+      "type": "bool",
+      "default": true,
+      "desc": "Notifications and alerts",
+      "section": "Sounds"
+    },
+    "sounds.modes": {
+      "type": "bool",
+      "default": true,
+      "desc": "Modes (focus, game, ghost…)",
+      "section": "Sounds"
+    },
+    "sounds.devices": {
+      "type": "bool",
+      "default": true,
+      "desc": "Volume and devices",
+      "section": "Sounds"
+    },
+    "sounds.lock": {
+      "type": "bool",
+      "default": true,
+      "desc": "Lock and unlock",
+      "section": "Sounds"
+    },
+    "sounds.welcome": {
+      "type": "bool",
+      "default": true,
+      "desc": "Welcome screen",
+      "section": "Sounds"
+    },
+    "lock.text": {
+      "type": "string",
+      "default": "love?",
+      "desc": "Lock screen prompt (10 characters)",
+      "section": "Idle & lock"
+    },
+    "lock.show_user": {
+      "type": "bool",
+      "default": true,
+      "desc": "Show the user name on the lock screen",
+      "section": "Idle & lock"
+    },
+    "keys.mod": {
+      "type": "string",
+      "default": "SUPER",
+      "desc": "Main modifier",
+      "enum": [
+        "SUPER",
+        "ALT"
+      ],
+      "section": "Keys"
+    },
+    "keys.binds": {
+      "type": "map",
+      "default": {},
+      "desc": "Changed keybindings: description → keys (\"SUPER + RETURN\", or \"none\")",
+      "section": "Keys"
+    },
+    "dev.live_reload": {
+      "type": "bool",
+      "default": false,
+      "desc": "Reload the shell when a .qml file is saved (for editing HALO)",
+      "section": "System"
+    }
+  }
+}

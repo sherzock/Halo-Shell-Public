@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HALO overview and setups</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#040406}
+a{color:#c9c4ff}a:hover{color:#ffffff}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:1px solid #c9c4ff;outline-offset:2px}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-20px,14px)}50%{transform:translate(16px,-22px)}75%{transform:translate(-10px,24px)}100%{transform:translate(0,0)}}
+@keyframes flyin{from{opacity:0;transform:translateY(60px) scale(.6);filter:blur(6px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes toast{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes cardin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes chosen{0%{box-shadow:0 0 0 0 rgba(201,196,255,.8)}100%{box-shadow:0 0 0 22px rgba(201,196,255,0)}}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.12em;color:#a9a6c8}
+.mono{font-family:'JetBrains Mono',monospace}
+.tile{animation:flyin .55s cubic-bezier(.2,.9,.25,1.15) both}
+.wscard{animation:cardin .5s cubic-bezier(.2,.8,.2,1) both}
+.setup{transition:background .25s,color .25s,border-color .25s}
+.setup:hover{border-color:#c9c4ff !important}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #040406; font-family: 'Inter Tight', system-ui, sans-serif; color: #f4f2ff">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 60% 38% at 50% 30%, rgba(130,124,255,0.3), rgba(40,30,120,0) 70%), radial-gradient(ellipse 80% 90% at 50% 50%, #1a1738 0%, #0b0a16 60%, #040406 100%)"></div>
+  <svg aria-hidden="true" width="1520" height="980" style="position: absolute; left: -40px; top: -40px; opacity: .14; mix-blend-mode: screen; pointer-events: none; animation: grain .5s steps(4) infinite"><filter id="nz-o"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -0.5"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#nz-o)"></rect></svg>
+
+  <!-- bar -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box; border-bottom: 1px solid rgba(240,238,255,0.14); background: linear-gradient(180deg, rgba(4,4,6,0.9), rgba(4,4,6,0.4)); backdrop-filter: blur(12px); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #d6d3f0"><div style="display: flex; align-items: center; gap: 16px"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: -0.02em; color: #f4f2ff">[go]</span><span style="display: flex; align-items: center; gap: 9px"><sc-for list="{{wsDots}}" as="w" hint-placeholder-count="4"><span style="width: {{w.s}}px; height: {{w.s}}px; box-sizing: border-box; border-radius: 50%; border: {{w.bd}}; background: {{w.bg}}; box-shadow: {{w.sh}}; transition: all .3s"></span></sc-for></span><span>01 / overview</span></div><div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center"><span style="font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em; color: #f4f2ff">1:53</span><span style="margin-left: 10px">2026.11.24</span></div><div style="display: flex; align-items: center; gap: 16px"><sc-for list="{{modeChips}}" as="m" hint-placeholder-count="0"><span style="padding: 2px 6px; background: #f4f2ff; color: #0b0a16; font-weight: 700">{{m}}</span></sc-for><span><b style="color: #f4f2ff; font-weight: 500">A.</b>NET home-5G</span><span><b style="color: #f4f2ff; font-weight: 500">B.</b>VOL 64</span><span><b style="color: #f4f2ff; font-weight: 500">C.</b>BAT 84%</span><span style="font-weight: 700; color: #f4f2ff">N.3</span></div></div>
+
+  <!-- OVERVIEW -->
+  <div style="position: absolute; left: 64px; top: 66px; right: 64px; display: flex; justify-content: space-between; align-items: flex-end">
+    <div><div class="lbl">SUPER + TAB</div><div style="font-weight: 800; font-size: 54px; letter-spacing: -0.05em; line-height: .9; margin-top: 6px">Overview</div></div>
+    <div class="mono" style="font-size: 10.5px; line-height: 1.6; color: #a9a6c8; text-align: right">click a window → go · click a workspace → go · drag a window to another workspace<br>← → pick · ⏎ go · 1–9 direct · middle-click closes · live thumbnails</div>
+  </div>
+
+  <div style="position: absolute; left: 64px; top: 158px; width: 1312px; height: 170px">
+    <div aria-hidden="true" style="position: absolute; top: -6px; left: {{hiX}}px; width: 219px; height: 166px; border: 1px solid #f4f2ff; box-shadow: 0 0 26px rgba(143,140,255,0.5); transition: left .35s cubic-bezier(.3,1.3,.4,1); pointer-events: none"></div>
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+        <div class="wscard" onDragOver="{{c.over}}" onDrop="{{c.drop}}" style="animation-delay: {{c.delay}}ms">
+          <div style="display: flex; justify-content: space-between; align-items: center; height: 22px; margin-bottom: 6px" class="mono">
+            <span style="display: flex; align-items: center; gap: 8px; font-size: 11px"><span style="width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; background: {{c.numBg}}; color: {{c.numFg}}; border: 1px solid {{c.numBd}}">{{c.num}}</span>{{c.role}}</span>
+            <span style="font-size: 10px; color: #a9a6c8">{{c.count}}</span>
+          </div>
+          <div style="position: relative; height: 133px; border: 1px solid {{c.bd}}; background: {{c.bg}}; overflow: hidden">
+            <button aria-label="{{c.aria}}" onClick="{{c.pick}}" style="position: absolute; inset: 0; background: transparent; border: none; cursor: pointer"></button>
+            <sc-for list="{{c.wins}}" as="w" hint-placeholder-count="2">
+              <button class="tile" draggable="true" onDragStart="{{w.start}}" onClick="{{w.pick}}" aria-label="{{w.aria}}" style="position: absolute; left: calc({{w.x}}% + 3px); top: calc({{w.y}}% + 3px); width: calc({{w.w}}% - 6px); height: calc({{w.h}}% - 6px); box-sizing: border-box; border: 1px solid {{w.bd}}; background: {{w.bg}}; cursor: grab; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 5px 6px; text-align: left; animation-delay: {{w.delay}}ms">
+                <span class="mono" style="font-size: 9px; color: #c9c6e6">{{w.cls}}</span>
+                <span style="font-weight: 700; font-size: 13px; letter-spacing: -0.02em">{{w.app}}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{c.empty}}" hint-placeholder-val="{{ false }}"><span class="mono" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #a9a6c8; pointer-events: none">{{c.emptyText}}</span></sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <div class="mono" style="position: absolute; left: 64px; top: 352px; font-size: 11px; color: #e8e6fa">{{status}}</div>
+
+  <!-- SETUPS -->
+  <div style="position: absolute; left: 64px; top: 410px; right: 64px; display: flex; justify-content: space-between; align-items: flex-end">
+    <div><div class="lbl">SUPER + U · OR RIGHT-CLICK THE WORKSPACE NUMBERS</div><div style="font-weight: 800; font-size: 54px; letter-spacing: -0.05em; line-height: .9; margin-top: 6px">Setups</div></div>
+    <div class="mono" style="font-size: 10.5px; line-height: 1.6; color: #a9a6c8; text-align: right">setups.json → setup.py · 1st group = main workspace, the rest go to the next free ones<br>windows already open are moved, not opened twice · 1–4, ← → + ⏎, esc</div>
+  </div>
+  <div style="position: absolute; left: 64px; top: 500px; width: 1312px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+    <sc-for list="{{setups}}" as="s" hint-placeholder-count="4">
+      <button class="setup" onClick="{{s.apply}}" aria-pressed="{{s.on}}" style="height: 330px; display: flex; flex-direction: column; align-items: stretch; padding: 18px; box-sizing: border-box; border: 1px solid {{s.bd}}; background: {{s.bg}}; color: {{s.fg}}; cursor: pointer; text-align: left; animation: {{s.anim}}">
+        <span style="display: flex; justify-content: space-between; align-items: center">
+          <span class="mono" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid currentColor; font-size: 12px; font-weight: 700">{{s.key}}</span>
+          <span class="mono" style="font-size: 10px; letter-spacing: .1em">{{s.modes}}</span>
+        </span>
+        <span style="font-weight: 800; font-size: 52px; letter-spacing: -0.05em; line-height: .9; margin-top: 26px">{{s.name}}</span>
+        <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 22px; margin-top: 6px">{{s.desc}}</span>
+        <span style="margin-top: auto; display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{s.lines}}" as="l" hint-placeholder-count="3">
+            <span class="mono" style="display: grid; grid-template-columns: 48px minmax(0, 1fr); font-size: 11px; border-top: 1px solid {{s.rule}}; padding-top: 6px"><span style="opacity: .7">{{l.role}}</span><span>{{l.apps}}</span></span>
+          </sc-for>
+        </span>
+      </button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 10px 16px; border: 1px solid rgba(240,238,255,0.5); background: rgba(8,7,16,0.92); font-family: 'JetBrains Mono', monospace; font-size: 11px; white-space: nowrap; animation: toast .35s cubic-bezier(.2,.8,.2,1) both">{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.cls = { Neovim: 'kitty', Shell: 'kitty', Browser: 'zen', Spotify: 'spotify', Steam: 'steam', Discord: 'vesktop', Notes: 'notes', 'Claude Code': 'kitty', Claude: 'claude', kitty: 'kitty', Zen: 'zen', Thunar: 'thunar' };
+    this.setupsDef = [
+      { id: 'code', name: 'Code', desc: 'Neovim, a shell and docs', modes: [], groups: [['Neovim', 'Browser', 'Shell'], ['Spotify']], pad: ['Claude Code'] },
+      { id: 'gaming', name: 'Gaming', desc: 'Steam, Discord and a browser', modes: ['GAME'], groups: [['Steam'], ['Discord'], ['Browser']], pad: [] },
+      { id: 'study', name: 'Study', desc: 'Browser and notes', modes: ['TIMER', 'FOCUS'], groups: [['Browser', 'Notes'], ['Spotify']], pad: ['Claude'] },
+      { id: 'chill', name: 'Chill', desc: 'Spotify, Discord and a browser', modes: [], groups: [['Spotify'], ['Discord'], ['Browser']], pad: [] }
+    ];
+    this.n = 0;
+    this.state = {
+      ws: { 1: this.mk(['kitty', 'Zen']), 2: this.mk(['Thunar']), 3: [], 4: [], 5: [], pad: [] },
+      active: 1, sel: 0, focusWin: null, setup: null, modes: [], toast: '', toastOn: false, gen: 0
+    };
+  }
+  mk(apps) { return apps.map((a) => ({ id: ++this.n, app: a })); }
+  layout(n, i) {
+    if (n === 1) return [0, 0, 100, 100];
+    if (n === 2) return i === 0 ? [0, 0, 50, 100] : [50, 0, 50, 100];
+    return i === 0 ? [0, 0, 50, 100] : i === 1 ? [50, 0, 50, 50] : [50, 50, 50, 50];
+  }
+  componentWillUnmount() { clearTimeout(this._t); }
+  say(t) { this.setState({ toast: t, toastOn: true }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toastOn: false }), 3600); }
+  renderVals() {
+    const s = this.state;
+    const keys = [1, 2, 3, 4, 5, 'pad'];
+    const roles = { 1: 'MAIN', 2: '2ND', 3: '3RD', 4: '', 5: 'NEW', pad: 'PAD · SCRATCHPAD' };
+    const cards = keys.map((k, ci) => {
+      const wins = s.ws[k];
+      const isActive = k === s.active;
+      return {
+        num: k === 'pad' ? 'X' : k, role: s.setup ? (roles[k] || '') : (k === 5 ? 'NEW' : k === 'pad' ? 'PAD · SUPER X' : ''),
+        count: wins.length ? wins.length + (wins.length === 1 ? ' window' : ' windows') : '',
+        aria: (k === 'pad' ? 'Scratchpad' : 'Workspace ' + k) + ', ' + wins.length + ' windows',
+        delay: ci * 50,
+        numBg: isActive ? 'radial-gradient(circle at 50% 40%, #fff 0%, #d9d5ff 45%, #7b7ef7 100%)' : 'transparent',
+        numFg: isActive ? '#0b0a16' : '#f4f2ff', numBd: isActive ? 'transparent' : 'rgba(240,238,255,0.5)',
+        bd: k === 'pad' ? 'rgba(240,238,255,0.35)' : 'rgba(240,238,255,0.22)',
+        bg: k === 'pad' ? 'repeating-linear-gradient(135deg, rgba(240,238,255,0.04) 0 6px, transparent 6px 12px)' : 'rgba(8,7,16,0.6)',
+        empty: wins.length === 0, emptyText: k === 5 ? 'drop here → new workspace' : k === 'pad' ? 'empty scratchpad' : 'empty',
+        pick: () => this.setState({ sel: ci, active: k === 'pad' ? s.active : k }),
+        over: (e) => e.preventDefault(),
+        drop: (e) => {
+          e.preventDefault();
+          const d = this.dragging; if (!d || d.from === k) return;
+          const ws = { ...this.state.ws };
+          const w = ws[d.from].find((x) => x.id === d.id);
+          ws[d.from] = ws[d.from].filter((x) => x.id !== d.id);
+          ws[k] = [...ws[k], w].slice(-3);
+          this.dragging = null;
+          this.setState({ ws, sel: ci });
+          this.say('hyprctl dispatch movetoworkspacesilent ' + (k === 'pad' ? 'special:magic' : k) + ' · ' + w.app);
+        },
+        wins: wins.map((w, i) => {
+          const [x, y, ww, hh] = this.layout(wins.length, i);
+          const f = s.focusWin === w.id;
+          return {
+            app: w.app, cls: this.cls[w.app] || w.app.toLowerCase(), aria: w.app + ', drag to move',
+            x, y, w: ww, h: hh, delay: (s.gen ? ci * 90 + i * 70 : 0),
+            bd: f ? '#f4f2ff' : 'rgba(240,238,255,0.45)', bg: f ? 'rgba(107,110,245,0.35)' : 'linear-gradient(160deg, rgba(46,42,99,0.75), rgba(11,10,22,0.85))',
+            start: (e) => { this.dragging = { from: k, id: w.id }; try { e.dataTransfer.setData('text/plain', String(w.id)); } catch (err) {} },
+            pick: () => this.setState({ focusWin: w.id, sel: ci, active: k === 'pad' ? s.active : k })
+          };
+        })
+      };
+    });
+    const setups = this.setupsDef.map((d, i) => {
+      const on = s.setup === d.id;
+      const lines = d.groups.map((g, gi) => ({ role: ['MAIN', '2ND', '3RD'][gi], apps: g.join(', ') }));
+      if (d.pad.length) lines.push({ role: 'PAD', apps: d.pad.join(', ') });
+      return {
+        key: i + 1, name: d.name, desc: d.desc, lines,
+        modes: d.modes.length ? d.modes.join(' + ') : 'no modes',
+        on: on ? 'true' : 'false',
+        bg: on ? '#f4f2ff' : 'rgba(8,7,16,0.6)', fg: on ? '#0b0a16' : '#f4f2ff', bd: on ? '#f4f2ff' : 'rgba(240,238,255,0.3)',
+        rule: on ? 'rgba(11,10,22,0.25)' : 'rgba(240,238,255,0.15)',
+        anim: on ? 'chosen .7s ease-out' : 'none',
+        apply: () => {
+          const ws = { 1: [], 2: [], 3: [], 4: [], 5: [], pad: [] };
+          d.groups.forEach((g, gi) => { ws[gi + 1] = this.mk(g); });
+          ws.pad = this.mk(d.pad);
+          this.setState({ ws, setup: d.id, modes: d.modes, active: 1, sel: 0, focusWin: null, gen: this.state.gen + 1 });
+          this.say('setup.py ' + d.id + ' → ' + d.groups.map((g, gi) => 'ws' + (gi + 1)).join(' · ') + (d.pad.length ? ' · scratchpad' : '') + (d.modes.length ? ' · modes: ' + d.modes.join(', ').toLowerCase() : ''));
+        }
+      };
+    });
+    const used = [1, 2, 3, 4, 5].filter((k) => s.ws[k].length || k === s.active);
+    return {
+      wsDots: [1, 2, 3, 4, 5].filter((k) => k <= 4 || s.ws[k].length).map((k) => { const on = k === s.active, occ = s.ws[k].length > 0; return { s: on ? 18 : occ ? 14 : 10, bd: on ? 'none' : '1.3px solid rgba(244,242,255,' + (occ ? 0.8 : 0.4) + ')', bg: on ? 'radial-gradient(circle at 50% 45%, #ffffff 0%, #c9c4ff 35%, #6b6ef5 75%)' : 'transparent', sh: on ? '0 0 12px rgba(150,145,255,0.9)' : 'none' }; }),
+      modeChips: s.modes,
+      hiX: s.sel * (207 + 14) - 6,
+      cards, setups,
+      status: s.focusWin ? '→ ' + (Object.values(s.ws).flat().find((w) => w.id === s.focusWin) || {}).app + ' · ⏎ to jump there' : 'workspace ' + s.active + ' selected · ⏎ to go',
+      toast: s.toast, toastOn: s.toastOn
+    };
+  }
+}
+</script>
+</body>
+</html>
