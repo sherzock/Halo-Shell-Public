@@ -1,8 +1,10 @@
-<!-- HALO README (2026-11-25). Lives in .github/ because the repo's work tree is all of $HOME and the root
-     README.md belongs to the old rice's repo (~/dotfiles). Screens: tools/readme-shots.sh, video:
-     tools/readme-video.sh (both in .config/quickshell/halo/tools), into .config/quickshell/halo/docs/readme/. -->
-
 # HALO — Hyprland + Quickshell
+
+> [!WARNING]
+> **Work in progress.** HALO is under active development: it is used every day on one Arch laptop and is being
+> made to work on other machines (laptops and desktops, Intel / AMD / NVIDIA), but it may not be stable yet.
+> Expect rough edges, read the scripts before running them, and keep the backup the installer makes
+> (`~/halo-backup-DATE/`). Bug reports are welcome in the issues.
 
 **A night sky over a horizon of light.** HALO is an Arch Linux rice built from one idea:
 deep black or paper white, a single periwinkle accent, glowing orbs, eclipse rings and film grain,
@@ -211,6 +213,66 @@ moves on an empty workspace, on AC). Every panel works without the mouse.
 | `Super + M` | Power menu |
 | `Super + Esc` | Panic |
 | `Super + H` | **Every other shortcut** |
+
+## Dependencies
+
+All from Arch's official repos (`pacman -S`); `install.sh` checks them and prints the line
+for what is missing (`.config/quickshell/halo/tools/check-deps.sh --pacman`).
+
+**Required**
+
+| Package | For |
+|---|---|
+| `hyprland` | the compositor (0.57 or newer: the config is Lua) |
+| `quickshell` | the shell itself |
+| `hypridle` | idle: dim, lock, screen off, suspend |
+| `hyprlock` | the fallback lock screen |
+| `hyprsunset` | night light and software brightness |
+| `jq` | every backend reads settings.json with it |
+| `python` | the watchers and most backends |
+| `pipewire-audio` | sounds |
+| `wireplumber` | volume |
+| `libpulse` | audio devices |
+| `playerctl` | media keys and the music panel |
+| `libnotify` | notifications from scripts |
+| `grim` | screenshots, the lock's frozen desktop |
+| `slurp` | choosing a region |
+| `wl-clipboard` | the clipboard |
+| `cliphist` | clipboard history |
+| `imagemagick` | wallpapers and thumbnails |
+| `ffmpeg` | wallpaper colours, recordings |
+| `awww` | the photo wallpaper (awww-daemon) |
+| `cava` | the bar's sound bars |
+| `xdg-user-dirs` | the Downloads / Pictures folders in your language |
+| `fontconfig` | fonts |
+
+**Optional** (each one only turns on one feature)
+
+| Package | For |
+|---|---|
+| `hyprpolkitagent` | password prompts when an app asks for admin rights (polkit) |
+| `networkmanager` | Wi-Fi in the hub |
+| `bluez-utils` | Bluetooth in the hub |
+| `upower` | battery (laptops) |
+| `power-profiles-daemon` | power profiles |
+| `brightnessctl` | backlight on screens that have one |
+| `hyprpicker` | the colour picker |
+| `satty` | editing a screenshot |
+| `tesseract` | text from a screenshot (OCR) |
+| `gpu-screen-recorder` | screen recording |
+| `dnscrypt-proxy` | the DNS shield (privacy) |
+| `kitty` | the default terminal |
+| `wtype` | typing from the launcher |
+| `pacman-contrib` | the update count |
+| `usbutils` | the USB guard's device names |
+| `udisks2` | mounting USB drives by themselves (usb-watch.py) |
+| `zenity` | importing settings from a file |
+| `fprintd` | unlocking with a fingerprint (laptops with a reader) |
+| `ddcutil` | brightness of external monitors (desktops) |
+
+Also `python-gobject` (required: the screensaver's idle filter).
+
+From the AUR (optional): `zen-browser-bin` (the default browser; any browser works, Settings → Apps).
 
 ## Install
 
