@@ -269,7 +269,9 @@ Scope {
                                 required property int index
                                 readonly property int d: index - Math.max(0, root.line)
                                 width: playing.width; height: win.px(40)
-                                visible: d >= -2 && d <= 5
+                                // out of the window: opacity 0, never visible:false — a Column gives no slot to
+                                // invisible children, so every line passed collapsed and the whole column rose
+                                // twice as fast as y moved it (2026-11-27: no lyrics left by mid-song)
                                 verticalAlignment: Text.AlignVCenter
                                 elide: Text.ElideRight
                                 text: modelData.text || "♪"
@@ -281,7 +283,7 @@ Scope {
                                 font.letterSpacing: Theme.tracking(-0.02, px)
                                 color: d === 0 ? (Theme.light ? Theme.glow : Theme.white) : Theme.glow
                                 // the mockup's mask: fade at the top and the bottom of the window
-                                opacity: d === 0 ? 1 : d < 0 ? (d === -1 ? 0.3 : 0.08) : d <= 2 ? 0.55 : 0.55 - 0.18 * (d - 2)
+                                opacity: d < -2 || d > 5 ? 0 : d === 0 ? 1 : d < 0 ? (d === -1 ? 0.3 : 0.08) : d <= 2 ? 0.55 : Math.max(0, 0.55 - 0.18 * (d - 2))
                                 Behavior on opacity { NumberAnimation { duration: 500 } }
                             }
                         }
