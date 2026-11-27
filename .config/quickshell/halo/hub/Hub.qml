@@ -202,6 +202,10 @@ Scope {
         }
         Component.onCompleted: if (hub.open) enter()
 
+        // backdrop (2026-11-27): a light veil of the background colour over the whole screen. Hyprland only
+        // blurs a layer where it isn't fully transparent (blur-panels: ignore_alpha 0), so this is also what
+        // blurs the windows behind the hub; it follows the panel in and out.
+        Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.ink, 0.25); opacity: panel.opacity }
         Ambient { id: amb; running: win.visible }
         MouseArea { anchors.fill: parent; enabled: hub.open; onClicked: hub.hide() }
 
@@ -229,7 +233,9 @@ Scope {
                 id: panel
                 padding: 0
                 width: Theme.s(1040); height: Theme.s(652)
-                x: (parent.width - width) / 2; y: Theme.s(12)
+                // 22, not 12 (2026-11-27): s(12) ≈ Hyprland's gaps_out + border, so the panel's top edge lined up
+                // with the windows' and read as one of them; a clear step lower reads as floating over them
+                x: (parent.width - width) / 2; y: Theme.s(22)
                 fill: Theme.light ? Theme.panelFill : Qt.rgba(8 / 255, 7 / 255, 16 / 255, 0.86)
                 transform: Translate { id: dropShift }
                 // closing: the view leaves first (bottom up, Enter's exit), the panel lifts 10 px and fades
