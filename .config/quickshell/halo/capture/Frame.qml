@@ -9,6 +9,8 @@
 // corners, the size inverted above it and the position under it; crosshair lines follow the pointer; a
 // chip on top says what is happening; the bottom bar is WHAT · R W S · THEN · C D E · esc.
 // A watchdog quits if screencopy never gives a frame (4 s), so it can never leave you stuck.
+// 2026-11-27: text and marks in Theme.glow, not darkGlow — the ground here is Theme.ink, so in the light
+// theme the always-white darkGlow was white on white.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -190,7 +192,7 @@ Scope {
                         color: "transparent"; border.width: win.px(4); border.color: Qt.alpha(Theme.peri, 0.09 * (1 - index / 6))
                     }
                 }
-                Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.width: Math.max(1, win.px(1.2)); border.color: Theme.darkGlow }
+                Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.width: Math.max(1, win.px(1.2)); border.color: Theme.glow }
                 Repeater {
                     model: 4
                     Item {
@@ -203,8 +205,8 @@ Scope {
                         x: cn.r ? parent.width - cn.cl + cn.ct / 2 : -cn.ct / 2 - 1
                         y: cn.b ? parent.height - cn.cl + cn.ct / 2 : -cn.ct / 2 - 1
                         width: cn.cl; height: cn.cl
-                        Rectangle { y: cn.b ? cn.cl - cn.ct : 0; width: cn.cl; height: cn.ct; color: Theme.darkGlow }
-                        Rectangle { x: cn.r ? cn.cl - cn.ct : 0; width: cn.ct; height: cn.cl; color: Theme.darkGlow }
+                        Rectangle { y: cn.b ? cn.cl - cn.ct : 0; width: cn.cl; height: cn.ct; color: Theme.glow }
+                        Rectangle { x: cn.r ? cn.cl - cn.ct : 0; width: cn.ct; height: cn.cl; color: Theme.glow }
                     }
                 }
             }
@@ -214,7 +216,7 @@ Scope {
                 x: Math.max(0, Math.min(win.width - width, win.sx + win.px(4)))
                 y: win.sy - height - win.px(6) > 0 ? win.sy - height - win.px(6) : win.sy + win.px(6)
                 width: sizeT.width + win.px(12); height: sizeT.height + win.px(4)
-                color: Theme.darkGlow
+                color: Theme.glow
                 Text { id: sizeT; anchors.centerIn: parent; text: Math.round(win.sw) + " × " + Math.round(win.sh); font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: win.px(11); color: Theme.ink }
             }
             Text {
@@ -261,7 +263,7 @@ Scope {
                 Text {
                     id: chipT; anchors.centerIn: parent
                     text: "SUPER + S · SCREEN FROZEN · " + (root.mode === "region" ? "DRAG TO SELECT" : "CLICK A WINDOW")
-                    font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(1.8); color: Theme.darkGlow
+                    font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(1.8); color: Theme.glow
                 }
             }
             // bottom bar
@@ -310,17 +312,17 @@ Scope {
         signal clicked()
         readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
         width: sr.width + 28 * u; height: parent ? parent.height : 0
-        color: on ? Theme.darkGlow : sma.containsMouse ? Qt.alpha(Theme.peri, 0.2) : "transparent"
+        color: on ? Theme.glow : sma.containsMouse ? Qt.alpha(Theme.peri, 0.2) : "transparent"
         Row {
             id: sr
             anchors.centerIn: parent
             spacing: 9 * sg.u
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 15 * sg.u; height: width; color: "transparent"; border.width: 1; border.color: sg.on ? Theme.ink : Theme.darkGlow
-                Text { anchors.centerIn: parent; text: sg.k; font.family: Theme.mono; font.pixelSize: 9 * sg.u; color: sg.on ? Theme.ink : Theme.darkGlow }
+                width: 15 * sg.u; height: width; color: "transparent"; border.width: 1; border.color: sg.on ? Theme.ink : Theme.glow
+                Text { anchors.centerIn: parent; text: sg.k; font.family: Theme.mono; font.pixelSize: 9 * sg.u; color: sg.on ? Theme.ink : Theme.glow }
             }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: sg.label; font.family: Theme.mono; font.pixelSize: 11.5 * sg.u; color: sg.on ? Theme.ink : Theme.darkGlow }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: sg.label; font.family: Theme.mono; font.pixelSize: 11.5 * sg.u; color: sg.on ? Theme.ink : Theme.glow }
         }
         MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sg.clicked() }
     }

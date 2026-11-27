@@ -306,6 +306,8 @@ work from a terminal; `Super+Ctrl+Alt+R` restarts the shell if it ever gets stuc
 Monitors and scale come from `~/.config/hypr/hosts/`: `default.lua` (every monitor at its preferred mode)
 fits most machines; the OMEN file shows how to describe a laptop panel with its own refresh rates.
 The agenda reads one `.ics` link per line from `~/.config/hypr/calendars.txt`.
+HP OMEN / Victus laptops: `sudo ~/.config/hypr/scripts/fan-root-setup.sh` once lets game mode (and the heat alarm,
+CPU ≥ 90 °C / GPU ≥ 83 °C) run the fans at full speed — the firmware's own curve ramps late under Linux.
 Wallpapers live in `~/Backgrounds` (Themes, `Super+Shift+T`, lists them); until you add some, a plain black or white
 one is made there. Default apps (terminal, browser, files, editor) are whatever you pick in Settings → Apps;
 if one isn't installed, HALO opens the first installed one it knows.

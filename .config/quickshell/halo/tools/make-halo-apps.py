@@ -66,7 +66,10 @@ def spicetify(mode, t):
                 **{'selected-row': t['glow'], 'text': t['glow'], 'subtext': t['muted'], 'button': t['glow'],
                    'button-active': t['peri'] if mode == 'light' else t['lilac'], 'button-disabled': t['faint'],
                    'tab-active': t['raise_'], 'notification': t['peri'], 'notification-error': t['alarm'],
-                   'misc': t['line'], 'highlight': t['raise_'], 'highlight-elevated': t['raise2']})
+                   'misc': t['line'], 'highlight': t['raise_'], 'highlight-elevated': t['raise2'],
+                   # main-elevated (2026-11-27): the search field, Home / Create buttons and hover rows. Without
+                   # it Spotify keeps its own #1f1f1f, dark under light-mode text.
+                   'main-elevated': t['raise_']})
     out = [f'; HALO {mode} (halo/tools/make-halo-apps.py: generated, do not edit) — apply-theme.sh copies it to',
            ';   ~/.config/spicetify/Themes/hypr/color.ini; the shape is that folder\'s user.css', '[base]']
     out += [f'{k:<18} = {v.upper()}' for k, v in rows.items()]

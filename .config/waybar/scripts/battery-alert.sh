@@ -16,6 +16,14 @@ for d in /sys/bus/pci/devices/*; do
 done
 CPU_HOT=95     # Arrow Lake: high/crit = 105 °C; con carga sostenida suele ir a 85-90
 GPU_HOT=87
+# fans to full speed above these (2026-11-27, HP: hypr/scripts/fan-root.sh), back to auto 10 °C under, unless game
+# mode wants them on; and from LOG_AT on every reading goes to the journal, so a heat shutdown leaves a trace
+CPU_FAN=90; GPU_FAN=83; LOG_AT=80; fan_forced=false
+# and if the CPU stays at CPU_CAP or more for CAP_FOR s even so, its top frequency drops to 75 % until it is
+# under CPU_UNCAP (2026-11-27: 99-101 °C with the fans at full speed)
+CPU_CAP=97; CAP_FOR=20; CPU_UNCAP=80; cap_hot=0; capped=false
+fan() { [[ -x /usr/local/bin/halo-fan ]] && sudo -n /usr/local/bin/halo-fan "$1" >/dev/null 2>&1; }
+fan cpu-full   # a cap left by a previous run (the service restarted while hot) never outlives it
 HOT_FOR=30     # segundos por encima del umbral antes de avisar (los picos cortos no cuentan)
 TICK=10
 SCRIPTS="$HOME/.config/waybar/scripts"
@@ -78,7 +86,7 @@ while true; do
 
   # --- NVIDIA (solo si ya está despierta) ---
   if [[ "$(cat "$GPU_PCI/power/runtime_status" 2>/dev/null)" == active ]]; then
-    g="$(timeout 3 nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1 | tr -dc 0-9)"
+    g="$(timeout 3 nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1 | cut -d. -f1 | tr -dc 0-9)"   # newer drivers print "46.09" (2026-11-27: read as 4609)
     if [[ -n "$g" ]]; then
       if (( g >= GPU_HOT )); then gpu_hot=$(( gpu_hot + TICK )); else gpu_hot=0; fi
       if [[ "$gpu_warned" == false ]] && (( gpu_hot >= HOT_FOR )); then
@@ -91,6 +99,24 @@ while true; do
   else
     gpu_hot=0
   fi
+
+  # --- fans and heat log ---
+  ct=${t:-0}; gt=${g:-0}
+  (( ct >= LOG_AT || gt >= LOG_AT )) && echo "heat: cpu ${ct}°C gpu ${gt}°C fans_forced=$fan_forced"
+  if (( ct >= CPU_FAN || gt >= GPU_FAN )); then
+    [[ $fan_forced == false ]] && fan max && { fan_forced=true; echo "heat: fans to full speed"; }
+  elif [[ $fan_forced == true ]] && (( ct < CPU_FAN - 10 && gt < GPU_FAN - 10 )); then
+    [[ -f ${XDG_RUNTIME_DIR:-/tmp}/game-mode ]] || fan auto
+    fan_forced=false; echo "heat: fans back to auto"
+  fi
+  if (( ct >= CPU_CAP )); then cap_hot=$(( cap_hot + TICK )); else cap_hot=0; fi
+  if [[ $capped == false ]] && (( cap_hot >= CAP_FOR )) && fan cpu-cap; then
+    capped=true; echo "heat: CPU capped to 75 %"
+    notify normal thermal-cap "CPU slowed down to cool off" "It stayed at ${ct}°C with the fans at full speed. Full speed again under ${CPU_UNCAP}°C."
+  elif [[ $capped == true ]] && (( ct < CPU_UNCAP )); then
+    fan cpu-full; capped=false; echo "heat: CPU back to full speed"
+  fi
+  g=""
 
   tick=$(( tick + 1 ))
   sleep "$TICK"

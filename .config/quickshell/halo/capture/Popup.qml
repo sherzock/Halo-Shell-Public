@@ -5,6 +5,8 @@
 //   a second S opens the folder) · Esc. Closes by itself after 8 s — not while the pointer is on it or OCR
 //   runs; every result gives another 8 s. The lilac line on top is that countdown.
 // Bottom right, OnDemand keyboard (click it first, then the letters work) — it never steals focus.
+// 2026-11-27: text and marks in Theme.glow, not darkGlow — the ground here is Theme.ink, so in the light
+// theme the always-white darkGlow was white on white.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -130,7 +132,7 @@ Scope {
                         x: th.x + th.width + win.px(14); y: win.px(16)
                         width: parent.width - x - win.px(14)
                         spacing: win.px(4)
-                        Text { width: parent.width; elide: Text.ElideRight; text: root.status; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(20); font.letterSpacing: -win.px(20) * 0.04; color: Theme.darkGlow }
+                        Text { width: parent.width; elide: Text.ElideRight; text: root.status; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(20); font.letterSpacing: -win.px(20) * 0.04; color: Theme.glow }
                         Text { text: "png · " + (img.status === Image.Ready ? img.sourceSize.width + " × " + img.sourceSize.height : "…"); font.family: Theme.mono; font.pixelSize: win.px(11); color: Theme.soft2 }
                         Item { width: 1; height: win.px(12) }
                         Row {
@@ -142,7 +144,7 @@ Scope {
                                     required property var modelData
                                     width: abT.width + win.px(16); height: win.px(34)
                                     color: abm.containsMouse ? Qt.alpha(Theme.peri, 0.2) : "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5)
-                                    Text { id: abT; anchors.centerIn: parent; text: ab.modelData[0] + " " + ab.modelData[1]; font.family: Theme.mono; font.pixelSize: win.px(11); color: Theme.darkGlow }
+                                    Text { id: abT; anchors.centerIn: parent; text: ab.modelData[0] + " " + ab.modelData[1]; font.family: Theme.mono; font.pixelSize: win.px(11); color: Theme.glow }
                                     MouseArea {
                                         id: abm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onClicked: ({ E: root.edit, T: root.ocr, P: root.pin, S: root.save })[ab.modelData[0]]()
@@ -163,7 +165,7 @@ Scope {
                         width: parent.width
                         text: root.ocrText.split("\n").slice(0, 8).join("\n")
                         elide: Text.ElideRight; maximumLineCount: 8
-                        font.family: Theme.mono; font.pixelSize: win.px(12); lineHeight: 1.3; color: Theme.darkGlow
+                        font.family: Theme.mono; font.pixelSize: win.px(12); lineHeight: 1.3; color: Theme.glow
                     }
                 }
             }

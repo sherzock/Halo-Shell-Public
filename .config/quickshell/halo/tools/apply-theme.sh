@@ -53,7 +53,10 @@ ICONS=Adwaita
 python3 "$OLD/make-folder-icons.py" "$HUE" "$([[ $MODE == light ]] && echo 0.5 || echo 0.55)" >/dev/null 2>&1 && ICONS=Adwaita-tinted
 [[ "$(gsettings get org.gnome.desktop.interface icon-theme)" == "'$ICONS'" && $ICONS != Adwaita ]] && gsettings set org.gnome.desktop.interface icon-theme Adwaita
 gsettings set org.gnome.desktop.interface icon-theme "$ICONS"
-gsettings set org.gnome.desktop.interface color-scheme "$([[ $MODE == light ]] && echo default || echo prefer-dark)"
+# prefer-light, not default (2026-11-27): "default" reaches apps through the portal as "no preference" (0), and
+# browsers / Electron then guess; prefer-light is a clear "light" (2) for prefers-color-scheme on websites.
+gsettings set org.gnome.desktop.interface color-scheme "$([[ $MODE == light ]] && echo prefer-light || echo prefer-dark)" 2>/dev/null \
+  || gsettings set org.gnome.desktop.interface color-scheme "$([[ $MODE == light ]] && echo default || echo prefer-dark)"
 gsettings set org.gnome.desktop.interface gtk-application-prefer-dark-theme "$([[ $MODE == light ]] && echo false || echo true)" 2>/dev/null
 # HALO type (the old rice used Tamzen everywhere)
 gsettings set org.gnome.desktop.interface font-name 'Inter Tight 11'
@@ -93,11 +96,14 @@ if [[ -f $ZEN/profiles.ini && -f $T/zen/userChrome.css ]]; then
                 "$T/zen-content.css" > "$ZEN/$P/chrome/userContent.css"
         fi
         JS="$ZEN/$P/user.js"; touch "$JS"
-        sed -i '/legacyUserProfileCustomizations.stylesheets/d; /browser.theme.toolbar-theme/d; /browser.theme.content-theme/d' "$JS"
+        sed -i '/legacyUserProfileCustomizations.stylesheets/d; /browser.theme.toolbar-theme/d; /browser.theme.content-theme/d; /prefers-color-scheme.content-override/d' "$JS"
         Z=0; [[ $MODE == light ]] && Z=1
         { echo 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
           echo "user_pref(\"browser.theme.toolbar-theme\", $Z);"
-          echo "user_pref(\"browser.theme.content-theme\", $Z);"; } >> "$JS"
+          echo "user_pref(\"browser.theme.content-theme\", $Z);"
+          # websites follow the theme (2026-11-27): Settings → Website appearance "Dark" (0) forced every site dark
+          # in the light theme; 2 = automatic, i.e. the browser theme set just above
+          echo 'user_pref("layout.css.prefers-color-scheme.content-override", 2);'; } >> "$JS"
     fi
 fi
 # the boot chain, only through HALO's own root helper (boot/install-root.sh installs it)

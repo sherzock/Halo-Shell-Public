@@ -10,6 +10,9 @@ set -uo pipefail
 STATE="${XDG_RUNTIME_DIR:-/tmp}/game-mode"
 NOTIF="${XDG_RUNTIME_DIR:-/tmp}/hypr-notifications.json"
 
+# fans at full speed while playing (2026-11-27: an OMEN shut itself off from heat in game mode; the firmware
+# curve ramps too late). Needs the one-time root step hypr/scripts/fan-root-setup.sh; silently skipped without.
+fan() { [[ -x /usr/local/bin/halo-fan ]] && sudo -n /usr/local/bin/halo-fan "$1" >/dev/null 2>&1 || true; }
 notify() { notify-send -a "Game mode" -h boolean:suppress-sound:true -h "string:x-canonical-private-synchronous:game-mode" "$1" "${2:-}" || true; }
 dnd()    { [[ "$(jq -r '.dnd // false' "$NOTIF" 2>/dev/null)" == true ]] && echo 1 || echo 0; }
 set_dnd() { [[ "$(dnd)" == "$1" ]] || quickshell ipc -c halo call notif toggleDnd >/dev/null 2>&1; }
@@ -20,6 +23,7 @@ on() {
   "$HOME/.config/hypr/scripts/sound.sh" game-on
   notify "Game mode on" "Performance · full refresh rate · no effects · Do not disturb"
   powerprofilesctl set performance 2>/dev/null
+  fan max
   hyprctl reload >/dev/null
   sleep 0.3; set_dnd 1   # después del aviso, para que se vea
 }
@@ -30,6 +34,7 @@ off() {
   IFS=$'\t' read -r profile prev_dnd < "$STATE"
   rm -f "$STATE"
   powerprofilesctl set "${profile:-balanced}" 2>/dev/null
+  fan auto
   hyprctl reload >/dev/null
   set_dnd "${prev_dnd:-0}"
   "$HOME/.config/hypr/scripts/sound.sh" game-off
