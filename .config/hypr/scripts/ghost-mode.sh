@@ -41,7 +41,7 @@ on() {
         "$VPN" close-gui >/dev/null 2>&1
         "$VPN" connect >/dev/null 2>&1 || notify "Ghost mode: VPN failed" "Everything else is on. Connect it from the Wi-Fi menu."
     fi
-    local mac; mac=$(cat /sys/class/net/wlan0/address 2>/dev/null)
+    local mac; mac=$(cat "$(ls -d /sys/class/net/*/wireless 2>/dev/null | head -1)/../address" 2>/dev/null)   # the Wi-Fi card, any name
     notify "GHOST MODE ON" "VPN · encrypted DNS + blocklist · host $host${mac:+ · MAC $mac}"
     bar
 }

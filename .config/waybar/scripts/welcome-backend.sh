@@ -5,7 +5,7 @@
 case "${1:-info}" in
   info)
     name="${USER^}"
-    bat=/sys/class/power_supply/BAT0
+    bat=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -1)   # BAT0, BAT1… (2026-11-27)
     cap="$(cat $bat/capacity 2>/dev/null || echo -1)"
     st="$(cat $bat/status 2>/dev/null || echo Unknown)"
     # "Startup finished in … = 32.101s" → 32.1 (falla mientras el arranque no ha terminado)

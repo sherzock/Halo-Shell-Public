@@ -4,6 +4,8 @@
 #   - luz cálida (luz nocturna), si no estaba ya
 #   - música: si ya suena algo (que no sea el navegador) se queda; si no, una radio lofi con mpv
 #     (settings.json → lofi.stream; por defecto laut.fm/lofi). La para al salir.
+#     2026-11-26: lofi.stream también puede ser un enlace de Spotify (álbum, playlist, canción o spotify:…):
+#     se lo pide a la app de Spotify por MPRIS (playerctl open), abriéndola si hace falta; al salir, pausa.
 #   - lluvia de píxeles en el escritorio (~/.config/quickshell/desktop)
 # Al salir deja focus y luz nocturna como estaban.
 #   lofi-mode.sh [toggle | on | off | status | title]
@@ -28,17 +30,43 @@ music_playing() {
     return 1
 }
 
+# open.spotify.com/album/ID?si=… o spotify:album:ID → spotify:album:ID (vacío si no es de Spotify)
+spotify_uri() {
+    if [[ "$1" =~ ^spotify:(album|playlist|track|artist):[A-Za-z0-9]+$ ]]; then echo "$1"
+    elif [[ "$1" =~ open\.spotify\.com/(intl-[a-z]+/)?(album|playlist|track|artist)/([A-Za-z0-9]+) ]]; then
+        echo "spotify:${BASH_REMATCH[2]}:${BASH_REMATCH[3]}"
+    fi
+}
+# Spotify pone URI: si no está abierto lo abre y espera a que salga en MPRIS (hasta 20 s), en segundo plano
+spotify_play() {
+    (
+        if ! playerctl -l 2>/dev/null | grep -qx spotify; then
+            setsid -f spotify --uri="$1" >/dev/null 2>&1
+            for _ in $(seq 40); do playerctl -l 2>/dev/null | grep -qx spotify && break; sleep 0.5; done
+            sleep 1.5   # recién abierto aún no atiende OpenUri
+        fi
+        playerctl -p spotify open "$1" 2>/dev/null
+        sleep 1; [[ "$(playerctl -p spotify status 2>/dev/null)" == Playing ]] || playerctl -p spotify play 2>/dev/null
+    ) >/dev/null 2>&1 &
+    disown
+}
+
 on() {
     [[ -f "$STATE" ]] && return
-    local focus_was=false night_was=false stream=false url
+    local focus_was=false night_was=false stream=false url sp
     [[ -f "${XDG_RUNTIME_DIR:-/tmp}/focus-mode" ]] && focus_was=true
     [[ "$("$DIR/nightlight.sh" status)" == on ]] && night_was=true
     if ! music_playing; then
         url=$(jq -r '.lofi.stream // empty' "$HOME/.config/hypr/settings.json" 2>/dev/null)
-        systemctl --user stop "$UNIT" 2>/dev/null
-        systemd-run --user --unit="$UNIT" --collect -q \
-            mpv --no-video --no-terminal --volume=70 --cache=yes --input-ipc-server="$SOCK" "${url:-$DEFAULT_STREAM}" \
-            && stream=true
+        sp=$(spotify_uri "$url")
+        if [[ -n "$sp" ]]; then
+            spotify_play "$sp"; stream='"spotify"'
+        else
+            systemctl --user stop "$UNIT" 2>/dev/null
+            systemd-run --user --unit="$UNIT" --collect -q \
+                mpv --no-video --no-terminal --volume=70 --cache=yes --input-ipc-server="$SOCK" "${url:-$DEFAULT_STREAM}" \
+                && stream=true
+        fi
     fi
     jq -cn --argjson t "$(date +%s)" --argjson f "$focus_was" --argjson n "$night_was" --argjson s "$stream" \
         '{since: $t, focus_was: $f, night_was: $n, stream: $s}' > "$STATE"
@@ -53,6 +81,7 @@ off() {
     focus_was=$(jq -r .focus_was "$STATE"); night_was=$(jq -r .night_was "$STATE"); stream=$(jq -r .stream "$STATE")
     rm -f "$STATE"
     [[ "$stream" == true ]] && systemctl --user stop "$UNIT" 2>/dev/null
+    [[ "$stream" == spotify ]] && playerctl -p spotify pause 2>/dev/null
     rm -f "$SOCK"
     [[ "$focus_was" == true ]] || "$DIR/focus-mode.sh" off >/dev/null 2>&1
     [[ "$night_was" == true ]] || { [[ "$("$DIR/nightlight.sh" status)" == on ]] && "$DIR/nightlight.sh" toggle >/dev/null 2>&1; }

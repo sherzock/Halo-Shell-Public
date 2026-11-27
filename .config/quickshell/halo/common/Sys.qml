@@ -6,12 +6,19 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Qt.labs.folderlistmodel
 
 Singleton {
     id: sys
     readonly property string home: Quickshell.env("HOME")
-    readonly property real startedAt: Date.now()   // the shell's start (Sys loads with the first part)
+    readonly property real startedAt: Date.now()
+    // the screen of the focused monitor (2026-11-26): panels open there, not always on the first one
+    readonly property var focusedScreen: {
+        const m = Hyprland.focusedMonitor, ss = Quickshell.screens
+        for (let i = 0; i < ss.length; i++) if (m && ss[i].name === m.name) return ss[i]
+        return ss[0] || null
+    }   // the shell's start (Sys loads with the first part)
     readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     readonly property string scripts: home + "/.config/waybar/scripts"     // historical name: the backends
     readonly property string hyprScripts: home + "/.config/hypr/scripts"

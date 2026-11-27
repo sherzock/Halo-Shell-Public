@@ -33,6 +33,7 @@ REQUIRED=(
   "fc-list fontconfig fonts"
 )
 OPTIONAL=(
+  "/usr/lib/systemd/user/hyprpolkitagent.service hyprpolkitagent password prompts when an app asks for admin rights (polkit)"
   "nmcli networkmanager Wi-Fi in the hub"
   "bluetoothctl bluez-utils Bluetooth in the hub"
   "upower upower battery (laptops)"
@@ -47,15 +48,18 @@ OPTIONAL=(
   "wtype wtype typing from the launcher"
   "checkupdates pacman-contrib the update count"
   "lsusb usbutils the USB guard's device names"
-  "udiskie udiskie sounds and mounting for USB drives"
+  "udisksctl udisks2 mounting USB drives by themselves (usb-watch.py)"
   "zenity zenity importing settings from a file"
+  "fprintd-list fprintd unlocking with a fingerprint (laptops with a reader)"
+  "ddcutil ddcutil brightness of external monitors (desktops)"
 )
 
 missing_req=() missing_opt=() pkgs=()
 check() {   # check KIND "cmd pkg what…"
   local cmd pkg what
   read -r cmd pkg what <<<"$2"
-  command -v "$cmd" >/dev/null 2>&1 && return 0
+  if [[ $cmd == /* ]]; then [[ -e $cmd ]] && return 0   # a file (a service with no command in PATH)
+  else command -v "$cmd" >/dev/null 2>&1 && return 0; fi
   if [[ $1 == req ]]; then missing_req+=("$cmd ($pkg) — $what"); else missing_opt+=("$cmd ($pkg) — $what"); fi
   pkgs+=("$pkg")
 }

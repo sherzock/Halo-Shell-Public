@@ -115,7 +115,10 @@ pair_dev() {
   read_dev "$mac"; local name="$D_NAME"
   stop_scan
   notify "Pairing with $name…" "Confirm on the device if it asks."
+  # the pairing agent lives only for this (hypr/scripts/bt-agent.py; was blueman-applet, always up)
+  local agent; python3 "$HOME/.config/hypr/scripts/bt-agent.py" &>/dev/null & agent=$!; sleep 0.4
   out="$(timeout 45 bluetoothctl pair "$mac" 2>&1)"
+  kill "$agent" 2>/dev/null
   if grep -qE "Pairing successful|AlreadyExists" <<<"$out"; then
     bluetoothctl trust "$mac" &>/dev/null
     connect_dev "$mac"; return
@@ -125,8 +128,7 @@ pair_dev() {
   return 1
 }
 
-# El agente de blueman-applet gestiona PIN/confirmaciones al emparejar
-pgrep -f blueman-applet &>/dev/null || { blueman-applet &>/dev/null & disown; }
+# PIN / confirmations while pairing: bt-agent.py, started by pair_dev (2026-11-27; blueman-applet before)
 
 cmd="${1:-state}"; shift || true
 mac="${1:-}"
@@ -174,7 +176,7 @@ case "$cmd" in
   disconnect-all)
     while read -r _ m _; do bluetoothctl disconnect "$m" &>/dev/null; done < <(bluetoothctl devices Connected)
     notify "Disconnected all devices" ;;
-  manager) blueman-manager &>/dev/null & disown ;;
+  manager) if command -v blueman-manager >/dev/null; then blueman-manager &>/dev/null & disown; else notify "Bluetooth" "Everything is in the hub's Bluetooth tab"; fi ;;
   *) echo "uso: $0 state|power|scan|connect|disconnect|pair|trust|untrust|forget|sink|profile|disconnect-all|manager" >&2; exit 1 ;;
 esac
 refresh_waybar

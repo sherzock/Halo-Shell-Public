@@ -54,6 +54,18 @@ Scope {
 
     // ================= auth =================
     property string pass: ""
+    // Stray keys (2026-11-26, the user: keys in the password they never typed). Keys pressed to wake the
+    // screen (screen off, screensaver, dim) reach the lock too, and a key still held when it appears repeats.
+    // So: no text from auto-repeat or with Super held; nothing in the first 0.4 s; and when hypridle sees you
+    // back after ≥ 15 s idle (tools/idle-resume.sh writes halo-idle-resume) whatever was typed is cleared and
+    // keys are ignored for 0.4 s more. Backspace and Enter are never filtered.
+    property real dropUntil: Date.now() + 400
+    function wake() {
+        if (phase === "ok" || busy) return
+        pass = ""
+        if (phase === "bad") phase = "idle"
+        dropUntil = Date.now() + 400
+    }
     property bool busy: false
     property int attempts: 0
     property string phase: "idle"      // idle | bad | ok
@@ -85,6 +97,30 @@ Scope {
         }
         onError: (err) => root.fail("pam error: " + PamError.toString(err))
     }
+    // Fingerprint (2026-11-26, as caelestia): when fprintd has a finger enrolled for this user, a second PAM
+    // context (lock/pam/halo-fprint: pam_fprintd only) listens beside the password one; either unlocks.
+    // A miss or a timeout starts it again (up to 6 times, then the password only). Nothing without a reader.
+    property bool fprint: false
+    property int fprintTries: 0
+    Process {
+        id: fprintCheck
+        running: !root.preview
+        command: ["sh", "-c", "command -v fprintd-list >/dev/null && fprintd-list \"$1\" 2>/dev/null | grep -q '#[0-9]'", "sh", root.user]
+        onExited: (code) => { if (code === 0) { root.fprint = true; fprintPam.start() } }
+    }
+    PamContext {
+        id: fprintPam
+        config: "halo-fprint"
+        configDirectory: Qt.resolvedUrl("pam").toString().replace("file://", "")
+        user: root.user
+        onCompleted: (result) => {
+            if (result === PamResult.Success) { if (root.phase !== "ok") root.unlock(); return }
+            if (root.phase !== "ok" && ++root.fprintTries < 6) fprintRetry.restart()
+            else root.fprint = false
+        }
+        onError: root.fprint = false
+    }
+    Timer { id: fprintRetry; interval: 800; onTriggered: if (root.phase !== "ok") fprintPam.start() }
     Timer { id: previewCheck; interval: 600; onTriggered: { root.busy = false; root.unlock() } }
 
     // ---------- unlock: 0 → 1 drive every screen ----------
@@ -161,6 +197,7 @@ Scope {
     }
     readonly property string music: player && player.trackTitle ? player.trackTitle + (player.trackArtist ? " — " + player.trackArtist : "") : ""
     // notifications: the shell keeps $XDG_RUNTIME_DIR/hypr-notifications.json {count, dnd, held}
+    FileView { path: Sys.run + "/halo-idle-resume"; watchChanges: true; printErrors: false; onFileChanged: root.wake() }
     FileView { id: notifFile; path: Sys.run + "/hypr-notifications.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
     readonly property var notif: { try { return JSON.parse(notifFile.text()) } catch (e) { return {} } }
     readonly property string notifText: notif.held > 0 ? notif.held + " held" : notif.count > 0 ? notif.count + " in the centre" : ""
@@ -354,7 +391,7 @@ Scope {
                         text: root.phase === "bad" ? "not quite · " + root.attempts + (root.attempts === 1 ? " attempt" : " attempts") + (root.failMsg ? " · " + root.failMsg : "")
                             : root.phase === "ok" ? "PAM says yes · unlocking…"
                             : root.busy ? "checking…"
-                            : root.pass ? root.pass.length + " chars" : "type to begin"
+                            : root.pass ? root.pass.length + " chars" : root.fprint ? "type, or touch the sensor" : "type to begin"
                         font.family: Theme.mono; font.pixelSize: face.px(11)
                         color: root.phase === "bad" ? (root.pal.l ? Theme.alarm : Theme.alarmSoft) : root.pal.meta
                     }
@@ -477,6 +514,8 @@ Scope {
                     root.phase = "idle"
                 } else if (e.key === Qt.Key_U && (e.modifiers & Qt.ControlModifier)) {
                     root.pass = ""
+                } else if (e.isAutoRepeat || (e.modifiers & Qt.MetaModifier) || Date.now() < root.dropUntil) {
+                    /* a stray key: see dropUntil */
                 } else if (e.text && e.text.length > 0 && e.text.charCodeAt(0) >= 32 && !(e.modifiers & Qt.ControlModifier)) {
                     root.pass += e.text
                     if (root.phase === "bad") root.phase = "idle"

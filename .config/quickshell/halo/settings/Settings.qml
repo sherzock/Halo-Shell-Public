@@ -30,6 +30,9 @@ import "../common"
 Scope {
     id: root
     property bool open: false
+    // opens on the monitor with focus (2026-11-26), and stays there while open
+    property var scr: Quickshell.screens[0]
+    Connections { target: root; function onOpenChanged() { if (root.open) root.scr = Sys.focusedScreen } }
     property int sec: 0
     property bool inRows: false
     property int row: 0
@@ -232,7 +235,8 @@ Scope {
                 { k: "display.night_auto.to", w: "slider", step: 1, fmt: v => root.hour(v), label: "Night light until" } ] }],
             [{ label: "SCREENS", rows: [
                 { k: "display.refresh", w: "seg", labels: { auto: "auto", "60": "60 Hz", "240": "240 Hz" } },
-                { k: "display.external", w: "seg" } ] },
+                { k: "display.external", w: "seg" },
+                { k: "display.brightness", w: "seg", labels: { auto: "auto", software: "software", monitor: "monitor" }, label: "Brightness" } ] },
              { label: "LOOK", rows: [
                 { w: "button", label: "Theme and wallpaper", btn: "open…", act: () => { root.hide(); Quickshell.execDetached(["quickshell", "ipc", "-c", "halo", "call", "themes", "toggle", "x"]) } },
                 { k: "ui.text_scale", w: "seg", labels: { "1": "100%", "1.1": "110%", "1.2": "120%" } },
@@ -279,7 +283,8 @@ Scope {
                 { k: "idle.lock", w: "slider", max: 3600, step: 30, fmt: v => root.mins(v), label: "Lock after" },
                 { k: "idle.screen_off", w: "slider", max: 3600, step: 60, fmt: v => root.mins(v), label: "Screen off after" },
                 { k: "idle.suspend", w: "slider", max: 7200, step: 60, fmt: v => root.mins(v), label: "Suspend after" },
-                { k: "idle.suspend_on_ac", w: "toggle", label: root.hasBattery ? undefined : "Suspend when idle" } ] },
+                { k: "idle.suspend_on_ac", w: "toggle", label: root.hasBattery ? undefined : "Suspend when idle" },
+                { k: "idle.music", w: "toggle", label: "Stay awake while music plays" } ] },
              { label: "PROFILE", rows: [
                 { w: "liveseg", id: "profile", label: "Power profile", values: ["power-saver", "balanced", "performance"], labels: { "power-saver": "saver", balanced: "balanced", performance: "performance" } },
                 { w: "info", label: "Automatic", value: () => root.hasBattery ? "battery → saver · AC → balanced" : "game mode → performance" } ] }],
@@ -335,14 +340,18 @@ Scope {
                 { k: "clipboard.max", w: "slider", step: 50, fmt: v => String(v) },
                 { k: "clipboard.clear_on_lock", w: "toggle" },
                 { k: "privacy.clipguard", w: "toggle" },
-                { k: "privacy.clipguard_secs", w: "slider", step: 5, fmt: v => v + " s", label: "Forget them after" } ] }],
+                { k: "privacy.clipguard_secs", w: "slider", step: 5, fmt: v => v + " s", label: "Forget them after" } ] },
+             { label: "USB DRIVES", rows: [
+                { k: "usb.automount", w: "toggle", label: "Mount by themselves" } ] }],
             [{ label: "CAPTURE", rows: [
                 { k: "capture.dir", w: "text" },
                 { k: "capture.autosave", w: "toggle" },
                 { k: "capture.rec_dir", w: "text" },
                 { k: "capture.rec_audio", w: "seg" },
                 { k: "capture.rec_fps", w: "seg", labels: { "30": "30 fps", "60": "60 fps" } },
-                { k: "privacy.share_mode", w: "toggle", label: "Screen-share mode" } ] }] ] },
+                { k: "privacy.share_mode", w: "toggle", label: "Screen-share mode" } ] },
+             { label: "LOFI MODE", rows: [
+                { k: "lofi.stream", w: "text", label: "Music (link or Spotify)" } ] }] ] },
         { title: "Region", sub: "dates, time, weather", cols: [
             [{ label: "DATES", rows: [
                 { k: "region.date", w: "seg", labels: { iso: "2026-11-24", dmy: "24/11/2026", mdy: "11/24/2026" } },
@@ -366,7 +375,7 @@ Scope {
             [{ label: "SOFTWARE", rows: [
                 { w: "info", label: "Packages", value: () => String(root.info.packages || "…") },
                 { w: "button", label: "Updates", btn: "", btnFn: () => root.updates === null ? "checking…" : ((root.updates.repo || 0) + (root.updates.aur || 0)) + " · update…",
-                  act: () => { root.hide(); Quickshell.execDetached(["kitty", "--hold", "--title", "rice update", Sys.home + "/.local/bin/rice", "update"]) } } ] },
+                  act: () => { root.hide(); Quickshell.execDetached([Sys.hyprScripts + "/app.sh", "run", "--hold", Sys.home + "/.local/bin/rice", "update"]) } } ] },
              { label: "LOCK SCREEN", rows: [
                 { k: "lock.engine", w: "seg", values: ["halo", "hyprlock"], labels: { halo: "halo", hyprlock: "hyprlock" }, label: "Lock screen" },
                 { k: "lock.text", w: "text", label: "Prompt (10 characters)" },
@@ -433,7 +442,7 @@ Scope {
     PanelWindow {
         id: win
         visible: root.open || stage.opacity > 0
-        screen: Quickshell.screens[0]
+        screen: root.scr
         WlrLayershell.namespace: "settings-menu"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

@@ -23,11 +23,14 @@ mkdir -p "$STATE_DIR" "$THUMB_DIR"
 theme() { cat "$BASE/.current_theme" 2>/dev/null || echo dark; }
 mode() { local t; t="$(theme)"; echo "${t#wall-}"; }
 
-default_for() {
+default_for() {   # a fresh install has no ~/Backgrounds: the plain ones are made once (2026-11-27)
+  local f c
   case "$1" in
-    light) echo "$WALL_DIR/white.png" ;;
-    *)     echo "$WALL_DIR/black.png" ;;
+    light) f="$WALL_DIR/white.png"; c="#e9e9ee" ;;
+    *)     f="$WALL_DIR/black.png"; c="#040406" ;;
   esac
+  [[ -f "$f" ]] || { mkdir -p "$WALL_DIR" && magick -size 64x64 "xc:$c" "$f" 2>/dev/null; }
+  echo "$f"
 }
 
 current() {

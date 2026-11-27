@@ -244,6 +244,9 @@ work from a terminal; `Super+Ctrl+Alt+R` restarts the shell if it ever gets stuc
 Monitors and scale come from `~/.config/hypr/hosts/`: `default.lua` (every monitor at its preferred mode)
 fits most machines; the OMEN file shows how to describe a laptop panel with its own refresh rates.
 The agenda reads one `.ics` link per line from `~/.config/hypr/calendars.txt`.
+Wallpapers live in `~/Backgrounds` (Themes, `Super+Shift+T`, lists them); until you add some, a plain black or white
+one is made there. Default apps (terminal, browser, files, editor) are whatever you pick in Settings → Apps;
+if one isn't installed, HALO opens the first installed one it knows.
 
 **Optional root steps** (each one is run once, by you, with sudo; each script says what it does at the top):
 
@@ -253,6 +256,17 @@ The agenda reads one `.ics` link per line from `~/.config/hypr/calendars.txt`.
 | `.config/hypr/scripts/privacy-root-setup.sh` | the privacy screen's root parts: the DNS shield, unplugging the camera, the random hostname for ghost mode |
 | `.config/hypr/scripts/usb-guard-root-setup.sh` | the USB guard (new external devices get no driver while locked) |
 | `.config/hypr/zen/install-startpage.sh` | Zen's new tab becomes HALO's start page |
+
+**EndeavourOS and other Arch-based systems:** same packages, same steps. The boot step adapts: GRUB is themed
+only where GRUB is used (systemd-boot has no themes), Plymouth's initramfs is rebuilt with `dracut-rebuild` /
+`mkinitcpio`, and it tells you if the kernel line lacks `splash`.
+**Desktops:** brightness keys dim the monitor itself over DDC/CI with `ddcutil` (Settings → Display →
+Brightness: auto picks it when there is no laptop backlight). It needs the `i2c-dev` module once:
+`echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf && sudo modprobe i2c-dev`.
+**NVIDIA:** on a laptop or desktop with two GPUs, the shell loads only Mesa's EGL when every screen is on the
+Intel / AMD GPU (it saves memory; `tools/qs-run.sh`). Screens on the NVIDIA card, or a crash right after start,
+keep the normal setup. To force either way: `HALO_EGL=default` or `HALO_EGL=mesa` in `~/.config/environment.d/halo.conf`.
+**Fingerprint:** with `fprintd` and a finger enrolled (`fprintd-enroll`), the lock also takes the fingerprint.
 
 ## Layout
 

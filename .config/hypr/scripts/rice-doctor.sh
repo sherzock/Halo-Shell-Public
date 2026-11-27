@@ -75,7 +75,7 @@ case "${1:-report}" in
           "${u} stopped" "It crashed several times and was not restarted.${log:+\n$log}" 2>/dev/null)
     case "$act" in
       retry) systemctl --user reset-failed "$u.service"; systemctl --user start "$u.service" ;;
-      log)   kitty --hold journalctl --user -u "$u.service" -n 80 --no-pager & disown ;;
+      log)   "$HOME/.config/hypr/scripts/app.sh" run --hold journalctl --user -u "$u.service" -n 80 --no-pager & disown ;;
     esac ;;
   fix)
     # vivo pero sin contestar por IPC (menús, OSD y lanzador dependen de eso): se reinicia por nombre exacto

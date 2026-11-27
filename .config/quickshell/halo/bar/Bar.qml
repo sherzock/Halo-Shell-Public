@@ -28,6 +28,7 @@
 //   bar setHidden BOOL | refresh          island demo music|volume|charge|mode|rec|timer|lofi|off
 pragma ComponentBehavior: Bound
 import QtQuick
+import Qt.labs.folderlistmodel
 import QtQuick.Shapes
 import QtQuick.Effects
 import Quickshell
@@ -65,26 +66,29 @@ Scope {
     readonly property bool plugged: !UPower.onBattery
     readonly property bool hasBattery: batt && batt.ready && batt.isLaptopBattery
 
-    // --- modes: bar-state.py prints a JSON line only when something changes (as in the old bar) ---
-    Process {
-        id: modesProc
-        property var st: ({})
-        function poll() { if (running) write("\n") }
-        command: ["python3", Sys.scripts + "/bar-state.py"]
-        running: true
-        stdinEnabled: true
-        stdout: SplitParser { onRead: (l) => { try { modesProc.st = JSON.parse(l) } catch (e) {} } }
-        onExited: modesRestart.start()
+    // --- modes (2026-11-27: in-process, was bar-state.py — one Python process, ~15 MB, for six flags) ---
+    // The mode scripts keep one flag file each in $XDG_RUNTIME_DIR (awake-until lives as long as the awake unit,
+    // awake-mode.sh's ExecStopPost); a FolderListModel watches them (inotify, no process). Ghost mode: ghost.json.
+    FolderListModel {
+        id: modeWatch
+        folder: "file://" + Sys.run
+        nameFilters: ["game-mode", "focus-mode", "lofi-mode", "hypr-panic", "awake-until"]
+        showDirs: false
+        property var names: []
+        function scan() { const n = []; for (let i = 0; i < count; i++) n.push(get(i, "fileName")); names = n; lofiFile.reload() }
+        onCountChanged: scan()
+        onStatusChanged: if (status === FolderListModel.Ready) scan()
     }
-    Timer { id: modesRestart; interval: 3000; onTriggered: modesProc.running = true }
-    readonly property var st: modesProc.st
-    readonly property bool gameOn: st.game === true
-    readonly property bool focusOn: !!st.focus
-    readonly property bool lofiOn: !!st.lofi
-    readonly property bool lofiRadio: !!st.lofi && !!st.lofi.stream
-    readonly property bool awakeOn: !!st.awake && st.awake.active === true
-    readonly property bool ghostOn: st.ghost === true
-    readonly property bool panicOn: st.panic === true
+    FileView { id: lofiFile; path: Sys.run + "/lofi-mode"; printErrors: false }
+    FileView { id: ghostFile; path: Sys.home + "/.local/state/hypr-privacy/ghost.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
+    function has(n) { return modeWatch.names.indexOf(n) !== -1 }
+    readonly property bool gameOn: has("game-mode")
+    readonly property bool focusOn: has("focus-mode")
+    readonly property bool lofiOn: has("lofi-mode")
+    readonly property bool lofiRadio: { if (!lofiOn) return false; try { return !!JSON.parse(lofiFile.text()).stream } catch (e) { return false } }
+    readonly property bool awakeOn: has("awake-until")
+    readonly property bool ghostOn: { try { return JSON.parse(ghostFile.text()).on === true } catch (e) { return false } }
+    readonly property bool panicOn: has("hypr-panic")
 
     // --- privacy (privacy-watch.py writes who uses mic / cam / screen) ---
     FileView {
@@ -222,6 +226,35 @@ Scope {
     onCamKeyChanged: if (camApps.length) modeFlash("CAMERA ON", camApps.join(", "), true, "privacy-alert")
     onScreenKeyChanged: if (screenApps.length) modeFlash("SCREEN SHARED", screenApps.join(", ") + (priv.share_mode ? " · private" : ""), true, "privacy-alert")
 
+    // Caps Lock and keyboard layout (2026-11-26, as caelestia): a short flash in the island. Caps Lock has no
+    // Hyprland event: hyprland.lua binds Caps_Lock (non-consuming) to `bar caps`, which reads the state back
+    // from `hyprctl devices`. The layout comes from Hyprland's activelayout event (once per change, not per device).
+    property string capsWas: ""
+    Timer { id: capsDelay; interval: 120; onTriggered: capsProc.running = true }
+    Process {
+        id: capsProc
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let on = false
+                try { const ks = JSON.parse(text).keyboards || []; const m = ks.find(k => k.main) ; on = m ? m.capsLock : ks.some(k => k.capsLock) } catch (e) { return }
+                root.modeFlash(on ? "CAPS LOCK ON" : "CAPS LOCK OFF", on ? "typing in capitals" : "back to normal", false, "")
+            }
+        }
+    }
+    property string layoutWas: ""
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) {
+            if (ev.name !== "activelayout") return
+            const name = ev.data.slice(ev.data.indexOf(",") + 1)
+            if (!name || name === root.layoutWas) return
+            const first = root.layoutWas === ""
+            root.layoutWas = name
+            if (!first && root.armed) root.modeFlash("KEYBOARD", name.toLowerCase(), false, "")
+        }
+    }
+
     // demo (island demo …) — to show it off without waiting for events
     property bool demoRec: false
     property bool demoTimer: false
@@ -248,7 +281,8 @@ Scope {
     IpcHandler {
         target: "bar"
         function setHidden(h: bool): void { root.ipcHidden = h }
-        function refresh(): void { recCheck.poll(); modesProc.poll(); timerFile.reload() }
+        function refresh(): void { recCheck.poll(); modeWatch.scan(); ghostFile.reload(); timerFile.reload() }
+        function caps(): void { capsDelay.restart() }
     }
 
     // ================= look =================

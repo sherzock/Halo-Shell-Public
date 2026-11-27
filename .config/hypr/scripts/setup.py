@@ -36,6 +36,33 @@ def disp(lua):
     hypr("dispatch", lua)
 
 
+# Portable commands (2026-11-27): setups.json names kitty / zen-browser / thunar / code. When the first word
+# isn't installed, the user's own app of that kind runs instead (scripts/app.sh: Settings → Apps, else the
+# first installed). "kitty -d DIR CMD…" becomes "app.sh run --cwd DIR CMD…" (or "app.sh terminal" with none).
+KINDS = {"kitty": "terminal", "zen-browser": "browser", "thunar": "files", "code": "editor"}
+APP = os.path.expanduser("~/.config/hypr/scripts/app.sh")
+
+
+def portable(cmd):
+    import shlex
+    import shutil
+    try:
+        w = shlex.split(cmd)
+    except ValueError:
+        return cmd
+    if not w or w[0] not in KINDS or shutil.which(w[0]):
+        return cmd
+    kind, rest = KINDS[w[0]], w[1:]
+    if kind != "terminal":
+        return shlex.join([APP, kind, *rest])
+    cwd = None
+    if rest[:1] in (["-d"], ["--directory"]) and len(rest) > 1:
+        cwd, rest = os.path.expanduser(rest[1]), rest[2:]
+    if not rest:
+        return (f"cd {shlex.quote(cwd)} && " if cwd else "") + shlex.join([APP, "terminal"])
+    return shlex.join([APP, "run", *(["--cwd", cwd] if cwd else []), *rest])
+
+
 def lua_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -121,7 +148,7 @@ def main():
                     time.sleep(0.15)
                     continue
                 before = {c["address"] for c in clients()}
-                disp(f'hl.dsp.exec_cmd({lua_str(app["cmd"])}, {{ workspace = "{ws} silent" }})')
+                disp(f'hl.dsp.exec_cmd({lua_str(portable(app["cmd"]))}, {{ workspace = "{ws} silent" }})')
                 # espera a su ventana (Steam/Spotify tardan) antes de la siguiente
                 limit = 25 if re.match(r"(steam|spotify)", app["cmd"]) else 10
                 t0 = time.time()

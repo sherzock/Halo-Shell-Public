@@ -11,6 +11,9 @@
 // Look: full screen veil over the blurred desktop (Hyprland rule "launcher"), LAUNCH (or CLIP) headline,
 // an eclipse that previews the selection (or the calculator result), the query as a huge word, prefix
 // chips, rows A.–H. with a gliding selection (.3 s overshoot), a flash when something launches.
+// Favourites and hidden apps (2026-11-26, as caelestia): Ctrl+F pins an app (★, always first), Ctrl+H hides one
+// (it only comes back when the query matches its name well, marked "hidden", and Ctrl+H there shows it again).
+// Kept in ~/.local/state/hypr-launcher/prefs.json {fav: [ids], hidden: [ids]}.
 // Keyboard: type · ↑↓ / Tab / Ctrl+J/K move · PgUp/PgDn · ⏎ run · Ctrl+⏎ alt · Alt+A…H pick a row ·
 // Esc clears the query, then closes. The mouse works too (rows, chips).
 // IPC target "launcher" keeps the old names: toggle apps|clip, open, close, search TEXT.
@@ -26,6 +29,9 @@ import "../common"
 Scope {
     id: root
     property bool open: false
+    // opens on the monitor with focus (2026-11-26), and stays there while open
+    property var scr: Quickshell.screens[0]
+    Connections { target: root; function onOpenChanged() { if (root.open) root.scr = Sys.focusedScreen } }
     property string mode: "apps"         // apps | clip
     property string query: ""
     property int current: 0
@@ -79,6 +85,18 @@ Scope {
         usage = u
         Quickshell.execDetached(["mkdir", "-p", stateDir])
         usageFile.setText(JSON.stringify(u) + "\n")
+    }
+    FileView { id: prefsFile; path: root.stateDir + "/prefs.json"; blockLoading: true; printErrors: false }
+    property var prefs: { try { const p = JSON.parse(prefsFile.text()); return { fav: p.fav || [], hidden: p.hidden || [] } } catch (e) { return { fav: [], hidden: [] } } }
+    function togglePref(list, id) {
+        const p = { fav: prefs.fav.slice(), hidden: prefs.hidden.slice() }
+        const i = p[list].indexOf(id)
+        if (i === -1) p[list].push(id); else p[list].splice(i, 1)
+        if (list === "hidden" && i === -1) { const f = p.fav.indexOf(id); if (f !== -1) p.fav.splice(f, 1) }   // hiding unpins
+        if (list === "fav" && i === -1) { const h = p.hidden.indexOf(id); if (h !== -1) p.hidden.splice(h, 1) }
+        prefs = p
+        Quickshell.execDetached(["mkdir", "-p", stateDir])
+        prefsFile.setText(JSON.stringify(p) + "\n")
     }
     function frecency(id) {
         const e = usage[id]
@@ -293,7 +311,7 @@ Scope {
                   event: "EVENT" })[r.type] || String(r.type || "").toUpperCase()
     }
     function boxOf(r) {
-        return ({ app: (r.title || "?").charAt(0).toUpperCase(), action: "!", window: "#", file: "/", project: "~", zen: "@",
+        return ({ app: ((r.entry ? r.entry.name : r.title) || "?").charAt(0).toUpperCase(), action: "!", window: "#", file: "/", project: "~", zen: "@",
                   glyph: r.text || ":", calc: "=", run: ">", web: "?", clip: r.img ? "▣" : "”", event: "+" })[r.type] || "·"
     }
 
@@ -356,10 +374,13 @@ Scope {
                              Math.max(-1, ...(a.keywords || []).map(k => match(qs, k) * 0.5)))
                 if (s < 0) continue
             }
+            const hidden = prefs.hidden.indexOf(a.id) !== -1
+            if (hidden && s < 800) continue
+            const fav = prefs.fav.indexOf(a.id) !== -1
             const used = (usage[a.id] || {}).count || 0
-            out.push({ type: "app", entry: a, title: a.name,
-                       sub: ((a.genericName || a.comment || "app").toLowerCase() + (used ? " · used " + used + "×" : "")).slice(0, 80),
-                       score: s + frecency(a.id) })
+            out.push({ type: "app", entry: a, title: (fav ? "★ " : "") + a.name, fav: fav, hidden: hidden,
+                       sub: ((hidden ? "hidden · ctrl+h shows it again · " : "") + (a.genericName || a.comment || "app").toLowerCase() + (used ? " · used " + used + "×" : "")).slice(0, 80),
+                       score: s + frecency(a.id) + (fav ? (qs ? 150 : 1e6) : 0) - (hidden ? 300 : 0) })
         }
         out.sort((x, y) => (y.score - x.score) || x.title.localeCompare(y.title))
         return out
@@ -375,11 +396,11 @@ Scope {
         if (!r || r.type === "none") return
         let close = true
         if (r.type === "file") run(alt ? "xdg-open " + q(r.dir ? r.path : r.path.replace(/\/[^/]*$/, "")) : "xdg-open " + q(r.path))
-        else if (r.type === "project") run(alt ? hs + "repo.sh " + q(r.path) : "kitty --directory " + q(r.path) + " nvim .")
+        else if (r.type === "project") run(alt ? hs + "repo.sh " + q(r.path) : hs + "app.sh run --cwd " + q(r.path) + " nvim .")
         else if (r.type === "zen") {
             const addr = r.tab && !alt ? zenWindowFor(r.title) : ""
             if (addr) Hyprland.dispatch(`hl.dsp.focus({window="address:${addr}"})`)
-            else run("zen-browser " + q(r.url))
+            else run(hs + "app.sh browser " + q(r.url))
         }
         else if (r.type === "glyph") run(alt ? "wl-copy -- " + q(r.text) : "sh -c " + q("wl-copy -- " + q(r.text) + "; sleep 0.25; wtype -- " + q(r.text)))
         else if (r.type === "event") run("python3 " + q(backend) + " event-add " + q(r.text || query.slice(1).trim()))
@@ -387,7 +408,7 @@ Scope {
             const a = r.entry
             let cmd = (a.command || []).map(root.q).join(" ")
             if (!cmd) return
-            if (a.runInTerminal) cmd = "kitty -e " + cmd
+            if (a.runInTerminal) cmd = hs + "app.sh run " + cmd
             if (a.workingDirectory) cmd = "cd " + root.q(a.workingDirectory) + " && " + cmd
             run(cmd)
             bump(a.id)
@@ -411,7 +432,7 @@ Scope {
     // ================= window =================
     PanelWindow {
         id: win
-        screen: Quickshell.screens[0]
+        screen: root.scr
         // stays up while the content leaves (2026-11-25: closing dropped it in one frame); keyboard focus
         // goes as soon as it closes, so a launched app gets the keys at once
         visible: root.open || launchIn.leaving || veilOut.running
@@ -633,6 +654,7 @@ Scope {
                         else if (e.key === Qt.Key_PageUp) root.step(-8)
                         else if (e.key === Qt.Key_Delete && (e.modifiers & Qt.ShiftModifier)) root.removeClip()
                         else if (e.key === Qt.Key_Z && ctrl && root.clipRemoved) root.undoClip()
+                        else if (ctrl && (e.key === Qt.Key_F || e.key === Qt.Key_H) && root.cur && root.cur.type === "app") root.togglePref(e.key === Qt.Key_F ? "fav" : "hidden", root.cur.entry.id)
                         else if (alt && e.key >= Qt.Key_A && e.key <= Qt.Key_H) root.activate(list.topIndex + e.key - Qt.Key_A)
                         else return
                         e.accepted = true
@@ -802,7 +824,8 @@ Scope {
                     : ({ files: "⏎ open · ctrl+⏎ open the folder", projects: "⏎ nvim in kitty · ctrl+⏎ repo viewer",
                          zen: "⏎ jumps to the tab (or opens it)", glyphs: "⏎ types it · ctrl+⏎ only copies",
                          event: "⏎ adds it to the agenda" })[root.kind]
-                      || "↑↓ move · ⏎ run · alt+a…h pick · esc clear · sorted by match + usage"
+                      || (root.cur && root.cur.type === "app" ? "↑↓ move · ⏎ run · ctrl+f " + (root.cur.fav ? "unpin" : "pin") + " · ctrl+h " + (root.cur.hidden ? "show" : "hide") + " · esc clear"
+                                                                : "↑↓ move · ⏎ run · alt+a…h pick · esc clear · sorted by match + usage")
                 font.family: Theme.mono; font.pixelSize: win.px(10.5)
                 color: Theme.muted
             }

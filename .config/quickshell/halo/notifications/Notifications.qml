@@ -39,6 +39,9 @@ Scope {
     readonly property var ncfg: Sys.cfg("notifications")
     property bool dnd: dndFile.text().trim() === "1"
     property bool centerOpen: false
+    // on the monitor with focus (2026-11-26): popups follow it, the centre stays where it opened
+    property var centerScr: Quickshell.screens[0]
+    Connections { target: root; function onCenterOpenChanged() { if (root.centerOpen) root.centerScr = Sys.focusedScreen } }
     property bool privateMode: false
     property int offset: 0
     property int replyTo: -1
@@ -509,7 +512,7 @@ Scope {
     // ================= popups window =================
     PanelWindow {
         id: popupWin
-        screen: Quickshell.screens[0]
+        screen: Sys.focusedScreen
         visible: popups.count > 0 || (root.silenced && root.held > 0)
         WlrLayershell.namespace: "notifications"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -590,7 +593,7 @@ Scope {
 
     PanelWindow {
         id: center
-        screen: Quickshell.screens[0]
+        screen: root.centerScr
         visible: root.centerOpen
         WlrLayershell.namespace: "notifications-menu"
         WlrLayershell.layer: WlrLayer.Overlay

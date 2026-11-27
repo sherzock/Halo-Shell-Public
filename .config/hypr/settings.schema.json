@@ -873,6 +873,35 @@
       "default": false,
       "desc": "Reload the shell when a .qml file is saved (for editing HALO)",
       "section": "System"
+    },
+    "lofi.stream": {
+      "type": "string",
+      "default": "",
+      "desc": "Lofi music: a radio / mpv link or a Spotify album or playlist (empty = laut.fm lofi radio)",
+      "section": "Lofi"
+    },
+    "idle.music": {
+      "type": "bool",
+      "default": true,
+      "desc": "Stay awake while music or video plays",
+      "section": "Idle"
+    },
+    "display.brightness": {
+      "type": "string",
+      "default": "auto",
+      "desc": "Brightness: auto, software (gamma) or the monitor itself (DDC/CI, ddcutil)",
+      "enum": [
+        "auto",
+        "software",
+        "monitor"
+      ],
+      "section": "Display"
+    },
+    "usb.automount": {
+      "type": "bool",
+      "default": true,
+      "desc": "Mount USB drives when they are plugged in",
+      "section": "USB"
     }
   }
 }

@@ -50,6 +50,9 @@ FocusScope {
                   "input-gaming": "G", "input-tablet": "T", "phone": "P", "computer": "C" })[i] || "B"
     }
 
+    // blueman is optional since 2026-11-27 (pairing: hypr/scripts/bt-agent.py): the button only when it's installed
+    property bool hasManager: false
+    Process { running: true; command: ["sh", "-c", "command -v blueman-manager"]; onExited: (code) => v.hasManager = code === 0 }
     Process {
         id: stateProc
         command: ["bash", v.backend, "state"]
@@ -194,7 +197,7 @@ FocusScope {
             Btn { text: v.busy === "power" ? "…" : v.powered ? "turn off" : "turn on"; active: v.powered; onClicked: v.run("power", ["power", v.powered ? "off" : "on"]) }
             Btn { text: v.st.scanning ? "scanning…" : "scan"; enabled: v.powered; active: !!v.st.scanning; onClicked: v.run("scan", ["scan"]) }
             Btn { visible: v.connected.length > 0; text: "disconnect all"; onClicked: v.run("all", ["disconnect-all"]) }
-            Btn { text: "manager…"; onClicked: { v.hub.run("bash " + v.hub.q(v.backend) + " manager"); v.hub.hide() } }
+            Btn { visible: v.hasManager; text: "manager…"; onClicked: { v.hub.run("bash " + v.hub.q(v.backend) + " manager"); v.hub.hide() } }
         }
         Serif { visible: v.error !== ""; width: parent.width; wrapMode: Text.Wrap; italic: true; size: 16; color: Theme.soft; text: v.error }
     }

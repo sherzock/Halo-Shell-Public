@@ -1,0 +1,3 @@
+# halo-fprint (2026-11-26): the lock's fingerprint PAM stack (lock/Lock.qml, PamContext.configDirectory).
+# Only used when fprintd has a finger enrolled for this user; the password path keeps PAM service "hyprlock".
+auth required pam_fprintd.so

@@ -93,6 +93,16 @@ ShellRoot {
             return "restarting " + part
         }
         function reload(): void { halo.restartShell() }
+        // memory work (2026-11-27): load / unload an on-demand part without showing it, and run the JS GC
+        function load(part: string): string { return halo.lazy.indexOf(part) === -1 ? "not on demand" : (halo.wake(part) ? "loaded" : "off") }
+        function unload(part: string): string {
+            if (halo.lazy.indexOf(part) === -1) return "not on demand"
+            const w = Object.assign({}, halo.woken); delete w[part]; halo.woken = w
+            Qt.callLater(() => gc())
+            return "unloaded"
+        }
+        function collect(): void { gc() }
+        function off(part: string): string { const l = halo.loaders[part]; if (!l) return "unknown"; l.active = false; Qt.callLater(() => gc()); return "off (restart brings it back)" }
         function safe(): bool { return halo.safeMode }
         // theme: light | dark | toggle (persisted in ~/.local/state/halo/theme, every part follows live)
         function theme(mode: string): string {

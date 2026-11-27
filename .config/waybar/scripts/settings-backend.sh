@@ -56,6 +56,8 @@ general {
     ignore_dbus_inhibit = true                                        # lo atiende screensaver-filter.py (llega por logind)
 }
 EOF
+    # 2026-11-26: back after ≥ 15 s idle → the lock clears the keys that woke the screen (halo/tools/idle-resume.sh)
+    printf '\n# Vuelta tras inactividad: el bloqueo borra las teclas que despertaron la pantalla\nlistener {\n    timeout = 15\n    on-timeout = true\n    on-resume = ~/.config/quickshell/halo/tools/idle-resume.sh\n}\n'
     (( saver > 0 )) && printf '\n# Salvapantallas (HALO): el eclipse sobre el grano (halo/tools/screensaver.sh)\nlistener {\n    timeout = %s\n    on-timeout = ~/.config/quickshell/halo/tools/screensaver.sh start\n    on-resume = ~/.config/quickshell/halo/tools/screensaver.sh stop\n}\n' "$saver"
     (( dim > 0 )) && printf '\n# Atenuar la pantalla como aviso\nlistener {\n    timeout = %s\n    on-timeout = ~/.config/waybar/scripts/brightness.sh dim\n    on-resume = ~/.config/waybar/scripts/brightness.sh restore\n}\n' "$dim"
     (( lock > 0 )) && printf '\n# Bloquear\nlistener {\n    timeout = %s\n    on-timeout = loginctl lock-session\n}\n' "$lock"
@@ -64,7 +66,7 @@ EOF
       if [[ "$onac" == true ]]; then
         printf '\n# Suspender\nlistener {\n    timeout = %s\n    on-timeout = systemctl suspend\n}\n' "$susp"
       else
-        printf '\n# Suspender, solo con batería (enchufado se queda con la pantalla apagada)\nlistener {\n    timeout = %s\n    on-timeout = [ "$(cat /sys/class/power_supply/AC/online)" = 0 ] && systemctl suspend\n}\n' "$susp"
+        printf '\n# Suspender, solo con batería (enchufado se queda con la pantalla apagada)\nlistener {\n    timeout = %s\n    on-timeout = ~/.config/hypr/scripts/ac.sh || systemctl suspend\n}\n' "$susp"
       fi
     fi
   } > "$HYPR/hypridle.conf.tmp" && mv "$HYPR/hypridle.conf.tmp" "$HYPR/hypridle.conf"

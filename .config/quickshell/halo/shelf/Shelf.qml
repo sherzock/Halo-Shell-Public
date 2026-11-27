@@ -2,7 +2,7 @@
 // alone. Behaviour ported from the old shelf/Shelf.qml:
 //   drag files, links or text to the left edge of the screen and they stay; drag them out to another app
 //   (text/uri-list for files), click copies, double-click opens; new downloads arrive by themselves and
-//   the shelf peeks (shelf/downloads-watch.py, copied from the old shelf 2026-11-26; settings shelf.downloads); strip metadata with
+//   the shelf peeks (in-process since 2026-11-27, was shelf/downloads-watch.py; settings shelf.downloads); strip metadata with
 //   mat2 (hypr/scripts/scrub.sh → the shelf points to the clean copy); paste the clipboard in.
 //   References, not copies: ~/.local/share/hypr-shelf/shelf.json (same file as the old rice).
 // Look: closed = nothing on screen (2026-11-25, the user: the tab was in the way) — an invisible 4 px strip
@@ -14,6 +14,7 @@
 // IPC "shelf" keeps the old names: toggle | open | close | paste | clear.
 pragma ComponentBehavior: Bound
 import QtQuick
+import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -83,23 +84,54 @@ Scope {
     Process {
         running: true
         command: ["sh", "-c", "xdg-user-dir DOWNLOAD 2>/dev/null || echo \"$HOME/Downloads\""]
-        stdout: StdioCollector { onStreamFinished: { root.downloadsDir = text.trim(); dlWatch.running = root.watchDownloads } }
+        stdout: StdioCollector { onStreamFinished: root.downloadsDir = text.trim() }
     }
-    onWatchDownloadsChanged: if (downloadsDir) dlWatch.running = watchDownloads
-    Process {
-        id: dlWatch
-        onExited: if (root.watchDownloads) dlRetry.restart()
-        command: ["python3", Qt.resolvedUrl("downloads-watch.py").toString().replace("file://", ""), root.downloadsDir]
-        stdout: SplitParser {
-            onRead: (line) => {
-                if (!line) return
-                root.addFile(line, "download")
-                root.flash("downloaded.")
-                if (!win.open) win.show("peek")
+    // Downloads (2026-11-27: in-process, was downloads-watch.py — a Python process, ~13 MB). A FolderListModel
+    // watches the folder (inotify); a name that wasn't there before is a candidate. It is taken once the folder
+    // has been quiet for 1.5 s, it has no browser temp file beside it (Zen/Firefox first write an empty file
+    // with the final name plus NAME.part) and it isn't empty. Hidden files, folders and temp files are ignored.
+    readonly property var tempExts: [".part", ".crdownload", ".tmp", ".download", ".partial", ".!qb", ".opdownload"]
+    function isTemp(n) { const l = n.toLowerCase(); return tempExts.some(e => l.endsWith(e)) }
+    FolderListModel {
+        id: dlModel
+        folder: root.watchDownloads && root.downloadsDir ? "file://" + root.downloadsDir : ""
+        showDirs: false
+        showHidden: false
+        property var known: null          // name → true; null until the first scan (what is there is old)
+        property var pending: ({})        // name → true
+        function scan() {
+            if (status !== FolderListModel.Ready) return
+            const now = {}
+            for (let i = 0; i < count; i++) now[get(i, "fileName")] = get(i, "fileSize")
+            if (known === null) { known = now; return }
+            const p = Object.assign({}, pending)
+            for (const n in now) if (!(n in known) && !root.isTemp(n)) p[n] = true
+            known = now; pending = p
+            if (Object.keys(p).length) dlSettle.restart()
+        }
+        onStatusChanged: scan()
+        onCountChanged: scan()
+        onFolderChanged: known = null
+    }
+    Timer {
+        id: dlSettle; interval: 1500
+        onTriggered: {
+            const k = dlModel.known || {}, p = Object.assign({}, dlModel.pending)
+            let wait = false
+            for (const n in p) {
+                if (!(n in k)) { delete p[n]; continue }                                         // gone
+                if (root.tempExts.some(e => (n + e) in k)) { wait = true; continue }             // still downloading
+                if (k[n] > 0) {
+                    root.addFile(root.downloadsDir + "/" + n, "download")
+                    root.flash("downloaded.")
+                    if (!win.open) win.show("peek")
+                }
+                delete p[n]
             }
+            dlModel.pending = p
+            if (wait) restart()
         }
     }
-    Timer { id: dlRetry; interval: 10000; onTriggered: if (root.watchDownloads && !dlWatch.running) dlWatch.running = true }
 
     // ---------- open / copy / scrub ----------
     property string msg: ""

@@ -28,6 +28,9 @@ import "../common"
 Scope {
     id: root
     property bool open: false
+    // opens on the monitor with focus (2026-11-26), and stays there while open
+    property var scr: Quickshell.screens[0]
+    Connections { target: root; function onOpenChanged() { if (root.open) root.scr = Sys.focusedScreen } }
     function show() { open = true; audioP.running = true; eqP.running = true; lyricsWait.restart(); Sys.sound("open"); Qt.callLater(() => keys.forceActiveFocus()) }
     function hide() { if (!open) return; open = false; Sys.sound("close") }
     IpcHandler {
@@ -141,7 +144,7 @@ Scope {
     PanelWindow {
         id: win
         visible: root.open || stage.opacity > 0
-        screen: Quickshell.screens[0]
+        screen: root.scr
         WlrLayershell.namespace: "music-menu"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

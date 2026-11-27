@@ -23,6 +23,9 @@ import "../common"
 Scope {
     id: root
     property bool open: false
+    // opens on the monitor with focus (2026-11-26), and stays there while open
+    property var scr: Quickshell.screens[0]
+    Connections { target: root; function onOpenChanged() { if (root.open) root.scr = Sys.focusedScreen } }
     property string row: "ws"              // ws | setups
     property int selected: 1                // workspace id (-99 = the scratchpad)
     property int setupSel: 0
@@ -117,7 +120,7 @@ Scope {
     PanelWindow {
         id: win
         visible: root.open || stage.opacity > 0
-        screen: Quickshell.screens[0]
+        screen: root.scr
         WlrLayershell.namespace: "overview"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

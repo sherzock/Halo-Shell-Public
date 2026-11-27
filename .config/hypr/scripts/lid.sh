@@ -8,8 +8,8 @@ S="$HOME/.config/hypr/settings.json"
 systemctl --user is-active -q lid-inhibit.service || exit 0
 case "${1:-}" in
   close)
-    (( $(hyprctl monitors -j | jq '[.[] | select(.name != "eDP-1")] | length') > 0 )) && exit 0
-    if [[ "$(cat /sys/class/power_supply/AC*/online 2>/dev/null | head -n1)" == 1 ]]; then
+    (( $(hyprctl monitors -j | jq '[.[] | select(.name | test("^(eDP|LVDS|DSI)") | not)] | length') > 0 )) && exit 0
+    if "$(dirname "$0")/ac.sh"; then   # any charger name (2026-11-27)
       act="$(jq -r '.power.lid_ac // "suspend"' "$S")"
     else
       act="$(jq -r '.power.lid_battery // "suspend"' "$S")"

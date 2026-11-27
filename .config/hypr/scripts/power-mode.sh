@@ -6,8 +6,8 @@
 # batería se respeta hasta el siguiente cambio. El refresco lo decide
 # apply_monitor() en hyprland.lua (también en cada recarga del config).
 set -uo pipefail
-AC=/sys/class/power_supply/AC/online
-[[ -r "$AC" ]] || exit 0
+AC="$("$(dirname "$0")/ac.sh" path)"   # the charger's file, whatever its name (2026-11-27; was …/AC/online)
+[[ -n "$AC" && -r "$AC" ]] || exit 0
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/power-mode.lock"; flock -n 9 || exit 0   # una sola instancia
 
 notify() { notify-send -a Battery -h "string:x-canonical-private-synchronous:power-mode" "$1" "$2" || true; }

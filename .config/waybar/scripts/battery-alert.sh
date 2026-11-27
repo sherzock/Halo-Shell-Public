@@ -21,7 +21,7 @@ TICK=10
 SCRIPTS="$HOME/.config/waybar/scripts"
 
 CORETEMP=""
-for h in /sys/class/hwmon/hwmon*; do [[ "$(cat "$h/name" 2>/dev/null)" == coretemp ]] && CORETEMP="$h"; done
+for h in /sys/class/hwmon/hwmon*; do [[ "$(cat "$h/name" 2>/dev/null)" =~ ^(coretemp|k10temp|zenpower)$ ]] && CORETEMP="$h"; done   # Intel / AMD
 
 notify() {   # notify URGENCIA ID TÍTULO CUERPO [monitor]
   "$HOME/.config/hypr/scripts/sound.sh" battery-low

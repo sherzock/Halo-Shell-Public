@@ -36,6 +36,9 @@ Scope {
     ]
     readonly property var aliases: ({ battery: "control", calendar: "today", sysmon: "system", audio: "sound" })
     property bool open: false
+    // opens on the monitor with focus (2026-11-26), and stays there while open
+    property var scr: Quickshell.screens[0]
+    Connections { target: hub; function onOpenChanged() { if (hub.open) hub.scr = Sys.focusedScreen } }
     property string tab: "today"
     property var visited: ({ today: true })
     readonly property int idx: Math.max(0, tabs.findIndex(t => t.id === tab))
@@ -173,7 +176,7 @@ Scope {
     // ---------- the window ----------
     PanelWindow {
         id: win
-        screen: Quickshell.screens[0]
+        screen: hub.scr
         // stays up while it lifts away (2026-11-25: closing used to drop it in one frame). `shown` is set
         // by hand, not bound to lift.running: the binding saw open=false before lift started, hid the
         // window for a frame and the re-show replayed the entrance over the exit (the close flickered)

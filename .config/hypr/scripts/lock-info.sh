@@ -22,7 +22,7 @@ status)
     [[ -n "$w" && -n "$b" ]] && echo "$w        $b" || echo "$w$b"
     ;;
 battery)
-    bat=/sys/class/power_supply/BAT0
+    bat=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -1)   # BAT0, BAT1… (2026-11-27)
     [[ -r $bat/capacity ]] || exit 0
     cap=$(<"$bat/capacity")
     status=$(<"$bat/status")

@@ -65,7 +65,7 @@ Scope {
         watchdog.restart()
     }
     function act(i) { if (i === 0) retry(false); else if (i === 1) retry(true); else showLog = !showLog }
-    function kitty() { Quickshell.execDetached(["kitty", "--hold", "journalctl", "--user", "-u", unit, "-n", "80", "--no-pager"]) }
+    function kitty() { Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/app.sh", "run", "--hold", "journalctl", "--user", "-u", unit, "-n", "80", "--no-pager"]) }
 
     // ---- data from systemd / the journal ----
     Process {

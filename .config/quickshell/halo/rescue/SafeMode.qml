@@ -17,7 +17,7 @@ Scope {
     id: root
     property bool front: true
     readonly property string unit: "halo.service"
-    function crash() { Quickshell.execDetached(["kitty", "--hold", "journalctl", "--user", "-u", unit, "-n", "80", "--no-pager"]); front = false }
+    function crash() { Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/app.sh", "run", "--hold", "journalctl", "--user", "-u", unit, "-n", "80", "--no-pager"]); front = false }
     function off() {
         Quickshell.execDetached(["sh", "-c", 'rm -f "$1/safe-mode"; if [ -n "$INVOCATION_ID" ]; then systemctl --user restart halo.service; else quickshell ipc -c halo call halo reload; fi', "sh", Theme.stateDir])
     }

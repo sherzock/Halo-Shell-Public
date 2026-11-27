@@ -10,6 +10,12 @@
   unlocked          lock.sh, al desbloquear: lo desactiva y avisa de lo bloqueado, con botón "Allow"
   state             JSON para el panel USB GUARD de Privacy (HALO, 2026-11-26); solo lee sysfs
   remember          confía en los USB externos enchufados ahora (botón de ese panel)
+
+Automount (2026-11-27, replaces udiskie — a ~45 MB Python app for this alone): a USB drive's filesystems are
+mounted through udisks (udisksctl, no root: polkit lets the active session mount removable drives) when they
+appear and, at start, those already plugged in. A notice says where, with "Open". Encrypted volumes aren't
+opened (no password prompt here): the notice says to open them from the file manager. Not while locked (the
+guard blocks new devices then). settings.json → usb.automount = false turns it off.
 """
 import json, os, re, subprocess, sys, threading, time
 
@@ -138,10 +144,65 @@ def unlocked():
         threading.Thread(target=ask).start()
 
 
+def automount_on():
+    try:
+        with open(os.path.expanduser("~/.config/hypr/settings.json")) as f:
+            return (json.load(f).get("usb") or {}).get("automount") is not False
+    except (OSError, ValueError):
+        return True
+
+
+def mount(devname, label=""):
+    """Mount one filesystem through udisks; notify where (or that an encrypted one needs the file manager)."""
+    if not automount_on() or locked():
+        return
+    r = subprocess.run(["udisksctl", "mount", "-b", devname, "--no-user-interaction"],
+                       capture_output=True, text=True, timeout=30)
+    m = re.search(r" at (/\S.*?)\.?$", r.stdout.strip())
+    if r.returncode == 0 and m:
+        where = m.group(1)
+        def ask():
+            if notify("USB drive ready", f"{label or os.path.basename(where)} · {where}", "low", [("open", "Open")]) == "open":
+                subprocess.Popen(["xdg-open", where])
+        threading.Thread(target=ask, daemon=True).start()
+
+
+def block_added(ev):
+    if ev.get("ID_BUS") != "usb" and ev.get("ID_DRIVE_THUMB") != "1":
+        return
+    if ev.get("UDISKS_IGNORE") == "1" or ev.get("ID_FS_USAGE") not in ("filesystem", "crypto"):
+        return
+    label = ev.get("ID_FS_LABEL") or ev.get("ID_MODEL", "").replace("_", " ")
+    if ev.get("ID_FS_USAGE") == "crypto":
+        if automount_on() and not locked():
+            notify("Encrypted USB drive", f"{label or ev.get('DEVNAME', '')} · open it from the file manager to unlock it")
+        return
+    time.sleep(0.5)   # let udisks see it first
+    mount(ev.get("DEVNAME", ""), label)
+
+
+def mount_present():
+    """At start: USB filesystems plugged in before login (what udiskie did when it started)."""
+    try:
+        out = subprocess.run(["lsblk", "-J", "-o", "PATH,FSTYPE,MOUNTPOINT,TRAN,HOTPLUG,LABEL,TYPE"],
+                             capture_output=True, text=True, timeout=10).stdout
+        devs = json.loads(out).get("blockdevices") or []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return
+    def walk(ds, usb=False):
+        for d in ds:
+            u = usb or d.get("tran") == "usb"
+            if u and d.get("fstype") and d.get("fstype") not in ("crypto_LUKS", "swap") and not d.get("mountpoint"):
+                mount(d["path"], d.get("label") or "")
+            walk(d.get("children") or [], u)
+    walk(devs)
+
+
 def watch():
     seen = {}
-    p = subprocess.Popen(["udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device", "--property"],
-                         stdout=subprocess.PIPE, text=True)
+    p = subprocess.Popen(["udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device",
+                          "--subsystem-match=block", "--property"], stdout=subprocess.PIPE, text=True)
+    threading.Thread(target=mount_present, daemon=True).start()
     ev = {}
 
     def safety():   # el guardián en modo bloqueo sin ningún bloqueo (lock.sh se mató, el bloqueo se colgó…)
@@ -160,6 +221,8 @@ def watch():
                 if dev in present and not locked():
                     present.discard(dev)
                     sound("device-out")
+            if ev.get("ACTION") == "add" and ev.get("SUBSYSTEM") == "block" and ev.get("DEVNAME"):
+                threading.Thread(target=block_added, args=(ev,), daemon=True).start()
             if ev.get("ACTION") == "add" and ev.get("DEVTYPE") == "usb_device":
                 dev = os.path.basename(ev.get("DEVPATH", ""))
                 if re.fullmatch(r"\d+-\d+(\.\d+)*", dev) and time.time() - seen.get(dev, 0) > 5:

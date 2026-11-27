@@ -74,7 +74,13 @@ function apply_monitor()
         hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
         return
     end
-    local f = io.open("/sys/class/power_supply/AC/online")
+    -- any charger name (scripts/ac.sh, 2026-11-27; was …/AC/online)
+    -- the charger's file, any name (scripts/ac.sh path, 2026-11-27; was …/AC/online). io.popen, not
+    -- os.execute: inside Hyprland the latter gives nil. No charger (a desktop) = on AC.
+    local pp = io.popen(os.getenv("HOME") .. "/.config/hypr/scripts/ac.sh path")
+    local acfile = pp and pp:read("l") or ""
+    if pp then pp:close() end
+    local f = acfile ~= "" and io.open(acfile) or nil
     local on_ac = not f or f:read("l") ~= "0"
     if f then f:close() end
     local refresh = tostring((user_settings().display or {}).refresh or "auto")
@@ -156,7 +162,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start privacy-watch.service clip-guard.service usb-watch.service privacy-blocklist.timer nightlight-auto.timer")
     -- historial del portapapeles (Super+Shift+V): lo arranca scripts/startup.sh con su límite (Settings → Apps)
     hl.exec_cmd("~/.config/hypr/scripts/sound.sh startup")   -- campanilla Y2K al entrar
-    hl.exec_cmd("udiskie")   -- monta solos los USB y avisa
+    -- USB drives mount by themselves: scripts/usb-watch.py (usb-watch.service), not udiskie since 2026-11-27
     -- luz nocturna y brillo (los dos con hyprsunset) con el estado guardado
     hl.exec_cmd("sh -c '~/.config/waybar/scripts/nightlight.sh apply; ~/.config/waybar/scripts/brightness.sh apply'")
     -- Tras restaurar el sistema (arch-restore/install.sh): aplica el tema una vez y se borra
@@ -173,7 +179,19 @@ end)
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 -- ssh-agent.socket (systemd user): passphrase once per session (terminals, repo viewer). Also in environment.d.
-hl.env("SSH_AUTH_SOCK", (os.getenv("XDG_RUNTIME_DIR") or "/run/user/1000") .. "/ssh-agent.socket")
+-- ssh-agent's socket (2026-11-27: only when the ssh-agent.socket unit is enabled — otherwise this would point
+-- elsewhere's SSH_AUTH_SOCK, e.g. GNOME Keyring's, at a socket that doesn't exist)
+do
+    local home = os.getenv("HOME")
+    for _, d in ipairs({ home .. "/.config/systemd/user/sockets.target.wants/", "/etc/systemd/user/sockets.target.wants/" }) do
+        local f = io.open(d .. "ssh-agent.socket")
+        if f then
+            f:close()
+            hl.env("SSH_AUTH_SOCK", (os.getenv("XDG_RUNTIME_DIR") or "/run/user/1000") .. "/ssh-agent.socket")
+            break
+        end
+    end
+end
 
 -----------------------
 ---- LOOK AND FEEL ----
@@ -486,6 +504,9 @@ hl.bind("SUPER + CTRL + ALT + L", hl.dsp.exec_cmd("pkill -KILL -f 'quickshell -n
 -- emergency (2026-11-16, HALO since 2026-11-25): restarts the shell even after systemd gave up on a crash
 -- loop; if it still won't stay up, the rescue screen (halo/rescue) offers safe mode or the old shell.
 hl.bind("SUPER + CTRL + ALT + R", hl.dsp.exec_cmd("~/.config/quickshell/halo/tools/halo.sh rescue"), { desc = "System: Restart the shell (rescue)" })
+-- Caps Lock (2026-11-26): a flash in the bar's island. Non-consuming, so Caps Lock still works as itself;
+-- not in the Keys list (a fixed helper, not a shortcut).
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("quickshell ipc -c halo call bar caps"), { non_consuming = true })
 -- Capturas (HALO, 2026-11-25): halo/capture frame + popup; por defecto solo copia al portapapeles
 bind(mainMod .. " + S", hl.dsp.exec_cmd(
     "sh -lc '~/.config/quickshell/halo/tools/screenshot.sh'"

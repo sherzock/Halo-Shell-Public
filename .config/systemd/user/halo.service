@@ -15,6 +15,7 @@ StartLimitBurst=5
 
 [Service]
 # Type=simple, not dbus: if the notifications part failed to load, a dbus wait would kill the whole shell
-ExecStart=/usr/bin/quickshell -n -c halo
+# 2026-11-27: through tools/qs-run.sh (Mesa-only EGL where another GPU exists: ~14 MB less)
+ExecStart=%h/.config/quickshell/halo/tools/qs-run.sh
 Restart=on-failure
 RestartSec=2

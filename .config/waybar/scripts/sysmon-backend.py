@@ -14,7 +14,10 @@ import sys
 import time
 
 INTERVAL = 1.5
-GPU_PCI = "/sys/bus/pci/devices/0000:02:00.0"
+# the NVIDIA GPU, by vendor + display class (2026-11-27: was this laptop's 0000:02:00.0); "" when there is none
+GPU_PCI = next((f"/sys/bus/pci/devices/{d}" for d in sorted(os.listdir("/sys/bus/pci/devices"))
+                if open(f"/sys/bus/pci/devices/{d}/vendor").read().strip() == "0x10de"
+                and open(f"/sys/bus/pci/devices/{d}/class").read().startswith("0x03")), "")
 PAGE = os.sysconf("SC_PAGE_SIZE")
 TICKS = os.sysconf("SC_CLK_TCK")
 NCPU = os.cpu_count() or 1
@@ -37,8 +40,25 @@ def find_hwmon(name):
     return None
 
 
-CORETEMP = find_hwmon("coretemp")
-FANS = find_hwmon("hp")
+# CPU temperature: Intel coretemp, AMD k10temp / zenpower (2026-11-27: was coretemp only)
+CORETEMP = find_hwmon("coretemp") or find_hwmon("k10temp") or find_hwmon("zenpower")
+
+
+def find_fans():
+    """the laptop maker's fan sensor (HP "hp", thinkpad, dell_smm, asus…), else any hwmon with a fan reading but
+    the generic acpi_fan (often a constant). Was "hp" only (2026-11-27)."""
+    base = "/sys/class/hwmon"
+    for name in ("hp", "thinkpad", "dell_smm", "asus", "asus_ec_sensors", "applesmc"):
+        h = find_hwmon(name)
+        if h and os.path.exists(f"{h}/fan1_input"):
+            return h
+    for h in sorted(os.listdir(base)):
+        if os.path.exists(f"{base}/{h}/fan1_input") and read(f"{base}/{h}/name").strip() != "acpi_fan":
+            return f"{base}/{h}"
+    return None
+
+
+FANS = find_fans()
 NVME = find_hwmon("nvme")
 BAT = next((f"/sys/class/power_supply/{d}" for d in sorted(os.listdir("/sys/class/power_supply"))
             if d.startswith("BAT")), None)

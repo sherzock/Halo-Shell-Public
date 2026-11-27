@@ -8,6 +8,10 @@
 #   plymouth  → /usr/share/plymouth/themes/halo; default theme + initramfs only when something changed
 #   sddm      → /usr/share/sddm/themes/halo; [Theme] Current=halo in /etc/sddm.conf
 # Going back to the old chain: the old helpers are untouched (sddm-theme-root.sh, grub-theme-root.sh …).
+# Other Arch-based systems (2026-11-27, EndeavourOS): each piece runs only where its tool is there — GRUB only
+# with /etc/default/grub + grub-mkconfig (systemd-boot / Limine have no theme: skipped), Plymouth only when
+# installed, and its initramfs through what the system uses (dracut-rebuild on EndeavourOS, mkinitcpio on Arch,
+# else dracut), SDDM only when installed. The kernel line is never edited: without "splash" it only says so.
 set -euo pipefail
 U=@USER@; SRC=@HOME@/.cache/halo/boot
 what="${1:-all}"
@@ -21,7 +25,9 @@ copy() {   # copy SRC_DIR DEST_DIR REGEX
 }
 same() { [[ -d $1 ]] && diff -rq "$1" "$1.new" >/dev/null 2>&1; }
 
-if [[ $what == grub || $what == all ]]; then
+if [[ $what == grub || $what == all ]] && ! { [[ -f /etc/default/grub ]] && command -v grub-mkconfig >/dev/null; }; then
+    echo "grub: not used here (systemd-boot / Limine?) — skipped"
+elif [[ $what == grub || $what == all ]]; then
     D=/boot/grub/themes/halo
     copy "$SRC/grub" "$D" '^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(png|pf2)$|^theme\.txt$'
     [[ -f $D.new/theme.txt ]] || { echo "no theme.txt in $SRC/grub" >&2; rm -rf "$D.new"; exit 1; }
@@ -34,7 +40,15 @@ if [[ $what == grub || $what == all ]]; then
         grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
     fi
 fi
-if [[ $what == plymouth || $what == all ]]; then
+initramfs() {
+    if command -v dracut-rebuild >/dev/null; then nice -n 19 ionice -c3 dracut-rebuild >/dev/null
+    elif command -v mkinitcpio >/dev/null; then nice -n 19 ionice -c3 mkinitcpio -P >/dev/null
+    elif command -v dracut >/dev/null; then nice -n 19 ionice -c3 dracut --regenerate-all --force >/dev/null
+    else echo "plymouth: no mkinitcpio / dracut found — rebuild the initramfs yourself" >&2; fi
+}
+if [[ $what == plymouth || $what == all ]] && ! command -v plymouth-set-default-theme >/dev/null; then
+    echo "plymouth: not installed — skipped (pacman -S plymouth to have the boot animation)"
+elif [[ $what == plymouth || $what == all ]]; then
     D=/usr/share/plymouth/themes/halo
     copy "$SRC/plymouth" "$D" '^h[0-9]+\.png$|^halo\.script$'
     [[ -f $D.new/halo.script ]] || { echo "no halo.script in $SRC/plymouth" >&2; rm -rf "$D.new"; exit 1; }
@@ -43,10 +57,13 @@ if [[ $what == plymouth || $what == all ]]; then
     else
         rm -rf "$D"; mv "$D.new" "$D"
         plymouth-set-default-theme halo
-        nice -n 19 ionice -c3 mkinitcpio -P >/dev/null
+        initramfs
     fi
+    grep -qw splash /proc/cmdline || echo "plymouth: the kernel line has no 'splash', so it won't show — add 'quiet splash' (GRUB: /etc/default/grub; systemd-boot on EndeavourOS: /etc/kernel/cmdline, then reinstall-kernels)"
 fi
-if [[ $what == sddm || $what == all ]]; then
+if [[ $what == sddm || $what == all ]] && ! [[ -d /usr/share/sddm ]]; then
+    echo "sddm: not installed (another login screen?) — skipped"
+elif [[ $what == sddm || $what == all ]]; then
     D=/usr/share/sddm/themes/halo
     copy "$SRC/sddm/halo" "$D" '^(Main\.qml|metadata\.desktop|theme\.conf)$'
     mkdir -p "$D.new/fonts"

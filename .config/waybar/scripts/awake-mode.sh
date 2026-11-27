@@ -16,7 +16,8 @@ on() {   # on [MINUTOS]
     local mins="${1:-0}" len=infinity
     active && systemctl --user stop "$UNIT.service" 2>/dev/null
     if (( mins > 0 )); then len=$(( mins * 60 )); echo $(( $(date +%s) + len )) > "$UNTIL"; else echo 0 > "$UNTIL"; fi
-    systemd-run --user --quiet --unit="$UNIT" --collect \
+    # ExecStopPost (2026-11-27): awake-until goes when the unit ends any way (timeout too): the bar reads its presence
+    systemd-run --user --quiet --unit="$UNIT" --collect --property=ExecStopPost="/bin/rm -f $UNTIL" \
         systemd-inhibit --what=idle --who="Awake mode" --why="Keep the screen on" --mode=block sleep "$len"
     if (( mins > 0 )); then notify "Awake mode on" "Screen stays on for $mins min"
     else notify "Awake mode on" "Screen won't dim, lock or turn off"; fi

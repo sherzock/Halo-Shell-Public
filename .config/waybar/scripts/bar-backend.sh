@@ -52,7 +52,10 @@ bt() {
 # Gráfica NVIDIA y modo juego: {"gpu": true|false, "procs": [...], "game": true|false}
 # La NVIDIA debería estar dormida (D3cold) salvo que algo la use; los procesos que la tienen abierta
 # salen de /proc (nvidia-smi la despertaría). Solo se miran si está despierta.
-GPU_PCI=/sys/bus/pci/devices/0000:02:00.0
+GPU_PCI=""   # the NVIDIA GPU, by vendor + display class (2026-11-27: was 0000:02:00.0)
+for d in /sys/bus/pci/devices/*; do
+  [[ "$(cat "$d/vendor" 2>/dev/null)" == 0x10de && "$(cat "$d/class" 2>/dev/null)" == 0x03* ]] && { GPU_PCI="$d"; break; }
+done
 power() {
   local gpu=false procs="[]" game=false
   [[ "$(cat "$GPU_PCI/power/runtime_status" 2>/dev/null)" == active ]] && gpu=true

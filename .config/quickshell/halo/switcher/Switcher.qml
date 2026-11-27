@@ -19,6 +19,9 @@ import "../common"
 Scope {
     id: root
     property bool open: false
+    // opens on the monitor with focus (2026-11-26), and stays there while open
+    property var scr: Quickshell.screens[0]
+    Connections { target: root; function onOpenChanged() { if (root.open) root.scr = Sys.focusedScreen } }
     property var order: []          // [{addr, cls, title, ws}] from hyprctl, most recent first
     property int current: 0
     property var seen: ({})          // bare address → ms of the last focus
@@ -111,7 +114,7 @@ Scope {
     PanelWindow {
         id: win
         visible: root.open
-        screen: Quickshell.screens[0]
+        screen: root.scr
         WlrLayershell.namespace: "window-switcher"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
