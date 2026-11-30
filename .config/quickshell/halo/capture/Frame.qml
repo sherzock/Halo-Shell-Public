@@ -262,7 +262,7 @@ Scope {
                 color: Qt.alpha(Theme.ink, 0.92); border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5)
                 Text {
                     id: chipT; anchors.centerIn: parent
-                    text: "SUPER + S · SCREEN FROZEN · " + (root.mode === "region" ? "DRAG TO SELECT" : "CLICK A WINDOW")
+                    text: Sys.key("Tools: Screenshot (copies it)", "SUPER + S") + " · SCREEN FROZEN · " + (root.mode === "region" ? "DRAG TO SELECT" : "CLICK A WINDOW")
                     font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(1.8); color: Theme.glow
                 }
             }

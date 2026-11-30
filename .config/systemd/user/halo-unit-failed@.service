@@ -1,0 +1,9 @@
+# halo-unit-failed@ (2026-11-28): OnFailure of HALO's background services — a notice with Retry / Log, and a line
+# in `halo problems` (hypr/scripts/rice-doctor.sh failed). Was rice-failed@, which lives in the old rice's repo
+# and doesn't ship with HALO: on another machine a crashed watcher stayed down without a word.
+[Unit]
+Description=Tell that %i stopped
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/rice-doctor.sh failed %i

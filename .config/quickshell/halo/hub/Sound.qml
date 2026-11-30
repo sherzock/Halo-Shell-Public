@@ -35,10 +35,10 @@ FocusScope {
     function makeDefault(r) { if (r) act([r.dir === "out" ? "sink" : "source", r.d.name]) }
     function glyph(k) { return ({ speaker: "S", headphones: "H", bluetooth: "B", hdmi: "D", mic: "M", usb: "U" })[k] || "·" }
 
-    Process {
+    Proc { part: "hub";
         id: stateProc
         command: ["bash", v.backend, "state"]
-        stdout: StdioCollector { onStreamFinished: { try { v.st = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { v.st = JSON.parse(text) } catch (e) { stateProc.bad(e, text) } } }
     }
     Timer { id: again; interval: 250; onTriggered: v.refresh() }
     Process {   // live: any sink / source / stream change → refresh (debounced)

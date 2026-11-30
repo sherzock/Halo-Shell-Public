@@ -3,7 +3,7 @@ Description=Clipboard hygiene: clear copied passwords after 30 s and from histor
 PartOf=graphical-session.target
 After=graphical-session.target
 # rice-doctor.sh: aviso con "Retry" si se rinde (5 fallos en 60 s)
-OnFailure=rice-failed@%n.service
+OnFailure=halo-unit-failed@%n.service
 StartLimitIntervalSec=60
 StartLimitBurst=5
 

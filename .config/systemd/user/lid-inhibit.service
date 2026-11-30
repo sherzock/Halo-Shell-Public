@@ -4,7 +4,7 @@
 [Unit]
 Description=Lid switch handled by Hyprland (Settings)
 PartOf=graphical-session.target
-OnFailure=rice-failed@%n.service
+OnFailure=halo-unit-failed@%n.service
 
 [Service]
 ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch --who=Hyprland --why=Settings --mode=block sleep infinity

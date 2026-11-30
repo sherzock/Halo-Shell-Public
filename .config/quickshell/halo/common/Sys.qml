@@ -30,7 +30,7 @@ Singleton {
     signal runFilesChanged()
     property FolderListModel _runWatch: FolderListModel {
         folder: "file://" + sys.run
-        nameFilters: ["hypr-privacy.json", "hypr-timer.json", "lofi-mode"]
+        nameFilters: ["hypr-privacy.json", "hypr-timer.json", "lofi-mode", "halo-binds.json"]
         showDirs: false; showHidden: true; showOnlyReadable: true
         onStatusChanged: if (status === FolderListModel.Ready) sys.runFilesChanged()
     }
@@ -47,6 +47,33 @@ Singleton {
     }
     function cfg(section) { return settings[section] || {} }
 
+    // ---- keybindings (2026-11-30): hints on screen show the keys really bound — Settings → Keys can rebind
+    // any action or make Alt the main modifier (try.sh does), and fixed "SUPER + O" text was then wrong.
+    // hyprland.lua's apply_binds() writes $XDG_RUNTIME_DIR/halo-binds.json: { mod, binds: [{desc, keys}] }.
+    property var bindKeys: ({})            // description → current keys ("SUPER + SHIFT + D", "none")
+    property string bindMod: "SUPER"
+    FileView {
+        id: bindsFile
+        path: sys.run + "/halo-binds.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const j = JSON.parse(text()), m = {}
+                for (const b of j.binds || []) m[b.desc] = b.keys
+                sys.bindKeys = m; sys.bindMod = j.mod || "SUPER"
+            } catch (e) { sys.problem("common", "halo-binds.json unreadable", String(e)) }
+        }
+    }
+    onRunFilesChanged: bindsFile.reload()
+    // key("Privacy: Menu (mic, camera, DNS shield)", "SUPER + O") → "ALT + O" when Alt is the modifier;
+    // compact: "SUPER⇧D", "SUPER Y" (the KeyCap style). "" when the action has no key.
+    function key(desc, fallback, compact) {
+        let k = bindKeys[desc]
+        if (k === undefined) k = (fallback || "").replace(/SUPER/g, bindMod)
+        if (!k || k === "none") return ""
+        return compact ? k.replace(/ \+ SHIFT \+ /g, "⇧").replace(/ \+ /g, " ") : k
+    }
+
     // ---- demo (2026-11-25, tools/readme-*.sh): public screenshots show a sample identity — user "halo",
     // no city, no VPN server. On with HALO_DEMO=1 (standalone parts: the lock preview) or `demo set true`.
     property bool demo: Quickshell.env("HALO_DEMO") === "1"
@@ -55,8 +82,25 @@ Singleton {
         target: "demo"
         function set(on: bool): void { sys.demo = on }
     }
+    IpcHandler {   // `quickshell ipc -c halo call problems note PART WHAT` — scripts can report too (2026-11-28)
+        target: "problems"
+        function note(part: string, what: string): void { sys.problem(part, what, "") }
+    }
 
     // ---- commands ----
+    // ---- problems (2026-11-28): one place where things that went wrong are written down, so an empty panel
+    // can be explained. Each goes to the shell's log (console.warn reaches the journal) at most once per 10 min
+    // per part + what, and to $XDG_RUNTIME_DIR/halo-problems.log (last 200, survives a crash): `halo problems`.
+    property var _problemAt: ({})
+    function problem(part, what, detail) {
+        const key = part + "|" + what, now = Date.now()
+        if (_problemAt[key] && now - _problemAt[key] < 600000) return
+        _problemAt[key] = now
+        const d = String(detail === undefined ? "" : detail).trim().split("\n").filter(l => l.trim()).slice(-3).join(" | ").slice(0, 300)
+        console.warn("[halo] " + part + ": " + what + (d ? " — " + d : ""))
+        Quickshell.execDetached(["sh", "-c", 'f="$1/halo-problems.log"; printf "%s\t%s\t%s\t%s\n" "$(date +%T)" "$2" "$3" "$4" >> "$f"; tail -n 200 "$f" > "$f.t" && mv "$f.t" "$f"',
+                                 "sh", run, String(part), String(what), d])
+    }
     function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
     function script(name, ...args) { Quickshell.execDetached([scripts + "/" + name].concat(args)) }
 

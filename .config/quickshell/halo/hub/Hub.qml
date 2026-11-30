@@ -105,10 +105,10 @@ Scope {
         ctl = s
         refreshLater.restart()
     }
-    Process {
+    Proc { part: "hub";
         id: ctlProc
         command: ["bash", Sys.scripts + "/control-backend.sh", "state"]
-        stdout: StdioCollector { onStreamFinished: { try { hub.ctl = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { hub.ctl = JSON.parse(text) } catch (e) { ctlProc.bad(e, text) } } }
     }
     Timer { interval: 4000; repeat: true; running: hub.open && (hub.tab === "today" || hub.tab === "control"); onTriggered: hub.refreshCtl() }
     Timer { id: refreshLater; interval: 1200; onTriggered: hub.refreshCtl() }
@@ -117,7 +117,7 @@ Scope {
     property var sm: null
     property var hist: ({ cpu: [], mem: [], gpu: [], net: [] })
     readonly property int histLen: 60
-    Process {
+    Proc { part: "hub";
         id: smProc
         running: hub.open && (hub.tab === "today" || hub.tab === "system")
         command: ["python3", Sys.scripts + "/sysmon-backend.py"]

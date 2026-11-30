@@ -63,7 +63,7 @@ Scope {
     // ---------- output ----------
     property var audio: ({})
     readonly property var sink: (audio.sinks || []).find(s => s.name === audio.sink) || null
-    Process { id: audioP; command: ["bash", Sys.scripts + "/audio-backend.sh", "state"]; stdout: StdioCollector { onStreamFinished: { try { root.audio = JSON.parse(text) } catch (e) {} } } }
+    Proc { part: "music"; id: audioP; command: ["bash", Sys.scripts + "/audio-backend.sh", "state"]; stdout: StdioCollector { onStreamFinished: { try { root.audio = JSON.parse(text) } catch (e) { audioP.bad(e, text) } } } }
     Process {
         command: ["pactl", "subscribe"]; running: root.open
         stdout: SplitParser { onRead: (l) => { if (l.includes("sink") || l.includes("server")) audioWait.restart() } }
@@ -119,11 +119,11 @@ Scope {
                            player.trackAlbum || "", String(len), String(player.metadata["xesam:url"] || "")]
         lyricsP.running = true
     }
-    Process {
+    Proc { part: "music";
         id: lyricsP
         property string key
         property bool again: false
-        stdout: StdioCollector { onStreamFinished: { try { if (lyricsP.key === root.trackKey) root.lyrics = JSON.parse(text).lines || [] } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { if (lyricsP.key === root.trackKey) root.lyrics = JSON.parse(text).lines || [] } catch (e) { lyricsP.bad(e, text) } } }
         onExited: if (again) { again = false; root.fetchLyrics() }
     }
     FileView { id: lyricsPref; path: Sys.home + "/.local/state/hypr-music-menu/lyrics"; blockLoading: true; printErrors: false }

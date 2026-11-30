@@ -151,6 +151,10 @@ ShellRoot {
         onTriggered: { Hyprland.refreshMonitors(); Hyprland.refreshWorkspaces(); Hyprland.refreshToplevels() }
     }
 
+    // load stamp (2026-11-27): `halo restart PART` only re-creates a part from the code already compiled, so it
+    // compares the .qml files with this time and reloads the whole shell when one is newer (tools/halo.sh)
+    Component.onCompleted: Quickshell.execDetached(["sh", "-c", 'touch "${XDG_RUNTIME_DIR:-/tmp}/halo-loaded"'])
+
     function restartShell() {
         if (Quickshell.env("INVOCATION_ID")) Quickshell.execDetached(["systemctl", "--user", "restart", "halo.service"])
         else Quickshell.reload(false)

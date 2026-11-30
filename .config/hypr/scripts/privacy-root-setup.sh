@@ -5,7 +5,10 @@
 #     bloqueo de rastreadores (hagezi pro). Registro de bloqueos en /run/dnscrypt-proxy/blocked.log (legible
 #     por el usuario: lo cuenta privacy-backend.sh)
 #   - /usr/local/bin/hypr-privacy-helper (copia de root de privacy-helper-root.sh) con sudo NOPASSWD
-# Uso: sudo ~/.config/hypr/scripts/privacy-root-setup.sh [--shield-off]
+# Uso: sudo ~/.config/hypr/scripts/privacy-root-setup.sh [--shield-off | --remove]
+#   --remove      (2026-11-30, uninstall.sh) DNS normal, cámara conectada, el nombre de equipo de antes,
+#                 dnscrypt-proxy parado con su config original; quita helper, sudoers y el drop-in. Los
+#                 paquetes (mat2, dnscrypt-proxy) se quedan: pacman -Rns si no los quieres
 #   --shield-off  lo instala todo pero deja el DNS del sistema como estaba (arch-restore/install.sh: en una
 #                 instalación nueva se activa luego desde el menú de privacidad, Super+O)
 set -euo pipefail
@@ -21,6 +24,19 @@ HELPER=/usr/local/bin/hypr-privacy-helper
 SUDOERS=/etc/sudoers.d/hypr-privacy
 DC=/etc/dnscrypt-proxy
 stamp=$(date +%Y%m%d-%H%M%S)
+
+if [[ ${1:-} == --remove ]]; then
+  if [[ -x $HELPER ]]; then
+    "$HELPER" dns off || true; "$HELPER" cam on || true; "$HELPER" hostname restore || true
+  fi
+  systemctl disable --now dnscrypt-proxy.service 2>/dev/null || true
+  [[ -f "$DC/dnscrypt-proxy.toml.orig" ]] && mv "$DC/dnscrypt-proxy.toml.orig" "$DC/dnscrypt-proxy.toml"
+  rm -f /etc/systemd/system/dnscrypt-proxy.service.d/hypr.conf
+  rmdir /etc/systemd/system/dnscrypt-proxy.service.d 2>/dev/null || true
+  systemctl daemon-reload
+  rm -f "$HELPER" "$SUDOERS"; rm -rf /var/lib/hypr-privacy
+  echo "privacy root parts removed (mat2 and dnscrypt-proxy stay installed: pacman -Rns them if unwanted)"; exit 0
+fi
 
 echo "==> Paquetes"
 pacman -S --needed --noconfirm mat2 dnscrypt-proxy

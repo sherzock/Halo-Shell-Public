@@ -14,6 +14,8 @@
 // ↑/↓ choose a blocked domain, A or ⏎ allow it · P panic / all clear · Esc close.
 // IPC "privacy": toggle(ALIGN) → opened | closed, close(). The hub sends its old "privacy" tab here.
 // Polls the backend every 2 s while open; nothing runs while closed except the IPC handler.
+// 2026-11-28: light theme — the ghost / panic lists were near-white on paper, ON / ARMED lilac on paper; each
+// now has its light-mode colour (Theme.glow / alarm / peri).
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -67,13 +69,13 @@ Scope {
         const s = Math.max(0, Math.floor((st.now || Date.now() / 1000) - t))
         return String(Math.floor(s / 3600)).padStart(2, "0") + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0")
     }
-    Process { id: stateP; command: ["python3", root.backend, "state"]; stdout: StdioCollector { onStreamFinished: { try { root.st = JSON.parse(text) } catch (e) {} } } }
+    Proc { part: "privacy"; id: stateP; command: ["python3", root.backend, "state"]; stdout: StdioCollector { onStreamFinished: { try { root.st = JSON.parse(text) } catch (e) { stateP.bad(e, text) } } } }
     Process {
         id: hoursP
         command: ["sh", "-c", "awk -F'\\t' -v d=\"[$(date +%F)\" 'index($1,d)==1 { c[substr($1,13,2)+0]++ } END { for (i=0;i<24;i++) printf \"%d \", c[i] }' /run/dnscrypt-proxy/blocked.log 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: root.hours = text.trim() ? text.trim().split(/\s+/).map(Number) : [] }
     }
-    Process { id: usbP; command: ["python3", Sys.hyprScripts + "/usb-watch.py", "state"]; stdout: StdioCollector { onStreamFinished: { try { root.usb = JSON.parse(text) } catch (e) {} } } }
+    Proc { part: "privacy"; id: usbP; command: ["python3", Sys.hyprScripts + "/usb-watch.py", "state"]; stdout: StdioCollector { onStreamFinished: { try { root.usb = JSON.parse(text) } catch (e) { usbP.bad(e, text) } } } }
     Process { id: actP; onExited: { root.busy = ""; root.refresh() } }
     Timer { interval: 2000; repeat: true; running: root.open; onTriggered: root.refresh() }
     readonly property var top: (dns.top || []).slice(0, 5)
@@ -112,7 +114,7 @@ Scope {
                 anchors.fill: parent
 
                 // ---------- header ----------
-                Text { x: win.px(64); y: win.py(64); text: "SUPER + O · PRIVACY MENU" + (root.busy ? "  ·  " + root.busy + "…" : ""); font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.soft2 }
+                Text { x: win.px(64); y: win.py(64); text: Sys.key("Privacy: Menu (mic, camera, DNS shield)", "SUPER + O") + " · PRIVACY MENU" + (root.busy ? "  ·  " + root.busy + "…" : ""); font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.soft2 }
                 Text {
                     x: win.px(60); y: win.py(64 + 14 + 10) - win.px(118) * 0.16
                     text: "PRIVACY"
@@ -178,7 +180,7 @@ Scope {
                             onAct: root.run("share mode", root.back(["set", "share_mode", root.st.share_mode ? "false" : "true"]))
                         }
                         Item { width: 1; height: win.px(26) }
-                        Head { text: "[C] GHOST MODE · SUPER⇧G" }
+                        Head { text: "[C] GHOST MODE · " + Sys.key("Privacy: Ghost mode (VPN, encrypted DNS, new MAC/hostname)", "SUPER + SHIFT + G", true) }
                         Item { width: 1; height: win.px(12) }
                         Pressable {
                             id: ghostBtn
@@ -202,7 +204,7 @@ Scope {
                                 required property string modelData
                                 text: (root.ghost.on ? "✓  " : "○  ") + modelData
                                 font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeightMode: Text.FixedHeight; lineHeight: win.px(20)
-                                color: root.ghost.on ? "#e8e6fa" : Theme.muted
+                                color: root.ghost.on ? (Theme.light ? Theme.glow : "#e8e6fa") : Theme.muted
                             }
                         }
                     }
@@ -221,7 +223,7 @@ Scope {
                             width: onT.width + win.px(8); height: parent.height
                             enabled: root.st.setup !== false
                             onClicked: root.run("dns", root.back(["dns", root.dns.on ? "off" : "on"]))
-                            Text { id: onT; anchors.centerIn: parent; text: root.dns.on ? "ON" : "OFF"; font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: win.px(10.5); color: root.dns.on ? Theme.lilac : Theme.muted }
+                            Text { id: onT; anchors.centerIn: parent; text: root.dns.on ? "ON" : "OFF"; font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: win.px(10.5); color: root.dns.on ? (Theme.light ? Theme.peri : Theme.lilac) : Theme.muted }
                         }
                     }
                     Row {
@@ -354,7 +356,7 @@ Scope {
                             width: parent.width; height: win.px(14)
                             Head { text: "[E] USB GUARD · WHILE LOCKED" }
                             Text { anchors.right: parent.right; text: root.usb.installed === undefined ? "" : usbPanel.armed ? "ARMED" : !root.usb.installed ? "SETUP" : "OFF"
-                                   font.family: Theme.mono; font.pixelSize: win.px(10); font.weight: Font.Bold; color: usbPanel.armed ? Theme.lilac : Theme.alarmSoft }
+                                   font.family: Theme.mono; font.pixelSize: win.px(10); font.weight: Font.Bold; color: usbPanel.armed ? (Theme.light ? Theme.peri : Theme.lilac) : (Theme.light ? Theme.alarm : Theme.alarmSoft) }
                         }
                         Item {
                             width: parent.width; height: win.px(14)
@@ -390,7 +392,7 @@ Scope {
                             "desktop notes hidden",
                             "locked · " + root.ago(root.panic.t)
                         ] : []
-                        Text { required property string modelData; text: "✓ " + modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.5; color: "#ffd9d6" }
+                        Text { required property string modelData; text: "✓ " + modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.5; color: Theme.light ? Theme.alarm : "#ffd9d6" }
                     }
                 }
 

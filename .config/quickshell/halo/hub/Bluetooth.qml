@@ -53,12 +53,12 @@ FocusScope {
     // blueman is optional since 2026-11-27 (pairing: hypr/scripts/bt-agent.py): the button only when it's installed
     property bool hasManager: false
     Process { running: true; command: ["sh", "-c", "command -v blueman-manager"]; onExited: (code) => v.hasManager = code === 0 }
-    Process {
+    Proc { part: "hub";
         id: stateProc
         command: ["bash", v.backend, "state"]
-        stdout: StdioCollector { onStreamFinished: { try { v.st = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { v.st = JSON.parse(text) } catch (e) { stateProc.bad(e, text) } } }
     }
-    Process {
+    Proc { part: "hub";
         id: actProc
         stderr: StdioCollector { id: actErr }
         onExited: (code) => {

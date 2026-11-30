@@ -63,7 +63,9 @@ local function load_host()
     end
     return { name = "generic", file = "none" }
 end
-host = load_host()   -- global: hyprctl eval 'print(host.file)' dice qué perfil se cargó
+-- try.sh (2026-11-30): the window is the only "monitor" and gets no host profile; scale 1, because "auto"
+-- picked 2 for it and squeezed the bar into ~500 px
+host = os.getenv("HALO_TRY") and { name = "try", file = "none" } or load_host()   -- global: hyprctl eval 'print(host.file)' dice qué perfil se cargó
 
 -- Pantalla del portátil (host.internal): hz_ac enchufado, hz_battery con batería (ahorra varios vatios), salvo que el panel de
 -- configuración fije una frecuencia. Global para que scripts/power-mode.sh la llame con
@@ -71,7 +73,7 @@ host = load_host()   -- global: hyprctl eval 'print(host.file)' dice qué perfil
 function apply_monitor()
     local p = host.internal
     if not p then   -- sin pantalla interna conocida: cada monitor a su modo preferido (apply_external)
-        hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+        hl.monitor({ output = "", mode = "preferred", position = "auto", scale = os.getenv("HALO_TRY") and 1 or "auto" })
         return
     end
     -- any charger name (scripts/ac.sh, 2026-11-27; was …/AC/online)
@@ -145,6 +147,15 @@ local menu        = "~/.config/hypr/scripts/launcher.sh"   -- Quickshell (launch
 ---- AUTOSTART ----
 -------------------
 hl.on("hyprland.start", function()
+    -- try.sh (2026-11-30): HALO in a window, from a downloaded repo, with its own home. Only the shell (run
+    -- directly: halo.service and every other unit belong to the user's real session) and the wallpaper; no
+    -- idle/lock, privacy watchers, power or fan changes, no session restore.
+    if os.getenv("HALO_TRY") then
+        hl.exec_cmd("~/.config/quickshell/halo/tools/qs-run.sh")
+        hl.exec_cmd("awww-daemon")
+        hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh restore")
+        return
+    end
     -- La barra (Quickshell, ~/.config/quickshell/bar), hypridle y los scripts de energía van como
     -- servicios de usuario: systemd los reinicia si se caen (~/.config/systemd/user y /usr/lib/systemd/user)
     -- Sesión: lo guardado en la anterior pasa a "previous" (la bienvenida ofrece restaurarlo) y se vuelve
@@ -506,7 +517,12 @@ hl.bind("SUPER + CTRL + ALT + L", hl.dsp.exec_cmd("pkill -KILL -f 'quickshell -n
 hl.bind("SUPER + CTRL + ALT + R", hl.dsp.exec_cmd("~/.config/quickshell/halo/tools/halo.sh rescue"), { desc = "System: Restart the shell (rescue)" })
 -- Caps Lock (2026-11-26): a flash in the bar's island. Non-consuming, so Caps Lock still works as itself;
 -- not in the Keys list (a fixed helper, not a shortcut).
-hl.bind("Caps_Lock", hl.dsp.exec_cmd("quickshell ipc -c halo call bar caps"), { non_consuming = true })
+-- 2026-11-28: the plain Caps_Lock bind never fired on a real press — Caps Lock itself is the CAPS modifier, so the
+-- press arrives with CAPS in the mask (and its keysym can differ by layout). Bound by keysym and by keycode (66),
+-- with and without CAPS; the bar debounces (capsDelay), so a press that matches twice still flashes once.
+for _, k in ipairs({ "Caps_Lock", "CAPS + Caps_Lock", "code:66", "CAPS + code:66" }) do
+    hl.bind(k, hl.dsp.exec_cmd("quickshell ipc -c halo call bar caps"), { non_consuming = true })
+end
 -- Capturas (HALO, 2026-11-25): halo/capture frame + popup; por defecto solo copia al portapapeles
 bind(mainMod .. " + S", hl.dsp.exec_cmd(
     "sh -lc '~/.config/quickshell/halo/tools/screenshot.sh'"

@@ -1,8 +1,12 @@
 [Unit]
+OnFailure=halo-unit-failed@%n.service
 Description=Update the DNS shield blocklist (hagezi pro)
 ConditionPathExists=/usr/local/bin/hypr-privacy-helper
-After=network-online.target
+# (2026-11-30) network-online.target means nothing to a user unit: right after a resume the download hit
+# "Network is unreachable" and counted as a crash. Now it waits up to 5 min for a connection; still offline
+# = this run is skipped (not failed) and the weekly timer tries again.
 
 [Service]
 Type=oneshot
+ExecCondition=/bin/sh -c 'command -v nm-online >/dev/null || exit 0; nm-online -q -t 300'
 ExecStart=%h/.config/waybar/scripts/privacy-backend.py dns update

@@ -71,6 +71,8 @@ case "${1:-report}" in
           /usr/bin/quickshell -n -c rescue
       exit 0
     fi
+    # also in `halo problems` (2026-11-28)
+    printf '%s\t%s\t%s\t%s\n' "$(date +%T)" "service" "$u stopped (crashed, not restarted)" "$log" >> "${XDG_RUNTIME_DIR:-/tmp}/halo-problems.log"
     act=$(timeout 120 notify-send -u critical -a "System" -A retry=Retry -A log=Log \
           "${u} stopped" "It crashed several times and was not restarted.${log:+\n$log}" 2>/dev/null)
     case "$act" in

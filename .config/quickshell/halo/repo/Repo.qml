@@ -76,7 +76,7 @@ Scope {
     }
     Component {
         id: runner
-        Process {
+        Proc { part: "repo";
             id: pr
             property var args: []
             property var cb: null
@@ -84,7 +84,7 @@ Scope {
             stdout: StdioCollector {
                 onStreamFinished: {
                     let d = null
-                    try { d = JSON.parse(text) } catch (e) {}
+                    try { d = JSON.parse(text) } catch (e) { pr.bad(e, text) }
                     if (pr.cb) pr.cb(d)
                     pr.destroy()
                 }
@@ -584,7 +584,7 @@ Scope {
 
         // top strip
         Text { x: win.px(13); y: win.px(8); width: parent.width * 0.6; elide: Text.ElideMiddle; text: "repo — " + (app.repo || "").replace(Sys.home, "~"); font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft }
-        Text { anchors.right: parent.right; anchors.rightMargin: win.px(13); y: win.px(8); text: "SUPER+K · repo of the focused terminal"; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft }
+        Text { anchors.right: parent.right; anchors.rightMargin: win.px(13); y: win.px(8); text: Sys.key("Tools: Repo viewer (repo of the focused terminal)", "SUPER + K") + " · repo of the focused terminal"; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft }
         Rectangle { y: win.px(28); width: parent.width; height: 1; color: Theme.hairline }
 
         // ---------- header ----------

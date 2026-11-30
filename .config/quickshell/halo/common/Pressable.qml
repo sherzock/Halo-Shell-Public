@@ -12,7 +12,7 @@ Rectangle {
     readonly property bool lit: hovered || activeFocus
     signal clicked()
     signal altClicked()
-    activeFocusOnTab: p.enabled && p.visible
+    activeFocusOnTab: (p.enabled && p.visible) || p.activeFocus   // 2026-11-28: Qt refuses (warns) to drop it while the item holds focus
     color: "transparent"
     border.width: 0
     border.color: "transparent"

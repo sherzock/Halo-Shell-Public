@@ -55,18 +55,18 @@ FocusScope {
         else expand(n.ssid, "password")
     }
 
-    Process {
+    Proc { part: "hub";
         id: stateProc
         command: ["bash", v.backend, "state"]
-        stdout: StdioCollector { onStreamFinished: { try { v.st = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { v.st = JSON.parse(text) } catch (e) { stateProc.bad(e, text) } } }
     }
-    Process { id: scanProc; command: ["bash", v.backend, "rescan"]; onExited: { v.scanning = false; v.refresh() } }
-    Process {
+    Proc { part: "hub"; id: scanProc; command: ["bash", v.backend, "rescan"]; onExited: { v.scanning = false; v.refresh() } }
+    Proc { part: "hub";
         id: detProc
         command: ["bash", v.backend, "details"]
         stdout: StdioCollector { onStreamFinished: { try { v.details = JSON.parse(text) } catch (e) { v.details = null } } }
     }
-    Process {
+    Proc { part: "hub";
         id: actProc
         stderr: StdioCollector { id: actErr }
         onExited: (code) => {

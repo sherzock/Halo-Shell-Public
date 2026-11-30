@@ -271,12 +271,12 @@ Scope {
         asyncProc.command = ["python3", backend, asyncKinds[k], a]
         asyncProc.running = true
     }
-    Process {
+    Proc { part: "launcher";
         id: asyncProc
         property string k: ""
         stdout: StdioCollector {
             onStreamFinished: {
-                try { const r = JSON.parse(text); root.asyncRes = { kind: asyncProc.k, q: r.q, items: r.items } } catch (e) {}
+                try { const r = JSON.parse(text); root.asyncRes = { kind: asyncProc.k, q: r.q, items: r.items } } catch (e) { asyncProc.bad(e, text) }
             }
         }
         onExited: {
@@ -494,7 +494,7 @@ Scope {
             }
             Text {
                 x: win.px(64); y: win.px(196)
-                text: "SUPER + SPACE · apps, actions, windows\nSUPER + SHIFT + V · clipboard history"
+                text: Sys.key("Apps: Launcher", "SUPER + SPACE") + " · apps, actions, windows\n" + Sys.key("Tools: Clipboard history", "SUPER + SHIFT + V") + " · clipboard history"
                 font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.6
                 color: Theme.muted
             }

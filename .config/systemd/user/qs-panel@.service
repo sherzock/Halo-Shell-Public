@@ -1,0 +1,17 @@
+# Panel de Quickshell residente (2026-11-14): abre al instante por IPC en vez de arrancar un proceso
+# (~700 ms). Lo arranca hyprland.lua al iniciar para los de waybar/scripts/qs-resident.list; qs-menu.sh
+# lo usa si está activo y si no, lanza el panel como siempre. "-c NOMBRE -n" (no "-n -c"): así los
+# pkill de los menús normales ('-n -c NOMBRE$') no lo matan; se cierra por IPC (close-menus.sh).
+[Unit]
+Description=Resident Quickshell panel %i
+PartOf=graphical-session.target
+After=graphical-session.target
+OnFailure=rice-failed@%n.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Environment=QS_RESIDENT=1
+ExecStart=/usr/bin/quickshell -c %i -n
+Restart=on-failure
+RestartSec=2

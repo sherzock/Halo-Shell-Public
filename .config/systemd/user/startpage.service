@@ -1,4 +1,5 @@
 [Unit]
+OnFailure=halo-unit-failed@%n.service
 Description=Browser start page data (weather, agenda, sites)
 
 [Service]

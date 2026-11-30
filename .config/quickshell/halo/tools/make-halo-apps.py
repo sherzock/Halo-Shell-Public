@@ -8,7 +8,7 @@ Until now these apps got the OLD rice's palettes re-tinted (make-halo-theme.py r
 Inter Tight for UI and headings, JetBrains Mono for code and labels, radius 0, 1 px hairlines, the accent
 (themes/halo/info.json: the wallpaper's when the theme centre took colours from it) for focus and links.
   spicetify  ~/.config/hypr/theme/spicetify.ini (apply-theme.sh copies it to Themes/hypr/color.ini);
-             the shape is ~/.config/spicetify/Themes/hypr/user.css (dotfiles)
+             the shape is ~/.config/spicetify/Themes/hypr/user.css (HALO since 2026-11-28)
   Vesktop    ~/.config/vesktop/themes/hypr.theme.css (the theme Vesktop already has enabled; it reloads
              on change). Replaces hypr/scripts/make-vesktop-theme.sh's DiscordRecolor import (a remote CSS
              fetched at every start) with plain variables: works offline, nothing third-party

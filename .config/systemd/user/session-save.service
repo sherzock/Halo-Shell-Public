@@ -1,5 +1,6 @@
 # Guarda qué apps hay abiertas y dónde (hypr/scripts/session.py save) para "Restore last session"
 [Unit]
+OnFailure=halo-unit-failed@%n.service
 Description=Save the open apps for session restore
 
 [Service]

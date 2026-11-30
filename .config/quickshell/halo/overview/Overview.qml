@@ -147,7 +147,7 @@ Scope {
                 anchors.fill: parent
 
                 // ================= overview =================
-                Text { x: win.px(64); y: win.py(68); text: "SUPER + TAB"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: root.row === "ws" ? Theme.glow : Theme.soft2 }
+                Text { x: win.px(64); y: win.py(68); text: Sys.key("Workspaces: Overview", "SUPER + TAB"); font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: root.row === "ws" ? Theme.glow : Theme.soft2 }
                 Text { x: win.px(62); y: win.py(80); text: "Overview"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(52); font.letterSpacing: -win.px(52) * 0.05; color: Theme.glow; opacity: root.row === "ws" ? 1 : 0.55 }
                 Column {
                     anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(102)
@@ -200,7 +200,7 @@ Scope {
                                 clip: true
                                 // the scratchpad: hatched
                                 Repeater {
-                                    model: wsCol.pad ? Math.max(0, Math.ceil((tile.width + tile.height) / win.px(10))) : 0   // tile size is briefly negative while laying out
+                                    model: { const n = Math.ceil((tile.width + tile.height) / win.px(10)); return wsCol.pad && isFinite(n) ? Math.max(0, Math.min(400, n)) : 0 }   // 2026-11-28: px(10) is 0 for a frame while the window has no height → Infinity, which Qt read as -1 ("Model size of -1")   // tile size is briefly negative while laying out
                                     Rectangle {
                                         required property int index
                                         x: index * win.px(10) - tile.height; y: tile.height / 2; width: Math.hypot(tile.height, tile.height); height: 1
@@ -306,7 +306,7 @@ Scope {
                 }
 
                 // ================= setups =================
-                Text { x: win.px(64); y: win.py(412); text: "SUPER + U · OR RIGHT-CLICK THE WORKSPACE NUMBERS"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: root.row === "setups" ? Theme.glow : Theme.soft2 }
+                Text { x: win.px(64); y: win.py(412); text: Sys.key("Apps: Setups (code, gaming, study, chill)", "SUPER + U") + " · OR RIGHT-CLICK THE WORKSPACE NUMBERS"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: root.row === "setups" ? Theme.glow : Theme.soft2 }
                 Text { x: win.px(62); y: win.py(424); text: "Setups"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(52); font.letterSpacing: -win.px(52) * 0.05; color: Theme.glow; opacity: root.row === "setups" ? 1 : 0.55 }
                 Column {
                     anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(446)

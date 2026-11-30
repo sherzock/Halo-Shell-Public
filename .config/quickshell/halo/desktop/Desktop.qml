@@ -84,11 +84,11 @@ Scope {
                               String(player.metadata["xesam:url"] || "")]
         lyricsProc.running = true
     }
-    Process {
+    Proc { part: "desktop";
         id: lyricsProc
         property string key
         property bool again: false
-        stdout: StdioCollector { onStreamFinished: { try { if (lyricsProc.key === root.trackKey) root.lyrics = JSON.parse(text).lines || [] } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { if (lyricsProc.key === root.trackKey) root.lyrics = JSON.parse(text).lines || [] } catch (e) { lyricsProc.bad(e, text) } } }
         onExited: if (again) { again = false; root.fetchLyrics() }
     }
     property real pos: 0
@@ -109,7 +109,7 @@ Scope {
     readonly property var lofi: { try { return JSON.parse(lofiFile.text()) } catch (e) { return null } }
     readonly property bool lofiOn: lofi !== null && lofi !== undefined
     property string lofiTitle: ""
-    Process { id: lofiTitleProc; command: [Sys.scripts + "/lofi-mode.sh", "title"]; stdout: StdioCollector { onStreamFinished: root.lofiTitle = text.trim() } }
+    Proc { part: "desktop"; id: lofiTitleProc; command: [Sys.scripts + "/lofi-mode.sh", "title"]; stdout: StdioCollector { onStreamFinished: root.lofiTitle = text.trim() } }
     Timer {
         interval: 15000; repeat: true; triggeredOnStart: true
         running: root.shown && root.lofiOn && root.lofi.stream === true
@@ -118,10 +118,10 @@ Scope {
 
     // ---------- commits ----------
     property var contrib: ({})
-    Process {
+    Proc { part: "desktop";
         id: contribProc
         command: ["python3", Sys.scripts + "/git-backend.py", "contrib"]
-        stdout: StdioCollector { onStreamFinished: { try { root.contrib = JSON.parse(text).days || {} } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { root.contrib = JSON.parse(text).days || {} } catch (e) { contribProc.bad(e, text) } } }
     }
     Timer { interval: 600000; repeat: true; running: root.shown && root.cfg.commits !== false; triggeredOnStart: true; onTriggered: contribProc.running = true }
 

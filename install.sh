@@ -12,6 +12,11 @@
 #      ~/.config/hypr/hyprland.conf goes there too: Hyprland would read it instead of HALO's hyprland.lua.
 #   3. An empty ~/.config/hypr/settings.json (every setting at its default; Settings, Super+I, edits it).
 #   4. `halo` and `rice` in ~/.local/bin, HALO's fonts in ~/.local/share/fonts/halo.
+#   5. ~/.local/state/halo/manifest (every file it installed, with its checksum) and install (version,
+#      where this copy lives), plus uninstall.sh in ~/.local/share/halo/.
+# Running it again over an older HALO is an update (`halo update` does that): files you never touched are
+# replaced quietly, files you changed are backed up first, files HALO no longer ships are taken away
+# (backed up if you had changed them). 2026-11-30.
 # Nothing starts until you log in to Hyprland: hyprland.lua starts the shell (halo.service) and the helpers.
 set -euo pipefail
 
@@ -21,7 +26,7 @@ for a in "$@"; do
   case "$a" in
     --dry-run) DRY=1 ;;
     --force) FORCE=1 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "unknown option: $a (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -35,25 +40,46 @@ if ! bash "$REPO/.config/quickshell/halo/tools/check-deps.sh" --pacman; then
 fi
 
 echo; echo "== 2. files"
+STATE="$HOME/.local/state/halo"
+MANIFEST="$STATE/manifest"            # "sha256  path" of every file the last install put in ~
 BACKUP="$HOME/halo-backup-$(date +%Y%m%d-%H%M%S)"
-backed=0 copied=0
+backed=0 copied=0 updated=0 removed=0
 backup() {   # backup PATH-FROM-HOME
   run mkdir -p "$BACKUP/$(dirname "$1")"
   run mv "$HOME/$1" "$BACKUP/$1"
   backed=$((backed + 1))
+  ((${#before[@]})) && echo "  your edited ~/$1 → backup (HALO's new one replaces it)"
+  true
 }
+sum() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
+declare -A before=()                  # what the previous install put there (empty on a first install)
+if [[ -s $MANIFEST ]]; then
+  while read -r h p; do before["$p"]="$h"; done < "$MANIFEST"
+  echo "  updating: $(grep -s '^version=' "$STATE/install" | cut -d= -f2 || echo '?') → $(cat "$REPO/.config/quickshell/halo/VERSION" 2>/dev/null || echo '?')"
+fi
+untouched() { [[ -n ${before[$1]:-} && "$(sum "$HOME/$1")" == "${before[$1]}" ]]; }
 [[ -e "$HOME/.config/hypr/hyprland.conf" ]] && backup ".config/hypr/hyprland.conf"
+declare -A now=()
+manifest=""
 while IFS= read -r -d '' f; do
-  case "$f" in README.md|install.sh|LICENSE|.gitignore|.gitattributes) continue ;; esac
+  case "$f" in README.md|install.sh|uninstall.sh|try.sh|LICENSE|CHANGELOG.md|.gitignore|.gitattributes|.github/*) continue ;; esac
+  now["$f"]=1
+  manifest+="$(sum "$REPO/$f")  $f"$'\n'
   if [[ -e "$HOME/$f" || -L "$HOME/$f" ]]; then
     cmp -s "$REPO/$f" "$HOME/$f" && continue
-    backup "$f"
-  fi
+    if untouched "$f"; then updated=$((updated + 1)); else backup "$f"; fi
+  else copied=$((copied + 1)); fi
   run mkdir -p "$HOME/$(dirname "$f")"
   run cp -a "$REPO/$f" "$HOME/$f"
-  copied=$((copied + 1))
 done < <(git -C "$REPO" ls-files -z)
-echo "  $copied files copied, $backed backed up$( ((backed)) && echo " to ${BACKUP/#$HOME/\~}")"
+# files the previous HALO had and this one doesn't (a stale .qml would still be loaded by its folder)
+for f in "${!before[@]}"; do
+  [[ -n ${now[$f]:-} || ! -e "$HOME/$f" ]] && continue
+  if untouched "$f"; then run rm -f "$HOME/$f"; else backup "$f"; fi
+  removed=$((removed + 1))
+  ((DRY)) || rmdir -p --ignore-fail-on-non-empty "$(dirname "$HOME/$f")" 2>/dev/null || true
+done
+echo "  $copied new, $updated updated, $removed gone, $backed backed up$( ((backed)) && echo " to ${BACKUP/#$HOME/\~}")"
 
 echo; echo "== 3. settings"
 if [[ -e "$HOME/.config/hypr/settings.json" ]]; then echo "  keeping your settings.json"
@@ -68,10 +94,46 @@ run cp "$HOME/.config/quickshell/halo/common/fonts/"*.ttf "$HOME/.local/share/fo
 command -v xdg-user-dirs-update >/dev/null && run xdg-user-dirs-update
 command -v systemctl >/dev/null && run systemctl --user daemon-reload
 
+echo; echo "== 5. manifest"
+if ((DRY)); then echo "  would write $STATE/manifest and install, and ~/.local/share/halo/uninstall.sh"
+else
+  mkdir -p "$STATE" "$HOME/.local/share/halo"
+  printf '%s' "$manifest" > "$MANIFEST.new" && mv "$MANIFEST.new" "$MANIFEST"
+  # original= the backup of the first install: what you had before HALO (uninstall.sh puts it back). Backups
+  # made by updates hold your edits of HALO's own files, which must not come back once HALO is gone.
+  original="$(grep -s '^original=' "$STATE/install" | cut -d= -f2- || true)"
+  ((backed && ${#before[@]} == 0)) && [[ -z $original ]] && original="$BACKUP"
+  {
+    echo "version=$(cat "$REPO/.config/quickshell/halo/VERSION" 2>/dev/null || echo unknown)"
+    echo "source=$REPO"
+    echo "commit=$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    echo "date=$(date -Iseconds)"
+    echo "original=$original"
+  } > "$STATE/install"
+  [[ -f "$REPO/uninstall.sh" ]] && install -m 755 "$REPO/uninstall.sh" "$HOME/.local/share/halo/uninstall.sh"
+  echo "  ${#now[@]} files listed in ${MANIFEST/#$HOME/\~} (halo update / halo uninstall use it)"
+fi
+
 cat <<'EOF'
 
 Done. Log in to Hyprland (choose it in your login screen) and HALO starts.
   Super+H   every keybinding        Super+I   Settings (keys, look, power, sounds…)
   halo status | logs | restart     from a terminal
-Optional root steps (each once, with sudo, read them first): see "Optional root steps" in README.md.
+  halo version | update | report   which HALO this is · get the newest · a bug report to paste
+  halo uninstall                   take HALO out again (your backups come back)
 EOF
+# the optional root steps that apply to this machine, as commands to copy (2026-11-28; the installer itself
+# never uses sudo — read each script first, they say what they do at the top)
+echo "Optional root steps for this machine (each once, with sudo; README.md → Optional root steps):"
+H="~/.config"   # shown with ~ so it is short to copy; the shell expands it
+echo "  sudo $H/quickshell/halo/boot/install-root.sh            # boot screens and login in HALO's look"
+echo "  sudo $H/hypr/scripts/privacy-root-setup.sh              # privacy: DNS shield, camera unplug, ghost hostname"
+echo "  sudo $H/hypr/scripts/usb-guard-root-setup.sh            # USB guard while locked"
+for h in /sys/class/hwmon/hwmon*; do
+    if [[ "$(cat "$h/name" 2>/dev/null)" == hp && -e $h/pwm1_enable ]]; then
+        echo "  sudo $H/hypr/scripts/fan-root-setup.sh                  # HP: full-speed fans in game mode / when hot"; break
+    fi
+done
+[[ -d $HOME/.zen ]] && echo "  $H/hypr/zen/install-startpage.sh                         # Zen's new tab = HALO's start page (no sudo)"
+ls /sys/class/backlight/* >/dev/null 2>&1 || echo "  echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf   # desktop: monitor brightness over DDC/CI"
+true

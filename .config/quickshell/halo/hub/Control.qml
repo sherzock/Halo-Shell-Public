@@ -91,10 +91,10 @@ FocusScope {
     readonly property bool charging: hasBatt && batt.state === UPowerDeviceState.Charging
     readonly property bool full: hasBatt && (batt.state === UPowerDeviceState.FullyCharged || (!UPower.onBattery && pct >= 99))
     property var health: null
-    Process {
+    Proc { part: "hub";
         id: battProc
         command: ["bash", Sys.scripts + "/battery-backend.sh", "state"]
-        stdout: StdioCollector { onStreamFinished: { try { v.health = JSON.parse(text).battery } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { v.health = JSON.parse(text).battery } catch (e) { battProc.bad(e, text) } } }
     }
     function mins(s) { s = Math.round(s / 60); return s >= 60 ? Math.floor(s / 60) + " h " + (s % 60) + " min" : s + " min" }
     readonly property string battMeta: {

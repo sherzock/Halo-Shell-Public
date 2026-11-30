@@ -109,7 +109,7 @@ Scope {
     property bool night: false
     FileView { id: dndFile; path: Sys.home + "/.local/state/hypr-notifications/dnd"; watchChanges: true; onFileChanged: reload(); printErrors: false }
     readonly property bool dnd: dndFile.loaded && dndFile.text().trim() === "1"
-    Process {
+    Proc { part: "settings";
         id: live
         command: ["sh", "-c", 'b="$1"; echo "$(bash "$b" brightness)|$(bash "$b" profile)|$(bash "$b" nightlight)"', "sh", root.backend]
         stdout: StdioCollector { onStreamFinished: { const f = text.trim().split("|"); root.brightness = Number(f[0]) || -1; root.profile = f[1] || ""; root.night = f[2] === "on" } }
@@ -118,9 +118,9 @@ Scope {
     property var info: ({})
     property var updates: null
     property var health: null
-    Process { id: infoP; command: ["bash", root.backend, "info"]; stdout: StdioCollector { onStreamFinished: { try { root.info = JSON.parse(text) } catch (e) {} if (!updP.running && root.updates === null) updP.running = true } } }
-    Process { id: updP; command: ["bash", root.backend, "updates"]; stdout: StdioCollector { onStreamFinished: { try { root.updates = JSON.parse(text) } catch (e) { root.updates = {} } } } }
-    Process { id: docP; command: [Sys.hyprScripts + "/rice-doctor.sh", "json"]; stdout: StdioCollector { onStreamFinished: { try { root.health = JSON.parse(text) } catch (e) {} } } }
+    Proc { part: "settings"; id: infoP; command: ["bash", root.backend, "info"]; stdout: StdioCollector { onStreamFinished: { try { root.info = JSON.parse(text) } catch (e) { infoP.bad(e, text) } if (!updP.running && root.updates === null) updP.running = true } } }
+    Proc { part: "settings"; id: updP; command: ["bash", root.backend, "updates"]; stdout: StdioCollector { onStreamFinished: { try { root.updates = JSON.parse(text) } catch (e) { root.updates = {} } } } }
+    Proc { part: "settings"; id: docP; command: [Sys.hyprScripts + "/rice-doctor.sh", "json"]; stdout: StdioCollector { onStreamFinished: { try { root.health = JSON.parse(text) } catch (e) { docP.bad(e, text) } } } }
     function gb(b) { return Math.round((b || 0) / 1073741824) }
 
     // ---------- formats ----------

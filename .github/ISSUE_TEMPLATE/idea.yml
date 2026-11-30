@@ -1,0 +1,16 @@
+name: Idea or request
+description: Something HALO could do, or do better
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: "What you'd like and why — the situation where you miss it."
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How it could work
+      description: Optional. Which panel, which key, how it would look. HALO is keyboard first, so say how it works without a mouse.

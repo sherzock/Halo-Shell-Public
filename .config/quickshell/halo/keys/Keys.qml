@@ -189,7 +189,7 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !field.text
                         text: "type: screenshot, workspace, super shift"
-                        font: field.font; color: Qt.alpha(Theme.peri2, 0.55)
+                        font: field.font; color: Theme.light ? Qt.alpha(Theme.peri, 0.8) : Qt.alpha(Theme.peri2, 0.55)
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.alpha(Theme.glow, 0.35) }
                 }

@@ -274,6 +274,15 @@ Also `python-gobject` (required: the screensaver's idle filter).
 
 From the AUR (optional): `zen-browser-bin` (the default browser; any browser works, Settings → Apps).
 
+## Try it first
+
+`./try.sh` opens HALO in a window of the desktop you already use (GNOME, KDE, Sway, Hyprland… anything on
+Wayland), without installing anything: a nested Hyprland with its own home under `~/.cache/halo-try`. Inside
+the window the main key is **Alt** (your desktop keeps Super): `Alt+Space` launcher, `Alt+H` every keybinding,
+`Alt+I` Settings, `Alt+Shift+M` ends it. Only the shell runs there: no auto-lock, no privacy watchers, no fan or
+power changes. The power menu inside it is real (suspend, reboot and shut down act on your machine).
+It needs the packages below; `./try.sh --fresh` starts over from a clean copy.
+
 ## Install
 
 > HALO was made on one Arch laptop and is now meant to work on others, laptops and desktops alike. Read the
@@ -290,8 +299,16 @@ git clone <this repo's URL> ~/halo-src && cd ~/halo-src
 Optional extras: `swh-plugins` (a limiter for the equaliser), `proton-vpn-gtk-app` (ghost mode),
 `zen-browser-bin` from the AUR (the default browser; any browser works, Settings → Apps).
 
-**2. Run the installer.** `./install.sh --dry-run` shows what it would do; `./install.sh` does it. It copies
-the files into your home, moves anything it replaces to `~/halo-backup-DATE/`, and never uses sudo.
+**2. Run the installer.** `./install.sh --dry-run` shows what it would do; `./install.sh` does it. It never uses
+sudo. What it changes in your home:
+
+- the files of this repo, at the same paths (`~/.config/hypr`, `~/.config/quickshell/halo`,
+  `~/.config/waybar/scripts`, `~/.config/systemd/user`, a few app themes);
+- anything it replaces, and an old `~/.config/hypr/hyprland.conf`, is moved first to `~/halo-backup-DATE/`;
+- `halo` and `rice` in `~/.local/bin`, HALO's fonts in `~/.local/share/fonts/halo`;
+- a list of what it installed in `~/.local/state/halo/` (for `halo update` and `halo uninstall`).
+
+Outside your home: nothing, unless you run the optional root steps below yourself.
 
 **3. Log in to Hyprland.** `halo.service` starts the shell. `halo status`, `halo logs` and `halo restart`
 work from a terminal; `Super+Ctrl+Alt+R` restarts the shell if it ever gets stuck.
@@ -306,8 +323,6 @@ work from a terminal; `Super+Ctrl+Alt+R` restarts the shell if it ever gets stuc
 Monitors and scale come from `~/.config/hypr/hosts/`: `default.lua` (every monitor at its preferred mode)
 fits most machines; the OMEN file shows how to describe a laptop panel with its own refresh rates.
 The agenda reads one `.ics` link per line from `~/.config/hypr/calendars.txt`.
-HP OMEN / Victus laptops: `sudo ~/.config/hypr/scripts/fan-root-setup.sh` once lets game mode (and the heat alarm,
-CPU ≥ 90 °C / GPU ≥ 83 °C) run the fans at full speed — the firmware's own curve ramps late under Linux.
 Wallpapers live in `~/Backgrounds` (Themes, `Super+Shift+T`, lists them); until you add some, a plain black or white
 one is made there. Default apps (terminal, browser, files, editor) are whatever you pick in Settings → Apps;
 if one isn't installed, HALO opens the first installed one it knows.
@@ -320,6 +335,7 @@ if one isn't installed, HALO opens the first installed one it knows.
 | `.config/hypr/scripts/privacy-root-setup.sh` | the privacy screen's root parts: the DNS shield, unplugging the camera, the random hostname for ghost mode |
 | `.config/hypr/scripts/usb-guard-root-setup.sh` | the USB guard (new external devices get no driver while locked) |
 | `.config/hypr/zen/install-startpage.sh` | Zen's new tab becomes HALO's start page |
+| `.config/hypr/scripts/fan-root-setup.sh` | HP OMEN / Victus: fans at full speed in game mode, and when the CPU (≥ 90 °C) or GPU (≥ 83 °C) runs hot; if the CPU still stays ≥ 97 °C it is slowed to 75 % until it cools — the firmware's own fan curve ramps late under Linux |
 
 **EndeavourOS and other Arch-based systems:** same packages, same steps. The boot step adapts: GRUB is themed
 only where GRUB is used (systemd-boot has no themes), Plymouth's initramfs is rebuilt with `dracut-rebuild` /
@@ -331,6 +347,69 @@ Brightness: auto picks it when there is no laptop backlight). It needs the `i2c-
 Intel / AMD GPU (it saves memory; `tools/qs-run.sh`). Screens on the NVIDIA card, or a crash right after start,
 keep the normal setup. To force either way: `HALO_EGL=default` or `HALO_EGL=mesa` in `~/.config/environment.d/halo.conf`.
 **Fingerprint:** with `fprintd` and a finger enrolled (`fprintd-enroll`), the lock also takes the fingerprint.
+
+## Update
+
+```sh
+halo update --check   # is there anything new?
+halo update           # pull the repo you installed from and install again
+```
+
+Files you never touched are replaced; a file you edited is moved to `~/halo-backup-DATE/` first (the summary
+names each one), and files HALO no longer has are taken away. Your settings (`settings.json`), wallpapers and
+calendars stay. What changed is in [`CHANGELOG.md`](CHANGELOG.md); `halo version` says which one you run.
+
+## Uninstall
+
+`halo uninstall` (or `./uninstall.sh` from the repo; `--dry-run` shows what it would do). It stops HALO's
+services, removes every file the installer put in your home (files you edited and your `settings.json` are
+kept in `~/halo-uninstalled-DATE/`), puts back what the installer had backed up, and prints the `--remove`
+command for each root step you had run. Run it from a TTY or log out right after: the bar and lock stop with it.
+Packages stay installed.
+
+## When something breaks
+
+- `halo problems`: what went wrong lately (panels that couldn't read their data, services that crashed,
+  missing packages, the shell's warnings).
+- `Super+Ctrl+Alt+R` restarts the shell; `halo safe on` keeps only the basic parts (wallpaper, bar,
+  notifications, OSD, launcher) until `halo safe off`.
+- `Super+Ctrl+Alt+L` replaces a lock screen that stopped answering with hyprlock.
+- To report it: open an issue and paste `halo report` (versions, machine, status and problems; your user,
+  host, home folder and network names are taken out — read it before you paste it).
+
+## Not tested yet
+
+HALO is used every day on one machine: an HP OMEN laptop, Intel CPU + NVIDIA GPU, one 2560×1600 screen.
+These are written for, but nobody has tried them yet; reports are very welcome:
+
+- AMD CPUs and GPUs (temperatures, fan readings, the GPU in the system panel)
+- several monitors, and desktops (brightness over DDC/CI)
+- fingerprint unlock
+- fan control on HP models other than the OMEN, and EndeavourOS / other Arch-based systems
+
+## FAQ
+
+**The wallpaper doesn't move.** On purpose, while you run on battery, while a window is open on that workspace,
+or while something is fullscreen: it would redraw behind your windows 30 times a second for nothing.
+
+**The screen goes dark / locks too soon (or never).** Settings → Power: idle times, on battery and on AC.
+
+**I use Alt (or another layout) for my window manager keys.** Settings → Keys → main modifier: every bind and
+every key hint on screen follow it. Any bind can be changed there too.
+
+**An app opens in the wrong terminal / browser.** Settings → Apps. If the chosen app isn't installed, HALO
+opens the first installed one it knows.
+
+**Games run badly or the laptop gets hot.** Game mode (`Super+G`) turns off blur and animations; on a laptop
+with two GPUs, start games on the dedicated one (Steam: `prime-run %command%` or
+`__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia %command%`) and cap their frame rate.
+
+**The shell is gone.** `Super+Ctrl+Alt+R`, or `halo rescue` from a terminal (`Ctrl+Alt+F3` for a TTY).
+
+## License
+
+[MIT](LICENSE). The bundled fonts keep their own license, the SIL Open Font License (next to them in
+`common/fonts/`); the interface sounds are synthesised by HALO itself (`tools/make-sounds.py`).
 
 ## Layout
 

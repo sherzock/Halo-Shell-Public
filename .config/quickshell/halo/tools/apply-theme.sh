@@ -76,6 +76,13 @@ SPICE="$HOME/.config/spicetify/Themes/hypr"
 if [[ -x $HOME/.spicetify/spicetify && -d $SPICE && -f $BASE/theme/spicetify.ini ]]; then
     sed 's/=\( *\)#/=\1/' "$BASE/theme/spicetify.ini" > "$SPICE/color.ini"
     CMD=refresh; [[ -f /opt/spotify/Apps/xpui.spa ]] && CMD="backup apply"
+    # select the theme on a fresh install (2026-11-28: user.css now ships with HALO); a theme you picked yourself
+    # (anything but empty / spicetify's defaults) is left alone
+    cur="$("$HOME/.spicetify/spicetify" config current_theme 2>/dev/null | tail -n1)"
+    if [[ $cur != hypr && ( -z $cur || $cur == SpicetifyDefault || $cur == Default || $cur == marketplace ) ]]; then
+        "$HOME/.spicetify/spicetify" config current_theme hypr color_scheme base inject_css 1 replace_colors 1 >/dev/null 2>&1
+        CMD="backup apply"
+    fi
     ( "$HOME/.spicetify/spicetify" $CMD -n >/dev/null 2>&1 & ) 9>&-
 fi
 # ncspot + Telegram (read theme/kitty.conf)

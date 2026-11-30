@@ -292,7 +292,7 @@ Scope {
                             e.accepted = true
                         }
                     }
-                    Text { anchors.verticalCenter: parent.verticalCenter; visible: !field.text; text: "search wallpapers"; font: field.font; color: Qt.alpha(Theme.peri2, 0.55) }
+                    Text { anchors.verticalCenter: parent.verticalCenter; visible: !field.text; text: "search wallpapers"; font: field.font; color: Theme.light ? Qt.alpha(Theme.peri, 0.8) : Qt.alpha(Theme.peri2, 0.55) }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.alpha(Theme.glow, 0.35) }
                 }
 

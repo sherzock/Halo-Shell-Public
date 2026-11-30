@@ -1,0 +1,20 @@
+# The same gate as HALO's own pre-commit hook (.config/hypr/scripts/rice-check.sh --all): QML syntax with Qt6's
+# qmllint, Lua, shell (bash -n + shellcheck errors), Python and JSON, and the design lint on the panels.
+# On Arch, so the tools match what HALO runs on.
+name: check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed git qt6-declarative lua shellcheck jq python
+      - uses: actions/checkout@v4
+      - name: rice-check
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          RICE_ROOT="$GITHUB_WORKSPACE" bash .config/hypr/scripts/rice-check.sh --all

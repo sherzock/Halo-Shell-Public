@@ -61,9 +61,9 @@ FocusScope {
     // ---------- agenda ----------
     property var days: ({})
     function loadAgenda() { agendaProc.command = ["python3", Sys.scripts + "/agenda-backend.py", "month", monthKey]; agendaProc.running = true }
-    Process {
+    Proc { part: "hub";
         id: agendaProc
-        stdout: StdioCollector { onStreamFinished: { try { v.days = JSON.parse(text).days || {} } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { v.days = JSON.parse(text).days || {} } catch (e) { agendaProc.bad(e, text) } } }
     }
     readonly property var events: (days[iso(sel)] || []).slice().sort((a, b) => (a.time || "").localeCompare(b.time || ""))
     function addEvent(t) {
@@ -86,9 +86,9 @@ FocusScope {
         weatherProc.command = ["python3", Sys.scripts + "/weather-backend.py"].concat(force ? ["--force"] : [])
         weatherProc.running = true
     }
-    Process {
+    Proc { part: "hub";
         id: weatherProc
-        stdout: StdioCollector { onStreamFinished: { try { const w = JSON.parse(text); if (!w.error) v.weather = w } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { const w = JSON.parse(text); if (!w.error) v.weather = w } catch (e) { weatherProc.bad(e, text) } } }
     }
 
     // ---------- timer ----------

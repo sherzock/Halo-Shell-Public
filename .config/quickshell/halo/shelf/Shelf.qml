@@ -157,7 +157,7 @@ Scope {
         scrubProc.running = true
         flash("stripping metadata…")
     }
-    Process {
+    Proc { part: "shelf";
         id: scrubProc
         property int index: -1
         stdout: StdioCollector {
