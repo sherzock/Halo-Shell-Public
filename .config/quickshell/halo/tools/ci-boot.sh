@@ -11,6 +11,7 @@
 # Exit 0 = all good; the log stays in $CI_BOOT_LOG (default /tmp/halo-ci-boot.log).
 set -uo pipefail
 LOG="${CI_BOOT_LOG:-/tmp/halo-ci-boot.log}"
+: > "$LOG"   # a log left by an earlier run must not pass for this one
 fail=0
 bad() { echo "✗ $*"; fail=1; }
 good() { echo "✓ $*"; }
@@ -63,6 +64,8 @@ else
 fi
 
 # ---- 3. the log ----
+# no log = the shell never ran (no display): nothing to read, and saying "no errors" would be a false pass
+if [[ ! -s $LOG ]]; then bad "no shell log ($LOG): the shell never started"; exit 1; fi
 # expected without Hyprland / hardware / services: Hyprland IPC, PipeWire, NetworkManager, UPower, BlueZ, MPRIS,
 # logind, the notification server name (none taken here), Qt's locale note
 ignore='HYPRLAND_INSTANCE_SIGNATURE|[Hh]yprland|pipewire|PipeWire|NetworkManager|UPower|upower|[Bb]lue[Zz]|bluez|logind|org\.freedesktop|MPRIS|Mpris|dbus|DBus|locale|UTF-8|reconfigure your locale|manual|for more information|Saving logs|Launching config|Shell ID|Failed to start IPC|xdg-desktop-portal|No such file or directory.*(sys/class|proc)|Theme sound|paplay|pw-|wpctl|nmcli|brightnessctl|ddcutil|playerctl|powerprofilesctl|cava'

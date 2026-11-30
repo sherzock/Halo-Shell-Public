@@ -27,7 +27,11 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Base
-        run: pacman -Syu --noconfirm --needed git sway jq dbus
+        # sway ships with a file capability (cap_sys_nice) the CI container may not grant: exec then fails with
+        # "Operation not permitted" (2026-11-30, run #3). The test needs no priority boost: drop it.
+        run: |
+          pacman -Syu --noconfirm --needed git sway jq dbus libcap
+          setcap -r "$(command -v sway)" 2>/dev/null || true
       - uses: actions/checkout@v4
       - name: Packages (what install.sh asks for)
         run: |

@@ -4,6 +4,7 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- CI boot: drop sway's file capability in the container (exec failed: Operation not permitted); ci-boot.sh fails when the shell never wrote a log instead of passing the QML check, and starts from an empty log
 - hub comes out of the island wherever the bar is: under a top bar, over a bottom one, beside a side bar centred on the island; slides and grows from that side, goes back the same way
 - bar: content clipped at the bar's edge (the island's and cava's glow spilled past a floating / compact bar); only the overshoot lines go beyond
 - desktop: the layout scales to the width a side bar leaves (was only pushed over, so the commit grid ran off the right edge)
