@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# Lógica del menú Wi-Fi (panel de Quickshell ~/.config/quickshell/wifi-menu), sobre nmcli.
-#   state                  → JSON: radio, red actual, IP, redes visibles (una por SSID), VPNs
-#   rescan                 → pide un escaneo y espera a que termine (~3 s)
-#   details                → JSON con IP, puerta de enlace, DNS, canal y velocidad de la red actual
-#   connect SSID [PASS]    → conecta (perfil guardado si existe; si falla con PASS, la actualiza)
-#   hidden SSID [PASS]     → conecta a una red oculta
+# Wi-Fi menu logic (Quickshell panel ~/.config/quickshell/wifi-menu), on top of nmcli.
+#   state                  → JSON: radio, current network, IP, visible networks (one per SSID), VPNs
+#   rescan                 → asks for a scan and waits for it to finish (~3 s)
+#   details                → JSON with IP, gateway, DNS, channel and speed of the current network
+#   connect SSID [PASS]    → connects (saved profile if there is one; if it fails with PASS, updates it)
+#   hidden SSID [PASS]     → connects to a hidden network
 #   disconnect | forget SSID | copy-password SSID | radio on|off | vpn UUID up|down | editor [SSID]
-# Las acciones notifican el resultado y refrescan el módulo de waybar; salen con 0 si todo fue bien.
+# Actions notify the result and refresh the waybar module; they exit 0 if all went well.
 set -uo pipefail
 
 APP="Wi-Fi"
 SIG=8
 
 notify() { notify-send -a "$APP" -h boolean:suppress-sound:true -h "string:x-canonical-private-synchronous:$APP" "$1" "${2:-}" || true; }
-refresh_waybar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 & }   # la barra (Quickshell) relee wifi/bt
+refresh_waybar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 & }   # the bar (Quickshell) re-reads wifi/bt
 err_text() { sed 's/^Error: //' <<<"$1" | head -n2; }
 
 dev="$(nmcli -t -f DEVICE,TYPE dev status | awk -F: '$2=="wifi"{print $1; exit}')"
 radio_on() { [[ "$(nmcli -t -f WIFI g)" == "enabled" ]]; }
 current_ip() { nmcli -g IP4.ADDRESS dev show "$dev" 2>/dev/null | head -n1 | cut -d/ -f1; }
 
-# SSID -> UUID de los perfiles Wi-Fi guardados (una sola llamada a nmcli para todos)
+# SSID -> UUID of the saved Wi-Fi profiles (a single nmcli call for all)
 declare -A SAVED=()
 load_saved() {
   local uuid type ssid args=()
@@ -40,10 +40,10 @@ state() {
   load_saved
   local saved_json
   saved_json="$(for s in "${!SAVED[@]}"; do printf '%s\n' "$s"; done | jq -R . | jq -sc .)"
-  local vpns   # las de Proton VPN van en su propia sección (vpn-backend.sh)
+  local vpns   # Proton VPN ones go in their own section (vpn-backend.sh)
   vpns="$(nmcli -e no -t -f TYPE,UUID,ACTIVE,NAME con show | awk -F: '($1=="vpn"||$1=="wireguard") && $4 !~ /^ProtonVPN /' \
           | jq -R 'split(":") | {uuid:.[1], active:(.[2]=="yes"), name:(.[3:]|join(":"))}' | jq -sc .)"
-  # IN-USE:SIGNAL:SECURITY:SSID (el SSID va último: puede contener ':')
+  # IN-USE:SIGNAL:SECURITY:SSID (the SSID goes last: it can contain ':')
   nmcli -e no -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list ifname "$dev" --rescan no 2>/dev/null \
   | jq -R --argjson saved "$saved_json" --argjson vpns "$vpns" --arg ip "$(current_ip)" -s '
       split("\n") | map(select(length > 0) | split(":")
@@ -70,8 +70,8 @@ details() {
     '{ip:$ip, gateway:$gw, dns:$dns, channel:$chan, rate:$rate, signal:$sig}'
 }
 
-# Conecta a una red nueva; si falla, borra el perfil que nmcli acaba de crear (p.ej. contraseña mala)
-connect_new() {  # ssid pass [args extra]
+# Connects to a new network; if it fails, deletes the profile nmcli just created (e.g. wrong password)
+connect_new() {  # ssid pass [extra args]
   local ssid="$1" pw="$2" out before; shift 2
   local args=(dev wifi connect "$ssid" ifname "$dev" "$@")
   [[ -n "$pw" ]] && args+=(password "$pw")
@@ -104,8 +104,11 @@ case "$cmd" in
   disconnect)
     ssid="$(nmcli -e no -t -f IN-USE,SSID dev wifi list ifname "$dev" --rescan no | awk '/^\*:/{sub(/^\*:/,""); print; exit}')"
     nmcli dev disconnect "$dev" &>/dev/null && notify "Disconnected from $ssid"; refresh_waybar ;;
-  forget)
-    load_saved; [[ -n "${SAVED[$1]:-}" ]] && nmcli con delete uuid "${SAVED[$1]}" &>/dev/null && notify "Forgot $1"; refresh_waybar ;;
+  forget)   # 2026-11-30: a failure is reported (stderr + exit 1) instead of looking like it worked
+    load_saved; uuid="${SAVED[$1]:-}"
+    [[ -n $uuid ]] || { echo "$1 is not saved" >&2; exit 1; }
+    if out="$(nmcli con delete uuid "$uuid" 2>&1)"; then notify "Forgot $1"; refresh_waybar
+    else refresh_waybar; err_text "$out" >&2; exit 1; fi ;;
   copy-password)
     load_saved; psk="$(nmcli -s -g 802-11-wireless-security.psk con show uuid "${SAVED[$1]:-x}" 2>/dev/null)"
     if [[ -n "$psk" ]]; then printf '%s' "$psk" | wl-copy && notify "Password for $1 copied"

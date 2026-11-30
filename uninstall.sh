@@ -44,7 +44,7 @@ if [[ -s $MANIFEST ]]; then
 elif git -C "$HERE" rev-parse --git-dir >/dev/null 2>&1 && [[ -f $HERE/install.sh ]]; then
   echo "(no manifest: using this repo's file list; a file that differs from the repo counts as yours)"
   while IFS= read -r -d '' f; do
-    case "$f" in README.md|install.sh|uninstall.sh|try.sh|LICENSE|CHANGELOG.md|.gitignore|.gitattributes|.github/*) continue ;; esac
+    case "$f" in README.md|install.sh|uninstall.sh|try.sh|LICENSE|CHANGELOG.md|SECURITY.md|.gitignore|.gitattributes|.github/*) continue ;; esac
     files["$f"]="$(sum "$HERE/$f")"
   done < <(git -C "$HERE" ls-files -z)
 else

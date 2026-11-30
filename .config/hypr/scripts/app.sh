@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# app.sh browser|terminal|files|editor [args…] — abre la app por defecto (2026-11-14).
-# La elige Settings → Apps (settings.json apps.<tipo>); si no hay nada, la de siempre.
-# Las de terminal (nvim, yazi…) se abren dentro del terminal elegido.
-#   app.sh list → JSON con las candidatas instaladas de cada tipo (lo lee el panel)
+# app.sh browser|terminal|files|editor [args…] — opens the default app (2026-11-14).
+# Chosen in Settings → Apps (settings.json apps.<kind>); if nothing is set, the usual one.
+# Terminal ones (nvim, yazi…) open inside the chosen terminal.
+#   app.sh list → JSON with the installed candidates of each kind (the panel reads it)
 #   app.sh run [--hold] [--cwd DIR] CMD… → CMD inside the chosen terminal (2026-11-27: nothing calls kitty
 #       directly any more; each terminal takes its command its own way). --hold keeps it open after.
 # Fallback (2026-11-27): the chosen app, else the default, else the first installed candidate — a machine

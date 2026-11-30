@@ -1,7 +1,7 @@
-# Panel de Quickshell residente (2026-11-14): abre al instante por IPC en vez de arrancar un proceso
-# (~700 ms). Lo arranca hyprland.lua al iniciar para los de waybar/scripts/qs-resident.list; qs-menu.sh
-# lo usa si está activo y si no, lanza el panel como siempre. "-c NOMBRE -n" (no "-n -c"): así los
-# pkill de los menús normales ('-n -c NOMBRE$') no lo matan; se cierra por IPC (close-menus.sh).
+# Resident Quickshell panel (2026-11-14): opens at once through IPC instead of starting a process
+# (~700 ms). hyprland.lua starts it at login for the ones in waybar/scripts/qs-resident.list; qs-menu.sh
+# uses it if it's running, and otherwise starts the panel as always. "-c NAME -n" (not "-n -c"): that way
+# the normal menus' pkill ('-n -c NAME$') doesn't kill it; it's closed through IPC (close-menus.sh).
 [Unit]
 Description=Resident Quickshell panel %i
 PartOf=graphical-session.target

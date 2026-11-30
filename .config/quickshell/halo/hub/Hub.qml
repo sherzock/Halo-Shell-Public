@@ -7,7 +7,10 @@
 // The old "battery" tab lives in Control now (the mockup puts charge + power profile there); "privacy"
 // becomes its own screen in phase 7 and "settings" stays the old panel until then (see docs/PLAN.md).
 //
-// Look: a Panel (overshoot corners) 1040 × 652 mockup px, 12 px under the bar, drops in (.5 s). Tabs
+// Look: a Panel (overshoot corners) 1040 × 652 mockup px, 12 px under the bar, drops in (.5 s).
+// It comes out of the island wherever the bar is (2026-11-30, Shared.barEdge): top → under it, dropping;
+// bottom → over it, rising; left / right → beside the bar, centred on the island, sliding out sideways. It
+// grows a touch from that side too, and goes back the same way. Tabs
 // "01 Today" with a gliding underline (.35 s overshoot); a tab's content fades up 8 px (.4 s).
 // Keys: Ctrl+Tab / Ctrl+⇧Tab or Ctrl+PgDn/PgUp next/prev tab, Alt+1…N go to a tab, Ctrl+P the Privacy
 // screen, Ctrl+, Settings (tiles in Control, 2026-11-25), Esc closes (or
@@ -233,22 +236,42 @@ Scope {
                 id: panel
                 padding: 0
                 width: Theme.s(1040); height: Theme.s(652)
+                // the bar's edge: where the island is, so where the panel comes from (dx / dy point at it)
+                readonly property string edge: Shared.barLoaded ? Shared.barEdge : "top"
+                readonly property int dx: edge === "left" ? -1 : edge === "right" ? 1 : 0
+                readonly property int dy: edge === "top" ? -1 : edge === "bottom" ? 1 : 0
                 // 22, not 12 (2026-11-27): s(12) ≈ Hyprland's gaps_out + border, so the panel's top edge lined up
-                // with the windows' and read as one of them; a clear step lower reads as floating over them
-                x: (parent.width - width) / 2; y: Theme.s(22)
+                // with the windows' and read as one of them; a clear step away reads as floating over them.
+                // The window already leaves the bar's room (exclusionMode Normal).
+                readonly property real gap: Theme.s(22)
+                x: dx < 0 ? gap : dx > 0 ? parent.width - width - gap : (parent.width - width) / 2
+                y: dy < 0 ? gap : dy > 0 ? parent.height - height - gap : (parent.height - height) / 2
                 fill: Theme.light ? Theme.panelFill : Qt.rgba(8 / 255, 7 / 255, 16 / 255, 0.86)
-                transform: Translate { id: dropShift }
-                // closing: the view leaves first (bottom up, Enter's exit), the panel lifts 10 px and fades
+                transform: [
+                    Translate { id: dropShift },
+                    Scale {   // grows from the island's side
+                        id: grow
+                        origin.x: panel.dx < 0 ? 0 : panel.dx > 0 ? panel.width : panel.width / 2
+                        origin.y: panel.dy < 0 ? 0 : panel.dy > 0 ? panel.height : panel.height / 2
+                        yScale: xScale
+                    }
+                ]
+                // closing: the view leaves first (bottom up, Enter's exit), the panel goes back towards the island
+                // 10 px and fades
                 ParallelAnimation {
                     id: lift
                     NumberAnimation { target: panel; property: "opacity"; to: 0; duration: 340; easing.type: Easing.InQuad }
-                    NumberAnimation { target: dropShift; property: "y"; to: -Theme.s(10); duration: 340; easing.type: Easing.InCubic }
+                    NumberAnimation { target: dropShift; property: "x"; to: panel.dx * Theme.s(10); duration: 340; easing.type: Easing.InCubic }
+                    NumberAnimation { target: dropShift; property: "y"; to: panel.dy * Theme.s(10); duration: 340; easing.type: Easing.InCubic }
+                    NumberAnimation { target: grow; property: "xScale"; to: 0.985; duration: 340; easing.type: Easing.InCubic }
                     onFinished: if (!hub.open) win.shown = false
                 }
                 ParallelAnimation {
                     id: drop
                     NumberAnimation { target: panel; property: "opacity"; from: 0; to: 1; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
-                    NumberAnimation { target: dropShift; property: "y"; from: -Theme.s(14); to: 0; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
+                    NumberAnimation { target: dropShift; property: "x"; from: panel.dx * Theme.s(14); to: 0; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
+                    NumberAnimation { target: dropShift; property: "y"; from: panel.dy * Theme.s(14); to: 0; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
+                    NumberAnimation { target: grow; property: "xScale"; from: 0.97; to: 1; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
                 }
                 MouseArea { anchors.fill: parent }   // clicks inside stay inside
 

@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-# git-backend.py — datos de git para el rice (una línea JSON por llamada).
-# Rejilla de commits del escritorio (desktop/Commits.qml):
+# git-backend.py — git data for the rice (one JSON line per call).
+# Commit grid on the desktop (desktop/Commits.qml):
 #   git-backend.py contrib                 {"days": {"YYYY-MM-DD": n}, "total", "streak", "best", "today", "repos": [...]}
-#                                          (tus commits del último año en todos los repos locales; caché 10 min)
-# Visor de repos (quickshell/repo, repo.sh):
-#   git-backend.py root PATH               {"root"} o {"error"}
-#   git-backend.py status REPO             HEAD, upstream, estado (merge/rebase/…), archivos, ayuda en frases
-#   git-backend.py graph REPO [N]          últimos N commits de todas las ramas con carriles para dibujar el grafo
-#   git-backend.py branches REPO           ramas locales/remotas/tags con adelante/atrás respecto a HEAD
-#   git-backend.py commit REPO SHA         mensaje, autor, archivos (+/-)
+#                                          (your commits of the last year in every local repo; 10 min cache)
+# Repo viewer (quickshell/repo, repo.sh):
+#   git-backend.py root PATH               {"root"} or {"error"}
+#   git-backend.py status REPO             HEAD, upstream, state (merge/rebase/…), files, help in sentences
+#   git-backend.py graph REPO [N]          last N commits of every branch with lanes to draw the graph
+#   git-backend.py branches REPO           local/remote branches and tags with ahead/behind against HEAD
+#   git-backend.py commit REPO SHA         message, author, files (+/-)
 #   git-backend.py diff REPO KIND PATH [SHA]   KIND = work | staged | commit | untracked
-#   git-backend.py files REPO              archivos del repo con su estado
-#   git-backend.py filelog REPO PATH       historial de un archivo (--follow)
-#   git-backend.py preview REPO BRANCH     simulación de merge (git merge-tree): ff, commits, conflictos, sin tocar nada
-#   git-backend.py conflicts REPO          archivos en conflicto + qué es "ours"/"theirs" en esta operación
-#   git-backend.py conflict REPO PATH      el archivo partido en trozos: texto y conflictos (ours/base/theirs)
-#   git-backend.py resolve REPO PATH JSON  aplica {id: ours|theirs|both|both-rev|base} y reescribe el archivo
-#   git-backend.py do REPO ACTION [ARGS]   acciones (ver ACTIONS); siempre sin preguntar al terminal
+#   git-backend.py files REPO              the repo's files with their status
+#   git-backend.py filelog REPO PATH       a file's history (--follow)
+#   git-backend.py preview REPO BRANCH     merge simulation (git merge-tree): ff, commits, conflicts, touching nothing
+#   git-backend.py conflicts REPO          conflicted files + what "ours"/"theirs" mean in this operation
+#   git-backend.py conflict REPO PATH      the file split in pieces: text and conflicts (ours/base/theirs)
+#   git-backend.py resolve REPO PATH JSON  applies {id: ours|theirs|both|both-rev|base} and rewrites the file
+#   git-backend.py do REPO ACTION [ARGS]   actions (see ACTIONS); never asking on the terminal
 #   (2026-11-17) reflog REPO · newfiles REPO [DIR] · scan REPO staged|push · stashes REPO · images REPO KIND PATH [SHA]
-#   compare REPO A B · rewrite REPO BASE PLANJSON · dirty REPO (barra: cambios sin commit / commits sin subir)
+#   compare REPO A B · rewrite REPO BASE PLANJSON · dirty REPO (bar: uncommitted changes / unpushed commits)
 import datetime as dt, json, os, re, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
@@ -89,7 +89,7 @@ def ago(ts):
     return f"{int(d // (86400 * 365))} y"
 
 
-# ======================= rejilla de commits =======================
+# ======================= commit grid =======================
 def contrib(force=False):
     try:
         if not force and time.time() - os.path.getmtime(CONTRIB) < 600:
@@ -105,7 +105,7 @@ def contrib(force=False):
         if os.path.isdir(os.path.join(extra, ".git")) and extra not in repos:
             repos.append(extra)
     gdirs = [(r, None) for r in repos]
-    for d in sorted(os.listdir(HOME)):                          # repos bare en ~ (dotfiles, halo)
+    for d in sorted(os.listdir(HOME)):                          # bare repos in ~ (dotfiles, halo)
         if home_bare(os.path.join(HOME, d)):
             gdirs.append((HOME, os.path.join(HOME, d)))
     me = set()
@@ -116,7 +116,7 @@ def contrib(force=False):
     days, per = {}, []
     for repo, gdir in gdirs:
         base = ["git", "--git-dir", gdir, "--work-tree", repo] if gdir else ["git", "-C", repo]
-        for k in ("user.email", "user.name"):       # identidad local del repo, si tiene
+        for k in ("user.email", "user.name"):       # the repo's local identity, if it has one
             v = subprocess.run(base + ["config", k], capture_output=True, text=True).stdout.strip()
             if v: me.add(v.lower())
         r = subprocess.run(base + ["log", "--all", "--no-merges", f"--since={since}", "--format=%ae%x00%an%x00%ad",
@@ -132,7 +132,7 @@ def contrib(force=False):
     today = dt.date.today()
     streak, d = 0, today
     if not days.get(d.isoformat()):
-        d -= dt.timedelta(days=1)           # la racha no se rompe hasta que acaba el día de hoy
+        d -= dt.timedelta(days=1)           # the streak doesn't break until today ends
     while days.get(d.isoformat()):
         streak += 1; d -= dt.timedelta(days=1)
     best = run = 0
@@ -151,7 +151,7 @@ def contrib(force=False):
     return res
 
 
-# ======================= visor de repos =======================
+# ======================= repo viewer =======================
 def gitdir(repo):
     return git(repo, "rev-parse", "--absolute-git-dir").strip()
 
@@ -164,7 +164,7 @@ def read(p):
 
 
 def op_state(repo, gd, head_name):
-    """Operación en curso y qué significan ours/theirs en ella."""
+    """The operation in progress and what ours/theirs mean in it."""
     if os.path.isdir(os.path.join(gd, "rebase-merge")) or os.path.isdir(os.path.join(gd, "rebase-apply")):
         d = os.path.join(gd, "rebase-merge") if os.path.isdir(os.path.join(gd, "rebase-merge")) else os.path.join(gd, "rebase-apply")
         name = read(os.path.join(d, "head-name")).replace("refs/heads/", "") or "detached"
@@ -203,7 +203,7 @@ UNMERGED = {"UU": "both modified", "AA": "both added", "DD": "both deleted", "AU
 
 def status(repo):
     gd = gitdir(repo)
-    raw = git(repo, "status", "--porcelain=v2", "-z", "--branch", "--untracked-files=" + untracked_mode(repo))   # carpetas nuevas = 1 línea
+    raw = git(repo, "status", "--porcelain=v2", "-z", "--branch", "--untracked-files=" + untracked_mode(repo))   # new folders = 1 line
     br = {"head": "", "oid": "", "upstream": "", "ahead": 0, "behind": 0}
     staged, unstaged, untracked, conflicted = [], [], [], []
     parts = raw.split("\0")
@@ -242,7 +242,7 @@ def status(repo):
     fetch_t = os.path.getmtime(os.path.join(gd, "FETCH_HEAD")) if os.path.exists(os.path.join(gd, "FETCH_HEAD")) else 0
     head_subject = git(repo, "log", "-1", "--format=%s", ok=(0, 128)).strip()
     remotes = [r for r in git(repo, "remote").split() if r]
-    # ---- ayuda: dónde estás y qué toca ----
+    # ---- help: where you are and what comes next ----
     help_ = []
     if st["op"] == "merge":
         help_.append(f"You're in the middle of merging {st['other']} into {head_name}.")
@@ -318,8 +318,8 @@ def graph(repo, n=400):
         commits.append({"sha": p[0], "parents": p[1].split(), "author": p[2], "t": int(p[3] or 0), "subject": p[4], "refs": p[5]})
     head = git(repo, "rev-parse", "-q", "--verify", "HEAD", ok=(0, 1)).strip()
     chain = set(git(repo, "rev-list", "--first-parent", f"-n{n * 2}", "HEAD", ok=(0, 128)).split()) if head else set()
-    # sha esperado en cada carril (None = libre) y si es la cadena de HEAD; el carril 0 se reserva para HEAD,
-    # así su historia baja recta por la izquierda aunque haya puntas de otras ramas más nuevas
+    # expected sha in each lane (None = free) and whether it's HEAD's chain; lane 0 is kept for HEAD,
+    # so its history runs straight down the left even if other branches have newer tips
     lanes, strong_l = ([head], [True]) if head and any(c["sha"] == head for c in commits) else ([], [])
     rows, maxc = [], 0
 
@@ -333,16 +333,16 @@ def graph(repo, n=400):
         before = list(lanes)
         col = before.index(sha) if sha in before else slot()
         segs = []
-        for j, s in enumerate(before):          # mitad de arriba: lo que llega y lo que solo pasa
+        for j, s in enumerate(before):          # top half: what arrives and what only passes through
             if s is None: continue
             if s == sha: segs.append([j, 0, col, 0.5, strong_l[j] and strong])
             else: segs.append([j, 0, j, 1, strong_l[j]])
         for j, s in enumerate(before):
             if s == sha: lanes[j] = None; strong_l[j] = False
-        for n, p in enumerate(ps):              # mitad de abajo: hacia los padres
+        for n, p in enumerate(ps):              # bottom half: towards the parents
             st = n == 0 and strong and p in chain
             if p in lanes and st and lanes.index(p) != col and lanes[col] is None:
-                # la cadena de HEAD no cambia de carril: el otro carril que esperaba a este padre converge aquí
+                # HEAD's chain doesn't change lanes: the other lane that was waiting for this parent converges here
                 k = lanes.index(p)
                 for sg in segs:
                     if sg[0] == k and sg[1] == 0 and sg[2] == k and sg[3] == 1: sg[2] = col
@@ -381,7 +381,7 @@ def branches(repo):
             item["merged"] = name in merged and name != head
             if has_head and name != head:
                 lr = git(repo, "rev-list", "--left-right", "--count", f"HEAD...{name}", ok=(0, 128)).split()
-                if len(lr) == 2: item["behind"], item["ahead"] = int(lr[0]), int(lr[1])   # ahead = commits que trae
+                if len(lr) == 2: item["behind"], item["ahead"] = int(lr[0]), int(lr[1])   # ahead = commits it brings
             out["local"].append(item)
         elif full.startswith("refs/remotes/"):
             out["remote"].append(item)
@@ -572,7 +572,7 @@ def resolve(repo, path, choices):
     return {"path": path, "left": left}
 
 
-# acciones: nombre → (args de git, necesita argumento)
+# actions: name → (git args, needs an argument)
 # ---------- 2026-11-17: recovery, new files, secrets, stashes, images, compare, rewrite, bar ----------
 def reflog(repo):
     """Where HEAD has been: every commit / checkout / reset / rebase step, newest first."""

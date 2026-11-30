@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Fondos por tema (awww). Cada modo (claro/oscuro) recuerda su propio fondo; el tema
-# predefinido y el del fondo (wall-light / wall-dark) comparten el del suyo. Con un tema
-# wall-*, cambiar el fondo regenera los colores (apply-theme.sh → make-wall-theme.py).
-#   wallpaper.sh restore   → pone el fondo guardado del tema actual (login / cambio de tema)
-#   wallpaper.sh set FILE  → pone FILE y lo guarda para el tema actual
-#   wallpaper.sh sddm      → copia el fondo actual al tema SDDM y lo instala (lo hace "set" solo)
-#   wallpaper.sh sddm-copy → solo la copia (apply-theme.sh instala el tema después)
-#   wallpaper.sh sync-boot → regenera GRUB y Plymouth con el fondo actual (lo hace "set" solo)
-#   wallpaper.sh current [light|dark] → fondo guardado del modo actual (o del indicado)
-#   wallpaper.sh list      → JSON por línea (ruta, miniatura, paleta, favorito, actual) para el
-#                            panel de temas y fondos (quickshell theme-center, Super+Shift+T)
-#   wallpaper.sh fav FILE  → marca/desmarca FILE como favorito
-#   wallpaper.sh random    → fondo aleatorio (entre favoritos si hay)
+# Wallpapers per theme (awww). Each mode (light/dark) remembers its own wallpaper; the predefined
+# theme and the wallpaper one (wall-light / wall-dark) share their mode's. With a
+# wall-* theme, changing the wallpaper rebuilds the colours (apply-theme.sh → make-wall-theme.py).
+#   wallpaper.sh restore   → sets the saved wallpaper of the current theme (login / theme change)
+#   wallpaper.sh set FILE  → sets FILE and saves it for the current theme
+#   wallpaper.sh sddm      → copies the current wallpaper to the SDDM theme and installs it ("set" does it by itself)
+#   wallpaper.sh sddm-copy → only the copy (apply-theme.sh installs the theme afterwards)
+#   wallpaper.sh sync-boot → rebuilds GRUB and Plymouth with the current wallpaper ("set" does it by itself)
+#   wallpaper.sh current [light|dark] → saved wallpaper of the current mode (or the given one)
+#   wallpaper.sh list      → one JSON per line (path, thumbnail, palette, favourite, current) for the
+#                            themes and wallpapers panel (quickshell theme-center, Super+Shift+T)
+#   wallpaper.sh fav FILE  → marks/unmarks FILE as a favourite
+#   wallpaper.sh random    → a random wallpaper (among favourites if there are any)
 set -uo pipefail
 
 WALL_DIR="$HOME/Backgrounds"
@@ -40,21 +40,21 @@ current() {
   echo "$f"
 }
 
-# Espera a que awww-daemon esté listo (al arrancar sesión se lanzan a la vez)
+# Waits for awww-daemon to be ready (they start at the same time at login)
 wait_daemon() {
   local i
   for i in {1..50}; do awww query &>/dev/null && return 0; sleep 0.1; done
   return 1
 }
 
-apply() {  # file transición
+apply() {  # file transition
   wait_daemon || return 1
-  # La transición "grow" nace donde está el ratón (awww: fracciones, origen abajo-izquierda)
+  # The "grow" transition starts where the mouse is (awww: fractions, origin bottom-left)
   local pos
   pos="$(jq -rn --argjson c "$(hyprctl cursorpos -j 2>/dev/null || echo '{"x":0,"y":0}')" \
                 --argjson m "$(hyprctl monitors -j 2>/dev/null | jq '.[] | select(.focused)')" \
           '"\(($c.x - $m.x) / ($m.width / $m.scale) * 100 | floor / 100),\(1 - ($c.y - $m.y) / ($m.height / $m.scale) | . * 100 | floor / 100)"' 2>/dev/null)"
-  # En el escritorio se pinta la versión tratada (scripts/wall-treat.sh); lo guardado sigue siendo el original
+  # The desktop shows the treated version (scripts/wall-treat.sh); what's saved is still the original
   local shown
   shown="$("$BASE/scripts/wall-treat.sh" "$1" 2>/dev/null)"
   [[ -f "$shown" ]] || shown="$1"
@@ -62,7 +62,7 @@ apply() {  # file transición
     --transition-pos "${pos:-center}" &>/dev/null
   # the desktop widget re-reads the wallpaper luminance only when this file changes (no polling)
   printf '%s\n' "$shown" > "${XDG_RUNTIME_DIR:-/tmp}/wall-shown"
-  # la página de inicio del navegador usa el mismo fondo (scripts/startpage.py)
+  # the browser's start page uses the same wallpaper (scripts/startpage.py)
   (setsid "$BASE/scripts/startpage.py" &>/dev/null &)
 }
 
@@ -73,7 +73,7 @@ set_wall() {
   # with it installed nothing here touches GRUB / Plymouth / SDDM — the old chain below (Tamzen, the old
   # themes) would even put the old GRUB theme back. It only runs where the HALO boot helper isn't installed.
   [[ -x /usr/local/bin/halo-boot-root.sh ]] && return 0
-  if [[ "$(theme)" == wall-* ]]; then   # colores nuevos (también copia el fondo a SDDM)
+  if [[ "$(theme)" == wall-* ]]; then   # new colours (also copies the wallpaper to SDDM)
     (setsid "$BASE/scripts/apply-theme.sh" "$(theme)" --keep-wallpaper &>/dev/null &)
   else
     (sync_sddm "$1" &>/dev/null &)
@@ -81,8 +81,8 @@ set_wall() {
   fi
 }
 
-# Copia reducida del fondo al tema SDDM de este tema (fuente + instalado), para que
-# el login use el mismo fondo. El usuario sddm no puede leer ~/Backgrounds.
+# Reduced copy of the wallpaper into this theme's SDDM theme (source + installed), so
+# the login uses the same wallpaper. The sddm user can't read ~/Backgrounds.
 sddm_name() {
   case "$(theme)" in light) echo "silent light" ;; wall-*) echo "silent-wall wall" ;; *) echo "silent-dark dark" ;; esac
 }
@@ -102,7 +102,7 @@ sync_sddm() {
   sddm_copy "$1" || return 1
   src="$BASE/themes/$dir/sddm/$name/backgrounds"
   dst="/usr/share/sddm/themes/$name/backgrounds"
-  # El tema instalado es de root: se reinstala desde el origen con el helper (sudo NOPASSWD)
+  # The installed theme belongs to root: it's reinstalled from the source with the helper (sudo NOPASSWD)
   if [[ -w "$dst" ]]; then
     install -m 644 "$src/wallpaper.jpg" "$dst/wallpaper.jpg"
   elif [[ -x /usr/local/bin/sddm-theme-root.sh ]]; then
@@ -115,7 +115,7 @@ list_walls() {
     ! -iname 'pfp*' | sort -f
 }
 
-thumb() {  # crea la miniatura si no existe o si la imagen cambió
+thumb() {  # creates the thumbnail if it doesn't exist or the image changed
   local src="$1" out="$THUMB_DIR/$(basename "$1").png"
   if [[ ! -f "$out" || "$src" -nt "$out" ]]; then
     magick "${src}[0]" -thumbnail 480x300^ -gravity center -extent 480x300 "$out" &>/dev/null
@@ -123,7 +123,7 @@ thumb() {  # crea la miniatura si no existe o si la imagen cambió
   echo "$out"
 }
 
-palette() {  # 4 colores dominantes de la miniatura, cacheados junto a ella
+palette() {  # 4 dominant colours of the thumbnail, cached next to it
   local th="$1" out="${1%.png}.colors"
   if [[ ! -f "$out" || "$th" -nt "$out" ]]; then
     magick "$th" -resize 64x64 -colors 4 -unique-colors -depth 8 txt:- 2>/dev/null \

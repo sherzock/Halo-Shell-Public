@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# rice-doctor.sh — salud del escritorio (2026-11-14).
-#   rice-doctor.sh            → informe legible: servicios, errores de config de Hyprland, kitty, deps
-#   rice-doctor.sh json       → lo mismo en JSON (Ajustes → System lo muestra)
-#   rice-doctor.sh failed UNIT → lo llama rice-failed@.service cuando un servicio se rinde tras sus reintentos:
-#                               aviso crítico con botón para reintentarlo
-#   rice-doctor.sh fix        → reinicia los servicios del rice caídos (por nombre exacto, nunca la sesión)
-#   rice-doctor.sh qml        → solo el chequeo de sintaxis QML (útil antes de reiniciar un panel)
+# rice-doctor.sh — desktop health (2026-11-14).
+#   rice-doctor.sh            → readable report: services, Hyprland config errors, kitty, deps
+#   rice-doctor.sh json       → the same as JSON (Settings → System shows it)
+#   rice-doctor.sh failed UNIT → called by rice-failed@.service when a service gives up after its retries:
+#                               a critical notice with a button to retry it
+#   rice-doctor.sh fix        → restarts the rice's failed services (by exact name, never the session)
+#   rice-doctor.sh qml        → only the QML syntax check (useful before restarting a panel)
 set -uo pipefail
 # halo = the HALO shell, every always-on part in one process (quickshell/halo; was rice until 2026-11-25)
 UNITS=(halo hypr-eq battery-alert power-mode clip-guard privacy-watch screensaver-filter usb-watch)
-# paneles residentes sueltos que hacen falta ahora (waybar/scripts/qs-residents.sh → qs-panel@NOMBRE)
+# standalone resident panels needed now (waybar/scripts/qs-residents.sh → qs-panel@NAME)
 while read -r p; do [[ -n $p ]] && UNITS+=("qs-panel@$p"); done < <("$HOME/.config/waybar/scripts/qs-residents.sh" list)
 DEPS=(quickshell hyprctl kitty jq nmcli bluetoothctl wpctl pactl playerctl cliphist wl-copy grim hyprsunset
       hypridle hyprlock fastfetch magick powerprofilesctl)
@@ -22,27 +22,27 @@ failed_units() {
   done
 }
 
-# Errores de sintaxis en los .qml de Quickshell (el qmllint de /usr/bin es otro y no dice nada)
+# Syntax errors in Quickshell's .qml files (the qmllint in /usr/bin is another tool and says nothing)
 qml_errors() {
   local q=/usr/lib/qt6/bin/qmllint
   [[ -x $q ]] || return 0
   find "$HOME/.config/quickshell" -name '*.qml' -print0 \
     | xargs -0 -P8 -n4 "$q" 2>&1 | grep -F '[syntax]' | sed "s|^Warning: $HOME/.config/quickshell/||; s| \[syntax\]||" | head -5
 }
-# Servicios que se han reiniciado solos desde que arrancaron (fallos que se "curan" sin avisar)
+# Services that restarted by themselves since they started (failures that "heal" silently)
 restarted_units() {
   for u in "${UNITS[@]}"; do
     n=$(systemctl --user show -p NRestarts --value "$u.service" 2>/dev/null)
     [[ ${n:-0} -gt 0 ]] && echo "$u×$n"
   done
 }
-# Errores de los servicios del rice en las últimas 24 h
+# Errors of the rice's services in the last 24 h
 recent_errors() {
   local args=(); for u in "${UNITS[@]}"; do args+=(-u "$u.service"); done
   journalctl --user "${args[@]}" -p err --since -24h --no-pager -o cat 2>/dev/null | grep -vc '^\s*$'
 }
 
-# Estado de las partes del rice shell (JSON) o vacío si no contesta (2 intentos: puede estar arrancando)
+# State of the rice shell's parts (JSON), or empty if it doesn't answer (2 tries: it may be starting)
 rice_parts() {
   local r
   for _ in 1 2; do
@@ -80,7 +80,7 @@ case "${1:-report}" in
       log)   "$HOME/.config/hypr/scripts/app.sh" run --hold journalctl --user -u "$u.service" -n 80 --no-pager & disown ;;
     esac ;;
   fix)
-    # vivo pero sin contestar por IPC (menús, OSD y lanzador dependen de eso): se reinicia por nombre exacto
+    # alive but not answering over IPC (menus, OSD and launcher depend on it): restarted by exact name
     if systemctl --user is-active -q rice.service && [[ -z $(rice_parts) ]]; then
       systemctl --user restart rice.service && echo "restarted rice (IPC was not answering)"
     fi

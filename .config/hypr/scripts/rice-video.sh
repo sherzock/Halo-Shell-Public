@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# rice-video.sh — vídeo de demostración para r/unixporn: recorrido guionizado por todo el rice.
-# Empieza con el panel de bienvenida, enseña la letra en el escritorio, la isla dinámica, el
-# lanzador, cada panel (en el de música recorre los presets del ecualizador, con audio),
-# terminales + Alt+Tab + vista general, y pasa a tema claro para abrir y cerrar terminales.
-# Pon música antes (para la letra y la isla). No toques nada mientras graba (~2 min).
-# Sale en ~/Vídeos/Rice/AAAA-MM-DD/demo.mp4 (+ demo-small.mp4 para subir, + demo.gif para el README).
-# Agenda con eventos de ejemplo (HYPR_DEMO, agenda-backend.py), sin puntero, en un workspace vacío;
-# al terminar vuelve al tema y workspace de antes.
+# rice-video.sh — demo video for r/unixporn: a scripted tour of the whole rice.
+# It starts with the welcome panel, shows the lyrics on the desktop, the dynamic island, the
+# launcher, every panel (in the music one it goes through the equaliser presets, with audio),
+# terminals + Alt+Tab + overview, and switches to the light theme to open and close terminals.
+# Put some music on first (for the lyrics and the island). Don't touch anything while it records (~2 min).
+# Output in ~/Videos/Rice/YYYY-MM-DD/demo.mp4 (+ demo-small.mp4 to upload, + demo.gif for the README).
+# Agenda with sample events (HYPR_DEMO, agenda-backend.py), no pointer, on an empty workspace;
+# at the end it goes back to the previous theme and workspace.
 set -uo pipefail
 export HYPR_DEMO=1
 
@@ -26,17 +26,17 @@ close_panels() {
     quickshell ipc -c rice call launcher close >/dev/null 2>&1
     sleep 0.7
 }
-panel() { "$@" >/dev/null 2>&1 & }          # abre un panel sin esperar
+panel() { "$@" >/dev/null 2>&1 & }          # opens a panel without waiting
 type_slow() { wtype -d 70 "$1"; }
 
 orig_ws=$(hyprctl activeworkspace -j | jq .id)
 used=$(hyprctl workspaces -j | jq '.[] | select(.windows > 0) | .id')
 ws=""; for i in {1..10}; do grep -qx "$i" <<<"$used" || { ws=$i; break; }; done
-[[ -n $ws ]] || { echo "No hay ningún workspace vacío (1-10)"; exit 1; }
+[[ -n $ws ]] || { echo "No empty workspace (1-10)"; exit 1; }
 
 EQ="$S/eq-backend.sh"
 eq_orig=$("$EQ" state | jq -c '{on, preset, gains}')
-eq_restore() {   # deja el ecualizador como estaba (preset, o banda a banda si era Custom; y on/off)
+eq_restore() {   # leaves the equaliser as it was (preset, or band by band if it was Custom; and on/off)
     local preset on
     preset=$(jq -r .preset <<<"$eq_orig"); on=$(jq -r .on <<<"$eq_orig")
     if [[ $preset != Custom ]] && "$EQ" state | jq -e --arg p "$preset" '.presets | has($p)' >/dev/null; then
@@ -48,7 +48,7 @@ eq_restore() {   # deja el ecualizador como estaba (preset, o banda a banda si e
 }
 
 pids=""; rec=""; restored=false
-restore() {   # deja el escritorio como estaba (antes de codificar, que tarda)
+restore() {   # leaves the desktop as it was (before encoding, which takes a while)
     $restored && return; restored=true
     [[ -n ${guard:-} ]] && kill "$guard" 2>/dev/null
     close_panels
@@ -63,8 +63,8 @@ restore() {   # deja el escritorio como estaba (antes de codificar, que tarda)
 }
 trap restore EXIT
 
-# Sin puntero; cambiar de tema recarga la config de Hyprland y lo devuelve, así que se repite
-# Esconde el scratchpad (Super+X, workspace especial) si está a la vista: no debe salir en el vídeo
+# No pointer; changing the theme reloads Hyprland's config and brings it back, so it's repeated
+# Hides the scratchpad (Super+X, special workspace) if it's showing: it must not be in the video
 hide_special() {
     local sp
     sp=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .specialWorkspace.name')
@@ -72,18 +72,18 @@ hide_special() {
 }
 zoom() { hyprctl eval "hl.config({cursor={zoom_factor=$1}})" >/dev/null; }
 hide_cursor() { hyprctl eval 'hl.config({cursor={invisible=true}})' >/dev/null; }
-set_theme() {   # cambia de tema y espera a que recarguen barra, kitty, gtk...
+set_theme() {   # changes the theme and waits for the bar, kitty, gtk... to reload
     [[ $(cat "$H/.current_theme" 2>/dev/null) == "$1" ]] && return
     "$H/scripts/apply-theme.sh" "$1" >/dev/null 2>&1; sleep 3
 }
 terminals() {
-    kitty --class rice-shot >/dev/null 2>&1 & pids+=" $!"; sleep 0.9   # el .zshrc ya saca fastfetch
+    kitty --class rice-shot >/dev/null 2>&1 & pids+=" $!"; sleep 0.9   # .zshrc already runs fastfetch
     kitty --class rice-shot nvim "$H/hyprland.lua" >/dev/null 2>&1 & pids+=" $!"; sleep 0.9
     kitty --class rice-shot btop >/dev/null 2>&1 & pids+=" $!"; sleep 2.5
 }
 close_terminals() { kill $pids 2>/dev/null; pids=""; sleep 1; }
 
-# --- Preparación (fuera de cámara) ---
+# --- Preparation (off camera) ---
 close_panels
 hide_special
 set_theme "$dark_theme"
@@ -93,8 +93,8 @@ hide_cursor
 quickshell ipc -c rice call notif clear >/dev/null 2>&1
 sleep 1.5
 
-# Vigilante: si algo (p. ej. un aviso de la terminal del scratchpad) lo saca durante la grabación,
-# se vuelve a esconder al momento
+# Watcher: if something (e.g. a notice from the scratchpad terminal) brings it out during the recording,
+# it's hidden again at once
 ( while :; do
     sp=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .specialWorkspace.name')
     [[ -n $sp ]] && hyprctl dispatch "hl.dsp.workspace.toggle_special(\"${sp#special:}\")" >/dev/null
@@ -105,25 +105,25 @@ guard=$!
 gpu-screen-recorder -w screen -f 60 -a default_output -fallback-cpu-encoding yes -o "$OUT/demo.mp4" >/dev/null 2>&1 &
 rec=$!; sleep 1.5
 
-# --- 1. Bienvenida: el panel de inicio con la X girando ---
+# --- 1. Welcome: the start panel with the spinning X ---
 panel "$S/qs-menu.sh" welcome-menu center; sleep 6; close_panels
 
-# --- 2. Escritorio: reloj + letra sincronizada de lo que suena ---
+# --- 2. Desktop: clock + synced lyrics of what's playing ---
 sleep 4
 
-# --- 3. Isla dinámica de la barra: zoom hacia el centro de la barra (el zoom sigue al puntero
-#        invisible), si no apenas se ve en el vídeo ---
+# --- 3. The bar's dynamic island: zoom to the centre of the bar (the zoom follows the invisible
+#        pointer), otherwise it barely shows in the video ---
 read -r cx cy < <(hyprctl monitors -j | jq -r '.[] | select(.focused) | "\(.x + (.width / .scale / 2 | floor)) \(.y + 12)"')
 disp "hl.dsp.cursor.move({x=$cx, y=$cy})"
 zoom 2.4; sleep 1.2
 island music;  sleep 4.5
 island volume; sleep 2.5
 island play;   sleep 2.5
-island timer;  sleep 3; island timer      # temporizador junto al reloj (otra vez = quitar)
+island timer;  sleep 3; island timer      # timer next to the clock (again = remove)
 island rec;    sleep 3; island rec
 sleep 0.5; zoom 1; sleep 1.2
 
-# --- 4. Lanzador: apps y calculadora ---
+# --- 4. Launcher: apps and calculator ---
 quickshell ipc -c rice call launcher open apps >/dev/null 2>&1; sleep 1.2
 type_slow "spot"; sleep 1.5
 wtype -M ctrl a -m ctrl -k BackSpace; type_slow "=sqrt(2)*128"; sleep 2.5
@@ -142,34 +142,34 @@ for k in 2 3 6 7; do wtype "$k"; sleep 1.3; done; close_panels
 panel "$S/qs-menu.sh" keys-menu; sleep 3; close_panels
 panel "$S/power-menu.sh";       sleep 2.5; close_panels
 
-# --- 6. Ventanas: mosaico, Alt+Tab y vista general ---
+# --- 6. Windows: tiling, Alt+Tab and overview ---
 terminals
-"$S/window-switcher.sh" >/dev/null 2>&1 & sleep 1.2   # el primero se queda con quickshell: en segundo plano
+"$S/window-switcher.sh" >/dev/null 2>&1 & sleep 1.2   # the first one stays with quickshell: in the background
 "$S/window-switcher.sh" >/dev/null 2>&1; sleep 1
 "$S/window-switcher.sh" confirm >/dev/null 2>&1; sleep 1.2
 panel "$S/qs-menu.sh" overview; sleep 3.5; close_panels
 close_terminals
 
-# --- 7. Al tema claro desde el centro de temas (Ctrl+T) ---
+# --- 7. To the light theme from the theme centre (Ctrl+T) ---
 panel "$H/scripts/theme-center.sh"; sleep 2.5
 wtype -M ctrl t -m ctrl; sleep 1.5
 hide_cursor; hide_special; sleep 2.5
 close_panels; sleep 1.5
 
-# --- 8. En claro: terminales que se abren y cierran (animaciones) en el workspace vacío ---
+# --- 8. In light: terminals opening and closing (animations) on the empty workspace ---
 disp "hl.dsp.focus({workspace=$ws})"; sleep 1
 for n in 1 2 3 4; do kitty --class rice-shot >/dev/null 2>&1 & pids+=" $!"; sleep 1.1; done
 sleep 2
 for p in $pids; do kill "$p" 2>/dev/null; sleep 0.8; done; pids=""
 sleep 1.5
 
-# --- 9. De vuelta a oscuro y fin con el escritorio ---
+# --- 9. Back to dark and end on the desktop ---
 set_theme "$dark_theme"; hide_cursor; sleep 3
 
 kill -INT "$rec"; wait "$rec" 2>/dev/null; rec=""
 restore
 echo "Grabado: $OUT/demo.mp4 (codificando versiones ligeras…)"
-# Versión para subir (1080p, ~pocos MB/min) y GIF ligero para el README
+# Version to upload (1080p, a few MB/min) and a light GIF for the README
 ffmpeg -loglevel error -y -i "$OUT/demo.mp4" -vf "scale=1728:-2" -c:v libx264 -preset slow -crf 22 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$OUT/demo-small.mp4" \
     && echo "  demo-small.mp4"
 ffmpeg -loglevel error -y -i "$OUT/demo.mp4" -t 40 -vf "fps=12,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer" "$OUT/demo.gif" \

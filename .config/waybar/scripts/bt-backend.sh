@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Lógica del menú Bluetooth (panel de Quickshell ~/.config/quickshell/bt-menu), sobre bluetoothctl/pactl.
-#   state                         → JSON: encendido, escaneando, dispositivos (conectados, emparejados, nuevos)
+# Bluetooth menu logic (Quickshell panel ~/.config/quickshell/bt-menu), on top of bluetoothctl/pactl.
+#   state                         → JSON: powered, scanning, devices (connected, paired, new)
 #   power on|off | scan | connect MAC | disconnect MAC | pair MAC | trust MAC | untrust MAC
-#   forget MAC | sink MAC | profile MAC PERFIL | disconnect-all | manager
-# Las acciones notifican el resultado y refrescan el módulo de waybar; salen con 0 si todo fue bien.
+#   forget MAC | sink MAC | profile MAC PROFILE | disconnect-all | manager
+# Actions notify the result and refresh the waybar module; they exit 0 if all went well.
 set -uo pipefail
+# bluetoothctl waits forever for bluetoothd when it isn't running (no adapter, a desktop without Bluetooth, bluez
+# not installed): every call gets a deadline (2026-11-30, found on a clean VM); its own --timeout N gets N + 5 s
+bluetoothctl() { local t=5; [[ ${1:-} == --timeout ]] && t=$(( ${2:-30} + 5 )); timeout "$t" "$(type -P bluetoothctl)" "$@"; }
 
 APP="Bluetooth"
 SIG=9
@@ -14,7 +17,7 @@ SCAN_PID_FILE="$CACHE_DIR/waybar_bt_scan.pid"
 mkdir -p "$CACHE_DIR"
 
 notify() { notify-send -a "$APP" -h boolean:suppress-sound:true -h "string:x-canonical-private-synchronous:$APP" "$1" "${2:-}" || true; }
-refresh_waybar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 & }   # la barra (Quickshell) relee wifi/bt
+refresh_waybar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 & }   # the bar (Quickshell) re-reads wifi/bt
 
 bt_powered() { bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; }
 scanning() { [[ -f "$SCAN_PID_FILE" ]] && kill -0 "$(cat "$SCAN_PID_FILE")" 2>/dev/null; }
@@ -24,8 +27,8 @@ stop_scan() {
   bluetoothctl scan off &>/dev/null
 }
 
-# Lee toda la info de un dispositivo en una sola llamada
-# Rellena: D_NAME D_ICON D_PAIRED D_TRUSTED D_CONNECTED D_BATT
+# Reads all of a device's info in a single call
+# Fills: D_NAME D_ICON D_PAIRED D_TRUSTED D_CONNECTED D_BATT
 read_dev() {
   D_NAME="" D_ICON="" D_PAIRED=no D_TRUSTED=no D_CONNECTED=no D_BATT=""
   local k v
@@ -45,7 +48,7 @@ read_dev() {
 
 card_of() { echo "bluez_card.${1//:/_}"; }
 
-# Perfiles de audio de la tarjeta del dispositivo: JSON {active, a2dp, hsp} (mejor de cada tipo)
+# Audio profiles of the device's card: JSON {active, a2dp, hsp} (the best of each kind)
 card_profiles() {
   pactl -f json list cards 2>/dev/null | jq -c --arg c "$(card_of "$1")" '
     [.[] | select(.name == $c)
@@ -56,7 +59,7 @@ card_profiles() {
     | first // null'
 }
 
-# Pone el dispositivo como salida por defecto (espera a que aparezca el sink)
+# Makes the device the default output (waits for the sink to appear)
 set_default_sink() {
   local mac="$1" sink t
   for t in {1..10}; do
@@ -73,7 +76,7 @@ state() {
   while read -r _ mac _; do
     [[ "$mac" =~ ^([0-9A-F]{2}:){5}[0-9A-F]{2}$ ]] || continue
     read_dev "$mac"
-    # Dispositivos descubiertos sin nombre: solo ruido
+    # Discovered devices without a name: just noise
     [[ "$D_PAIRED" != yes && ( -z "$D_NAME" || "$D_NAME" == "${mac//:/-}" ) ]] && continue
     prof=null
     [[ "$D_CONNECTED" == yes && "$D_ICON" == audio-* ]] && prof="$(card_profiles "$mac")"

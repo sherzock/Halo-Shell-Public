@@ -10,7 +10,8 @@
 #   2. Every file of this repo goes to the same path under ~. A file that is already there and differs is
 #      moved first to ~/halo-backup-DATE/ (same path), so nothing of yours is lost. An old
 #      ~/.config/hypr/hyprland.conf goes there too: Hyprland would read it instead of HALO's hyprland.lua.
-#   3. An empty ~/.config/hypr/settings.json (every setting at its default; Settings, Super+I, edits it).
+#   3. An empty ~/.config/hypr/settings.json (every setting at its default; Settings, Super+I, edits it); an
+#      existing one from an older HALO is moved to the current format (hypr/scripts/settings-migrate.py).
 #   4. `halo` and `rice` in ~/.local/bin, HALO's fonts in ~/.local/share/fonts/halo.
 #   5. ~/.local/state/halo/manifest (every file it installed, with its checksum) and install (version,
 #      where this copy lives), plus uninstall.sh in ~/.local/share/halo/.
@@ -58,15 +59,19 @@ if [[ -s $MANIFEST ]]; then
   echo "  updating: $(grep -s '^version=' "$STATE/install" | cut -d= -f2 || echo '?') → $(cat "$REPO/.config/quickshell/halo/VERSION" 2>/dev/null || echo '?')"
 fi
 untouched() { [[ -n ${before[$1]:-} && "$(sum "$HOME/$1")" == "${before[$1]}" ]]; }
+# yours once installed (2026-11-30): put there only when missing, never replaced by an update — your setups,
+# and the idle file Settings writes from your idle times
+userfile() { case "$1" in .config/hypr/setups.json|.config/hypr/hypridle.conf) return 0 ;; esac; return 1; }
 [[ -e "$HOME/.config/hypr/hyprland.conf" ]] && backup ".config/hypr/hyprland.conf"
 declare -A now=()
 manifest=""
 while IFS= read -r -d '' f; do
-  case "$f" in README.md|install.sh|uninstall.sh|try.sh|LICENSE|CHANGELOG.md|.gitignore|.gitattributes|.github/*) continue ;; esac
+  case "$f" in README.md|install.sh|uninstall.sh|try.sh|LICENSE|CHANGELOG.md|SECURITY.md|.gitignore|.gitattributes|.github/*) continue ;; esac
   now["$f"]=1
   manifest+="$(sum "$REPO/$f")  $f"$'\n'
   if [[ -e "$HOME/$f" || -L "$HOME/$f" ]]; then
     cmp -s "$REPO/$f" "$HOME/$f" && continue
+    ((${#before[@]})) && userfile "$f" && continue      # an update: it's yours now
     if untouched "$f"; then updated=$((updated + 1)); else backup "$f"; fi
   else copied=$((copied + 1)); fi
   run mkdir -p "$HOME/$(dirname "$f")"
@@ -84,6 +89,9 @@ echo "  $copied new, $updated updated, $removed gone, $backed backed up$( ((back
 echo; echo "== 3. settings"
 if [[ -e "$HOME/.config/hypr/settings.json" ]]; then echo "  keeping your settings.json"
 else run sh -c "echo '{}' > \"\$HOME/.config/hypr/settings.json\""; echo "  settings.json: every setting at its default"; fi
+# an older HALO's settings.json moves to this version's format (a copy goes to ~/.local/state/halo/settings-backups)
+if ((DRY)); then python3 "$REPO/.config/hypr/scripts/settings-migrate.py" --check "$HOME/.config/hypr/settings.json" | sed 's/^/  would migrate: /'
+else python3 "$HOME/.config/hypr/scripts/settings-migrate.py" | sed 's/^/  /'; fi
 
 echo; echo "== 4. commands and fonts"
 run mkdir -p "$HOME/.local/bin" "$HOME/.local/share/fonts/halo"
@@ -92,7 +100,8 @@ run ln -sfn "$HOME/.config/hypr/scripts/rice.sh" "$HOME/.local/bin/rice"
 run cp "$HOME/.config/quickshell/halo/common/fonts/"*.ttf "$HOME/.local/share/fonts/halo/"
 ((DRY)) || fc-cache -f >/dev/null 2>&1 || true
 command -v xdg-user-dirs-update >/dev/null && run xdg-user-dirs-update
-command -v systemctl >/dev/null && run systemctl --user daemon-reload
+# no user manager (a container, an ssh session without lingering): the units load at the next login anyway
+command -v systemctl >/dev/null && { run systemctl --user daemon-reload 2>/dev/null || true; }
 
 echo; echo "== 5. manifest"
 if ((DRY)); then echo "  would write $STATE/manifest and install, and ~/.local/share/halo/uninstall.sh"

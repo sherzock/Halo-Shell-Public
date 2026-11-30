@@ -11,7 +11,9 @@ set -euo pipefail
 U="${SUDO_USER:?run it with sudo from your user}"; HOMEDIR="$(getent passwd "$U" | cut -d: -f6)"
 BIN=/usr/local/bin/halo-boot-root.sh; SUD=/etc/sudoers.d/halo-boot
 if [[ ${1:-} == --remove ]]; then rm -f "$BIN" "$SUD"; echo "removed (the installed themes stay; the old helpers bring the old ones back)"; exit 0; fi
-sed -e "s|@USER@|$U|g" -e "s|@HOME@|$HOMEDIR|g" "$(dirname "$(readlink -f "$0")")/halo-boot-root.sh" > "$BIN.new"
+HERE="$(dirname "$(readlink -f "$0")")"
+MAINSHA="$(sha256sum < "$HERE/sddm/Main.qml" | cut -d' ' -f1)"   # the login screen's code, pinned (2026-11-30)
+sed -e "s|@USER@|$U|g" -e "s|@HOME@|$HOMEDIR|g" -e "s|@MAINSHA@|$MAINSHA|g" "$HERE/halo-boot-root.sh" > "$BIN.new"
 chown root:root "$BIN.new"; chmod 0755 "$BIN.new"; mv "$BIN.new" "$BIN"
 echo "$U ALL=(root) NOPASSWD: $BIN" > "$SUD.new"; chmod 0440 "$SUD.new"
 visudo -cf "$SUD.new" >/dev/null && mv "$SUD.new" "$SUD" || { rm -f "$SUD.new"; echo "sudoers check failed" >&2; exit 1; }

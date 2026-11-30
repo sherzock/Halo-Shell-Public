@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# sound.sh NOMBRE        reproduce ~/.config/hypr/sounds/NOMBRE.wav (HALO, 2026-11-26: quickshell/halo/tools/make-sounds.py build H)
-# sound.sh --demo        los reproduce todos, uno tras otro, diciendo cuál suena
-# sound.sh udiskie EVENT para notify_command de udiskie (USB conectado / quitado)
-# Respeta settings.json → sounds.enabled / sounds.volume (%), como Theme.sound() en Quickshell.
+# sound.sh NAME          plays ~/.config/hypr/sounds/NAME.wav (HALO, 2026-11-26: quickshell/halo/tools/make-sounds.py build H)
+# sound.sh --demo        plays them all, one after another, saying which one plays
+# sound.sh udiskie EVENT for udiskie's notify_command (USB plugged / removed)
+# Follows settings.json → sounds.enabled / sounds.volume (%), like Theme.sound() in Quickshell.
 DIR="$HOME/.config/hypr/sounds"
 CFG="$HOME/.config/hypr/settings.json"
 
@@ -29,7 +29,7 @@ read -r enabled kind_on vol < <(jq -r --arg k "${k:-none}" '[(if .sounds.enabled
 play() { pw-play --volume "$(awk "BEGIN{print ${vol:-50}/100}")" "$DIR/$1.wav" >/dev/null 2>&1; }
 
 if [[ "${1:-}" == --demo ]]; then
-    for f in notify timer-done; do   # el resto se quitó (2026-11-03)
+    for f in notify timer-done; do   # the rest was removed (2026-11-03)
         echo "$f"; play "$f"; sleep 0.3
     done
     exit 0
@@ -37,8 +37,8 @@ fi
 
 [[ "$enabled" == false || ! -f "$DIR/${1:-}.wav" ]] && exit 0
 [[ "$kind_on" == false ]] && exit 0   # this kind is off (Settings → Notifications → Sounds)
-# Dentro de un servicio de systemd (p. ej. el aviso del temporizador) lo que quede en segundo
-# plano muere al acabar el servicio: ahí el sonido va en su propia unidad transitoria
+# Inside a systemd service (e.g. the timer notice) whatever is left in the
+# background dies when the service ends: there the sound goes in its own transient unit
 if [[ -n "${INVOCATION_ID:-}" ]]; then
     systemd-run --user --quiet --collect pw-play --volume "$(awk "BEGIN{print ${vol:-50}/100}")" "$DIR/$1.wav" >/dev/null 2>&1
 else

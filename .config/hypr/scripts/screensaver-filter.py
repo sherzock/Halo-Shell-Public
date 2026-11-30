@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# org.freedesktop.ScreenSaver en lugar de hypridle (ignore_dbus_inhibit = true), para filtrar apps.
-# Claude Desktop pide y suelta la inhibición "Capturing" cada 5 s. Cada vez que la cuenta vuelve a 0
-# estando inactivo, hypridle recrea sus temporizadores: se pierde el on-resume (la pantalla se queda
-# atenuada) y los temporizadores nunca llegan a bloquear, apagar ni suspender.
-# El resto de inhibiciones (vídeo y audio de Zen...) pasan a hypridle como inhibidor "idle" de logind.
+# org.freedesktop.ScreenSaver instead of hypridle (ignore_dbus_inhibit = true), to filter apps.
+# Claude Desktop takes and releases the "Capturing" inhibition every 5 s. Each time the count drops back to 0
+# while idle, hypridle recreates its timers: the on-resume is lost (the screen stays
+# dimmed) and the timers never get to lock, turn off or suspend.
+# The other inhibitions (Zen's video and audio...) go to hypridle as a logind "idle" inhibitor.
 # Music (2026-11-26, as caelestia): while any MPRIS player is Playing (Spotify, mpv, the lofi radio…) and the
 # session is not locked, that counts as one more inhibition: no dim, lock, screen off or suspend. Checked
 # every 10 s over D-Bus (no processes); settings.json → idle.music = false turns it off.
@@ -17,7 +17,7 @@ from gi.repository import Gio, GLib
 
 NAME = "org.freedesktop.ScreenSaver"
 PATHS = ("/org/freedesktop/ScreenSaver", "/ScreenSaver")
-IGNORED = (("claude-desktop", "Capturing"),)  # (parte del nombre de la app, motivo exacto)
+IGNORED = (("claude-desktop", "Capturing"),)  # (part of the app's name, exact reason)
 XML = """<node><interface name="org.freedesktop.ScreenSaver">
   <method name="Inhibit"><arg direction="in" type="s"/><arg direction="in" type="s"/><arg direction="out" type="u"/></method>
   <method name="UnInhibit"><arg direction="in" type="u"/></method>
@@ -26,8 +26,8 @@ XML = """<node><interface name="org.freedesktop.ScreenSaver">
 
 session = Gio.bus_get_sync(Gio.BusType.SESSION)
 system = Gio.bus_get_sync(Gio.BusType.SYSTEM)
-cookies = {}  # cookie → (dueño, app, motivo, cuenta como inhibición)
-watches = {}  # dueño → id de la vigilancia de su nombre en el bus
+cookies = {}  # cookie → (owner, app, reason, counts as inhibition)
+watches = {}  # owner → id of the watch on its bus name
 next_cookie = 1337
 logind_fd = None
 

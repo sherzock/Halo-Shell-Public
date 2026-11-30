@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# repo.sh [RUTA] — abre el visor de repos (~/.config/quickshell/repo, Super+K). Proceso propio, solo mientras
-# la ventana está abierta. Sin RUTA usa el repo de la ventana enfocada: el directorio del proceso más profundo
-# que cuelga de ella (kitty → zsh → nvim), así desde un terminal o un nvim abre ese proyecto. Si no hay repo,
-# la ventana sale con el selector de repos. Si ya hay un visor de ese repo abierto, lo enfoca.
+# repo.sh [PATH] — opens the repo viewer (~/.config/quickshell/repo, Super+K). Its own process, only while
+# the window is open. Without PATH it uses the focused window's repo: the directory of the deepest process
+# under it (kitty → zsh → nvim), so from a terminal or an nvim it opens that project. If there's no repo,
+# the window shows the repo picker. If a viewer of that repo is already open, it focuses it.
 path="${1:-}"
 if [[ -z $path ]]; then
     pid=$(hyprctl activewindow -j 2>/dev/null | jq -r '.pid // empty')

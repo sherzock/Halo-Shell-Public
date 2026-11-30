@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Vigila quién usa el micrófono, la cámara y la pantalla (servicio privacy-watch.service).
+"""Watches who uses the microphone, the camera and the screen (privacy-watch.service).
 
-- Micrófono: al momento, con los eventos de `pactl subscribe` (source-output); cuenta un stream que graba
-  de una fuente que no sea el monitor de una salida (cava escucha un monitor y no cuenta).
-- Cámara y pantalla: cada 4 s un `pw-dump` (~25 ms): stream de vídeo enlazado a una cámara (v4l2/libcamera)
-  o a una captura de pantalla (xdg-desktop-portal-hyprland); y los fd de /proc por si una app abre
-  /dev/video* sin PipeWire. (`pw-dump -m` en vivo suelta ~400 KB/s de JSON: demasiado para la batería.)
-- Escribe $XDG_RUNTIME_DIR/hypr-privacy.json {mic: [apps], cam: [apps], screen: [apps], since: {...}}
-  (la barra lo vigila: MIC/CAM/SCREEN y aviso en la isla).
-- Modo compartir pantalla (settings.json privacy.share_mode, por defecto sí): al empezar a compartir,
-  no molestar + avisos sin contenido + notas del escritorio ocultas; al acabar, todo como estaba.
+- Microphone: at once, with `pactl subscribe` events (source-output); counts a stream recording
+  from a source that isn't an output's monitor (cava listens to a monitor and doesn't count).
+- Camera and screen: a `pw-dump` every 4 s (~25 ms): a video stream linked to a camera (v4l2/libcamera)
+  or to a screen capture (xdg-desktop-portal-hyprland); plus the fds in /proc in case an app opens
+  /dev/video* without PipeWire. (live `pw-dump -m` pours out ~400 KB/s of JSON: too much for the battery.)
+- Writes $XDG_RUNTIME_DIR/hypr-privacy.json {mic: [apps], cam: [apps], screen: [apps], since: {...}}
+  (the bar watches it: MIC/CAM/SCREEN and a notice in the island).
+- Screen-share mode (settings.json privacy.share_mode, on by default): when sharing starts,
+  do-not-disturb + notices without content + desktop notes hidden; when it ends, everything as it was.
 """
 import json, os, re, subprocess, threading, time
 
@@ -35,7 +35,7 @@ def run(cmd, timeout=5):
         return ""
 
 
-# ---------- micrófono (pactl) ----------
+# ---------- microphone (pactl) ----------
 def mic_users():
     try:
         outs = json.loads(run(["pactl", "-f", "json", "list", "source-outputs"]) or "[]")
@@ -54,7 +54,7 @@ def mic_users():
     return sorted(names)
 
 
-# ---------- cámara y pantalla (pw-dump) ----------
+# ---------- camera and screen (pw-dump) ----------
 def video_users():
     try:
         d = json.loads(run(["pw-dump", "-N"], 8) or "[]")
@@ -85,7 +85,7 @@ def video_users():
             cam.add(app(dst))
         elif scls.startswith("Video/Source") or scls == "Stream/Output/Video":
             screen.add(app(dst))
-    # cámara abierta a pelo
+    # camera opened directly
     for pid in os.listdir("/proc"):
         if not pid.isdigit():
             continue
@@ -103,7 +103,7 @@ def video_users():
     return sorted(cam), sorted(screen)
 
 
-# ---------- modo compartir pantalla ----------
+# ---------- screen-share mode ----------
 def ipc(*args):
     return run(["quickshell", "ipc", "-c", *args]).strip()
 
@@ -130,7 +130,7 @@ def share_mode(on):
         if share["dnd"] is False:
             ipc("halo", "call", "notif", "setDndOn", "false")
         ipc("halo", "call", "notif", "setPrivate", "false")
-        if not os.path.exists(os.path.join(RUN, "hypr-panic")):   # tras el pánico siguen ocultas
+        if not os.path.exists(os.path.join(RUN, "hypr-panic")):   # after a panic they stay hidden
             ipc("halo", "call", "desktop", "hideNotes", "false")
 
 
@@ -161,7 +161,7 @@ def mic_loop():
     def worker():
         while True:
             pending.wait()
-            time.sleep(0.25)   # agrupar ráfagas de eventos
+            time.sleep(0.25)   # group bursts of events
             pending.clear()
             cur["mic"] = mic_users()
             publish()
@@ -179,7 +179,7 @@ def mic_loop():
 def video_loop():
     while True:
         cur["cam"], cur["screen"] = video_users()
-        # el micro también, por si se perdió algún evento
+        # the mic too, in case an event was missed
         cur["mic"] = mic_users()
         publish()
         time.sleep(4)

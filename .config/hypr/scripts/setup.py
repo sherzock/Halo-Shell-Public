@@ -63,6 +63,31 @@ def portable(cmd):
     return shlex.join([APP, "run", *(["--cwd", cwd] if cwd else []), *rest])
 
 
+# Missing apps (2026-11-30): "cmd" may also be a list of alternatives (["vesktop", "discord"]): the first one
+# installed runs. An app with none installed is skipped (and named in one notification) instead of waiting
+# up to 25 s for a window that never comes; a group left empty gets no workspace.
+def runnable(cmd):
+    import shlex
+    import shutil
+    for c in (cmd if isinstance(cmd, list) else [cmd]):
+        try:
+            w = shlex.split(c)
+        except ValueError:
+            continue
+        if not w:
+            continue
+        if KINDS.get(w[0]) == "terminal":
+            rest = w[1:]
+            if rest[:1] in (["-d"], ["--directory"]):
+                rest = rest[2:]
+            if rest and not shutil.which(os.path.expanduser(rest[0])):
+                continue          # the terminal is always there (app.sh); the program inside it isn't
+            return portable(c)
+        if w[0] in KINDS or shutil.which(os.path.expanduser(w[0])):
+            return portable(c)    # browser / files / editor: app.sh finds an installed one
+    return None
+
+
 def lua_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -86,10 +111,11 @@ def main():
     if not setup:
         sys.exit(f"No such setup: {sid}")
 
-    # 1. qué ventanas existentes se reutilizan (cada una solo una vez)
+    # 1. which existing windows are reused (each one only once)
     cl = clients()
     claimed = set()
     plan = []   # [(group, [(app, [addresses])])]
+    skipped = []
     for g in setup["groups"]:
         items = []
         for app in g["apps"]:
@@ -100,10 +126,17 @@ def main():
                         found.append(c["address"]); claimed.add(c["address"])
                         if not app.get("all"):
                             break
-            items.append((app, found))
-        plan.append((g, items))
+            cmd = runnable(app["cmd"])
+            if not found and cmd is None:
+                skipped.append(app["name"]); continue
+            items.append((dict(app, cmd=cmd or ""), found))
+        if items:
+            plan.append((g, items))
+    if skipped:
+        subprocess.run(["notify-send", "-a", "Setups", f"{setup['name']}: not installed",
+                        ", ".join(skipped) + " (setups.json)"])
 
-    # 2. workspaces libres (sin contar las ventanas que se van a mover)
+    # 2. free workspaces (not counting the windows about to move)
     busy = {c["workspace"].get("id", -1) for c in cl if c["address"] not in claimed and c["workspace"].get("id", -1) > 0}
     free = [n for n in range(1, 10) if n not in busy]
     normal = [g for g, _ in plan if not g.get("special")]
@@ -115,7 +148,7 @@ def main():
     for g in normal:
         target[id(g)] = str(free.pop(0))
 
-    if os.environ.get("SETUP_DRY"):   # SETUP_DRY=1 setup.py ID → solo enseña el plan
+    if os.environ.get("SETUP_DRY"):   # SETUP_DRY=1 setup.py ID → only shows the plan
         for g, items in plan:
             print(ws_target(g) or target[id(g)], [(a["name"], f) for a, f in items])
         return
@@ -125,15 +158,15 @@ def main():
         old_split = 0
     hypr("eval", "hl.config({ dwindle = { force_split = 2 } })")
     try:
-        # las ventanas que se reutilizan se apartan primero a un workspace especial oculto: así,
-        # aunque ya estuvieran en su workspace de destino, vuelven a entrar en el orden del mosaico
+        # reused windows are first moved aside to a hidden special workspace: that way,
+        # even if they were already on their target workspace, they come back in the tiling order
         for g, items in plan:
             if g.get("special"):
                 continue
             for _, found in items:
                 for a in found:
                     disp(f'hl.dsp.window.move({{workspace="special:setuphold", follow=false, window="address:{a}"}})')
-        # 3. grupo a grupo; los workspaces normales se visitan para que el mosaico salga en orden
+        # 3. group by group; normal workspaces are visited so the tiling comes out in order
         for g, items in plan:
             ws = ws_target(g) or target[id(g)]
             special = ws.startswith("special:")
@@ -148,8 +181,8 @@ def main():
                     time.sleep(0.15)
                     continue
                 before = {c["address"] for c in clients()}
-                disp(f'hl.dsp.exec_cmd({lua_str(portable(app["cmd"]))}, {{ workspace = "{ws} silent" }})')
-                # espera a su ventana (Steam/Spotify tardan) antes de la siguiente
+                disp(f'hl.dsp.exec_cmd({lua_str(app["cmd"])}, {{ workspace = "{ws} silent" }})')
+                # waits for its window (Steam/Spotify are slow) before the next one
                 limit = 25 if re.match(r"(steam|spotify)", app["cmd"]) else 10
                 t0 = time.time()
                 new = None
@@ -160,7 +193,7 @@ def main():
                     time.sleep(0.1)
                 if new and not special:
                     disp(f'hl.dsp.focus({{window="address:{new}"}})')
-        # 4. termina en el workspace principal
+        # 4. ends on the main workspace
         main_ws = target[id(normal[0])] if normal else None
         if main_ws:
             disp(f"hl.dsp.focus({{workspace={main_ws}}})")

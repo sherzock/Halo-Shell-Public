@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# bar-backend.sh wifi|bt|power — estado de los módulos WiFi / BT / GPU y GAME de la barra de Quickshell
-# (~/.config/quickshell/bar), en JSON sin markup: el tooltip lo dibuja la barra.
+# bar-backend.sh wifi|bt|power — state of the WiFi / BT / GPU and GAME modules of the Quickshell bar
+# (~/.config/quickshell/bar), as JSON without markup: the bar draws the tooltip.
 #   {"text": "WIFI", "class": "on|off|disconnected", "title": "WI-FI", "status": "connected",
 #    "rows": [{"k": "Network", "v": "..."}, {"k": "Signal", "level": 71}, {"sep": true}, ...]}
-# 2026-11-14: la barra ya no tiene WIFI/BT/GPU; wifi y bt los usa control-backend.sh, power los modos de la barra.
+# 2026-11-14: the bar no longer has WIFI/BT/GPU; control-backend.sh uses wifi and bt, the bar's modes use power.
 set -uo pipefail
+# bluetoothctl waits forever for bluetoothd when it isn't running (no adapter, a desktop without Bluetooth, bluez
+# not installed): every call gets a deadline (2026-11-30, found on a clean VM); its own --timeout N gets N + 5 s
+bluetoothctl() { local t=5; [[ ${1:-} == --timeout ]] && t=$(( ${2:-30} + 5 )); timeout "$t" "$(type -P bluetoothctl)" "$@"; }
 
 emit() {   # emit TEXTO CLASE TITULO ESTADO [FILAS_JSON]
   jq -cn --arg t "$1" --arg c "$2" --arg ti "$3" --arg s "$4" --argjson r "${5:-[]}" \
@@ -19,7 +22,7 @@ wifi() {
   local wdev sig ssid ip
   wdev="$(nmcli -t -f DEVICE,TYPE dev status | awk -F: '$2=="wifi"{print $1; exit}')"
   if [[ -z "$wdev" ]]; then emit "WIFI NO-DEV" off WI-FI "no device"; return; fi
-  # IN-USE no depende del idioma (a diferencia de ACTIVE: yes/sí)
+  # IN-USE doesn't depend on the language (unlike ACTIVE: yes/sí)
   IFS=: read -r _ sig ssid < <(nmcli -e no -t -f IN-USE,SIGNAL,SSID dev wifi list ifname "$wdev" --rescan no | grep -m1 '^\*:')
   if [[ -n "${ssid:-}" ]]; then
     ip="$(nmcli -g IP4.ADDRESS dev show "$wdev" | head -n1 | cut -d/ -f1)"
@@ -49,9 +52,9 @@ bt() {
   esac
 }
 
-# Gráfica NVIDIA y modo juego: {"gpu": true|false, "procs": [...], "game": true|false}
-# La NVIDIA debería estar dormida (D3cold) salvo que algo la use; los procesos que la tienen abierta
-# salen de /proc (nvidia-smi la despertaría). Solo se miran si está despierta.
+# NVIDIA GPU and game mode: {"gpu": true|false, "procs": [...], "game": true|false}
+# The NVIDIA GPU should be asleep (D3cold) unless something uses it; the processes that have it open
+# come from /proc (nvidia-smi would wake it). They're only checked if it's awake.
 GPU_PCI=""   # the NVIDIA GPU, by vendor + display class (2026-11-27: was 0000:02:00.0)
 for d in /sys/bus/pci/devices/*; do
   [[ "$(cat "$d/vendor" 2>/dev/null)" == 0x10de && "$(cat "$d/class" 2>/dev/null)" == 0x03* ]] && { GPU_PCI="$d"; break; }
@@ -65,15 +68,15 @@ power() {
              done | sort -u | jq -R . | jq -cs .)"
   fi
   [[ -f "${XDG_RUNTIME_DIR:-/tmp}/game-mode" ]] && game=true
-  # modo focus (focus-mode.sh: null si está apagado) y modo awake (awake-mode.sh)
+  # focus mode (focus-mode.sh: null if off) and awake mode (awake-mode.sh)
   local focus awake
   focus="$(jq -c . "${XDG_RUNTIME_DIR:-/tmp}/focus-mode" 2>/dev/null || echo null)"; [[ -n "$focus" ]] || focus=null
   awake="$("$(dirname "$0")/awake-mode.sh" status 2>/dev/null || echo '{"active":false}')"
-  # modo ghost (hypr/scripts/ghost-mode.sh) y tecla de pánico (hypr/scripts/panic.sh)
+  # ghost mode (hypr/scripts/ghost-mode.sh) and the panic key (hypr/scripts/panic.sh)
   local ghost=false panic=false
   [[ "$(jq -r '.on // false' "$HOME/.local/state/hypr-privacy/ghost.json" 2>/dev/null)" == true ]] && ghost=true
   [[ -f "${XDG_RUNTIME_DIR:-/tmp}/hypr-panic" ]] && panic=true
-  # modo lofi (lofi-mode.sh: null si está apagado) y VPN de Proton (para el pulso de latencia de la isla)
+  # lofi mode (lofi-mode.sh: null if off) and Proton VPN (for the island's latency pulse)
   local lofi vpn=false
   lofi="$(jq -c . "${XDG_RUNTIME_DIR:-/tmp}/lofi-mode" 2>/dev/null || echo null)"; [[ -n "$lofi" ]] || lofi=null
   nmcli -e no -t -f NAME,TYPE con show --active 2>/dev/null | grep -q '^ProtonVPN .*:wireguard$' && vpn=true

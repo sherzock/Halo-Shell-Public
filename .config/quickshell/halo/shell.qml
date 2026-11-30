@@ -32,7 +32,7 @@ ShellRoot {
     // (unloading gave nothing back: measured, the process keeps the memory). Saves ~17–21 MB until they are
     // opened; they load in 2–33 ms, so the first open isn't slower to the eye. Their IPC handlers live here
     // and forward to the part's `ipc`.
-    readonly property var lazy: ["settings", "keys", "themes", "welcome"]
+    readonly property var lazy: ["settings", "keys", "themes", "welcome", "onboard"]   // onboard: first start (2026-11-30)
     property var woken: ({})
     function want(k) { return on(k) && (lazy.indexOf(k) === -1 || woken[k] === true) }
     function wake(k) {
@@ -48,7 +48,7 @@ ShellRoot {
 
     // order = load order
     // the bar first (it is what you see), notifications next (D-Bus name)
-    readonly property var loaders: ({ wallpaper: wallpaper, bar: bar, notifications: notifications, osd: osd, launcher: launcher, hub: hub, desktop: desktop, shelf: shelf, power: power, welcome: welcome, privacy: privacy, music: music, overview: overview, switcher: switcher, keys: keys, themes: themes, settings: settings, safe: safe })
+    readonly property var loaders: ({ wallpaper: wallpaper, bar: bar, notifications: notifications, osd: osd, launcher: launcher, hub: hub, desktop: desktop, shelf: shelf, power: power, welcome: welcome, privacy: privacy, music: music, overview: overview, switcher: switcher, keys: keys, themes: themes, settings: settings, onboard: onboard, safe: safe })
     LazyLoader { id: wallpaper;     active: halo.on("wallpaper");     source: halo.part("wallpaper/Wallpaper.qml") }
     LazyLoader { id: bar;           active: halo.on("bar");           source: halo.part("bar/Bar.qml") }
     LazyLoader { id: notifications; active: halo.on("notifications"); source: halo.part("notifications/Notifications.qml") }
@@ -66,6 +66,7 @@ ShellRoot {
     LazyLoader { id: keys;          active: halo.want("keys");          source: halo.part("keys/Keys.qml") }
     LazyLoader { id: themes;        active: halo.want("themes");        source: halo.part("themes/Themes.qml") }
     LazyLoader { id: settings;      active: halo.want("settings");      source: halo.part("settings/Settings.qml") }
+    LazyLoader { id: onboard;       active: halo.want("onboard");       source: halo.part("onboard/Onboard.qml") }
     LazyLoader { id: safe;          active: halo.safeMode;            source: halo.part("rescue/SafeMode.qml") }   // only in safe mode
 
     function statusMap() {
@@ -129,6 +130,12 @@ ShellRoot {
         target: "themes"
         function toggle(arg: string): string { const p = halo.wake("themes"); return p ? p.ipc.toggle(arg) : "off" }
         function close(): void { const it = halo.loaders.themes.item; if (it) it.ipc.close() }
+    }
+    IpcHandler {
+        target: "onboard"
+        function start(): string { const p = halo.wake("onboard"); return p ? p.ipc.start() : "off" }
+        function close(): void { const it = halo.loaders.onboard.item; if (it) it.ipc.close() }
+        function step(n: int): void { const it = halo.loaders.onboard.item; if (it) it.ipc.step(n) }
     }
     IpcHandler {
         target: "welcome"

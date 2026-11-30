@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Selector de ventanas (Alt+Tab) con miniaturas: ~/.config/quickshell/window-switcher.
-#   window-switcher.sh          → abre el selector, o avanza si ya está abierto (Alt+Tab)
-#   window-switcher.sh prev     → retrocede (Alt+Shift+Tab)
-#   window-switcher.sh confirm  → salta a la ventana elegida (al soltar Alt)
+# Window switcher (Alt+Tab) with thumbnails: ~/.config/quickshell/window-switcher.
+#   window-switcher.sh          → opens the switcher, or advances if it's already open (Alt+Tab)
+#   window-switcher.sh prev     → goes back (Alt+Shift+Tab)
+#   window-switcher.sh confirm  → jumps to the chosen window (on releasing Alt)
 set -uo pipefail
 ipc() { quickshell -c window-switcher ipc call switcher "$1" >/dev/null 2>&1; }
 
@@ -28,11 +28,11 @@ if pgrep -f '[q]uickshell -n -c window-switcher' >/dev/null; then
   esac
   exit 0
 fi
-[[ "${1:-}" == confirm ]] && exit 0   # soltar Alt sin selector abierto
+[[ "${1:-}" == confirm ]] && exit 0   # releasing Alt with no switcher open
 
-"$HOME/.config/waybar/scripts/close-menus.sh"   # un solo menú a la vez
+"$HOME/.config/waybar/scripts/close-menus.sh"   # one menu at a time
 
-# Ventanas reales (sin las especiales vacías), la más reciente primero
+# Real windows (without the empty special ones), the most recent first
 export SWITCHER_WINDOWS="$(hyprctl clients -j | jq -c '
   map(select(.mapped and .workspace.id != -1))
   | sort_by(.focusHistoryID) | map({addr: .address, class: .class})')"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Quita los metadatos (EXIF, GPS, cámara, autor, software…) de archivos antes de compartirlos, con mat2.
-# El original no se toca: deja "nombre.cleaned.ext" al lado.
-#   scrub.sh [--print] ARCHIVO...    (--print: escribe la ruta de cada copia limpia, para la balda)
-# Lo usan la balda (botón 󰃢) y la acción "Remove metadata" de Thunar (clic derecho).
+# Strips metadata (EXIF, GPS, camera, author, software…) from files before sharing them, with mat2.
+# The original isn't touched: it leaves "name.cleaned.ext" next to it.
+#   scrub.sh [--print] FILE...    (--print: writes the path of each clean copy, for the shelf)
+# Used by the shelf (󰃢 button) and Thunar's "Remove metadata" action (right click).
 set -uo pipefail
 print=0
 [[ "${1:-}" == --print ]] && { print=1; shift; }

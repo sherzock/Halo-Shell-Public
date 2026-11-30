@@ -216,7 +216,7 @@ def build(mode, acc):
             text = fonts(recolor(text, tint, argb=f.name == 'quickshell.json'))
             if f.name == 'btop.theme':
                 text = btop(text, mode, acc)
-            text = re.sub(r'Paleta (oscura|clara|dark|light)\b', f'HALO {mode} palette (make-halo-theme.py)', text, count=1)
+            text = re.sub(r'(?:Paleta (?:oscura|clara|dark|light)|(?:Dark|Light) palette)\b', f'HALO {mode} palette (make-halo-theme.py)', text, count=1)
         write(OUT / 'palette' / f.name, text)
     for rel in ('code/settings.json', 'zen/userChrome.css'):
         if (src / rel).is_file():

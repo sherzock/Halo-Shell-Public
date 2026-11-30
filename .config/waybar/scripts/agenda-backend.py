@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-# agenda-backend.py — eventos para el menú del reloj (~/.config/quickshell/calendar-menu).
+# agenda-backend.py — events for the clock menu (~/.config/quickshell/calendar-menu).
 #   agenda-backend.py month YYYY-MM          JSON {"days": {"YYYY-MM-DD": [ev…]}, "upcoming": [ev…], "sources": n}
-#   agenda-backend.py add YYYY-MM-DD "HH:MM Título"   (o "Título" para todo el día) → evento local
-#   agenda-backend.py remove ID              borra un evento local
+#   agenda-backend.py add YYYY-MM-DD "HH:MM Title"   (or "Title" for all day) → local event
+#   agenda-backend.py remove ID              deletes a local event
 #   agenda-backend.py calendars              JSON [{"id", "name", "on"}] (Settings → Bar → Calendars)
-#   agenda-backend.py toggle CAL             muestra/oculta un calendario ("local" o el id de un .ics)
-# month también devuelve "calendars": [{"id", "name", "on"}]; los ocultos (HIDDEN) no aportan eventos
-# en ningún sitio (menú, hyprlock…) y sus .ics ni se descargan.
-# ev = {"id", "date", "time" ("" = todo el día), "title", "local": bool}; upcoming = hoy y 7 días.
-# Fuentes: eventos locales (~/.local/share/hypr/events.json) y calendarios .ics de las URL de
-# ~/.config/hypr/calendars.txt (una por línea, # comentarios; p. ej. el enlace de compartir de
-# Proton Calendar o la "dirección secreta en formato iCal" de Google). Se descargan cada 15 min
-# a ~/.cache/hypr/calendars. Lector .ics mínimo, solo con la librería estándar: DTSTART con TZID,
-# UTC o fecha, RRULE (DAILY/WEEKLY/MONTHLY/YEARLY con INTERVAL, COUNT, UNTIL y BYDAY semanal) y EXDATE.
+#   agenda-backend.py toggle CAL             shows/hides a calendar ("local" or the id of an .ics)
+#   agenda-backend.py add-url URL            adds an .ics link to calendars.txt once it downloads as a calendar
+#                                            → JSON {"id", "name"}; on failure exit 1 and the reason on stderr
+#   agenda-backend.py remove-url CAL         takes that link out of calendars.txt (and its cached copy)
+# add-url / remove-url (2026-11-30): Settings → Region → Calendars, so nobody has to open calendars.txt.
+# month also returns "calendars": [{"id", "name", "on"}]; hidden ones (HIDDEN) add no events
+# anywhere (menu, hyprlock…) and their .ics aren't even downloaded.
+# ev = {"id", "date", "time" ("" = all day), "title", "local": bool}; upcoming = today and 7 days.
+# Sources: local events (~/.local/share/hypr/events.json) and .ics calendars from the URLs in
+# ~/.config/hypr/calendars.txt (one per line, # comments; e.g. Proton Calendar's share link
+# or Google's "secret address in iCal format"). Downloaded every 15 min
+# to ~/.cache/hypr/calendars. A minimal .ics reader, standard library only: DTSTART with TZID,
+# UTC or date, RRULE (DAILY/WEEKLY/MONTHLY/YEARLY with INTERVAL, COUNT, UNTIL and weekly BYDAY) and EXDATE.
 import datetime as dt, hashlib, json, os, re, sys, time, urllib.request, uuid
 from zoneinfo import ZoneInfo
 
@@ -21,7 +25,7 @@ URLS = os.path.expanduser("~/.config/hypr/calendars.txt")
 CACHE = os.path.expanduser("~/.cache/hypr/calendars")
 HIDDEN = os.path.expanduser("~/.local/share/hypr/calendars-hidden.json")
 TTL = 15 * 60
-try:  # zona del sistema con sus cambios de hora (no el desfase de hoy)
+try:  # the system zone with its clock changes (not today's offset)
     with open("/etc/localtime", "rb") as _f:
         TZ = ZoneInfo.from_file(_f)
 except OSError:
@@ -65,7 +69,7 @@ def ics_urls():
 
 
 def ics_name(cid, url):
-    """X-WR-CALNAME de la copia en caché; si no, el dominio."""
+    """X-WR-CALNAME of the cached copy; if missing, the domain."""
     try:
         with open(os.path.join(CACHE, cid + ".ics"), encoding="utf-8", errors="replace") as f:
             for line in f:
@@ -84,12 +88,80 @@ def calendars():
     hidden = load_hidden()
     cals = [{"id": "local", "name": "Local"}]
     cals += [{"id": cid, "name": ics_name(cid, url)} for cid, url in ics_urls()]
-    names = [c["name"] for c in cals]   # dos .ics con el mismo nombre ("My calendar"): numerados
+    names = [c["name"] for c in cals]   # two .ics with the same name ("My calendar"): numbered
     for c in cals:
         if names.count(c["name"]) > 1:
             c["name"] += " " + str(sum(1 for o in cals[:cals.index(c) + 1] if o["name"] == c["name"]))
         c["on"] = c["id"] not in hidden
     return cals
+
+
+def norm_url(u):
+    return re.sub(r"^webcal://", "https://", u.strip())
+
+
+def write_urls(lines):
+    """calendars.txt holds private links: written whole (atomic), readable by this user only"""
+    os.makedirs(os.path.dirname(URLS), exist_ok=True)
+    old = os.umask(0o077)
+    try:
+        with open(URLS + ".tmp", "w") as f:
+            f.writelines(lines)
+        os.replace(URLS + ".tmp", URLS)
+    finally:
+        os.umask(old)
+
+
+def add_url(raw):
+    url = norm_url(raw)
+    if not re.match(r"^https?://\S+$", url):
+        sys.exit("that is not a link (it should start with https:// or webcal://)")
+    cid = hashlib.sha1(url.encode()).hexdigest()[:16]
+    if any(c == cid for c, _ in ics_urls()):
+        sys.exit("that calendar is already added")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "hypr-calendar-menu/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = r.read(8 << 20)
+    except Exception as e:
+        sys.exit(f"couldn't download it ({getattr(e, 'reason', None) or e})")
+    if b"BEGIN:VCALENDAR" not in data[:4096]:
+        sys.exit("that link is not a calendar: use the iCal / .ics share link")
+    os.makedirs(CACHE, exist_ok=True)
+    with open(os.path.join(CACHE, cid + ".ics"), "wb") as f:
+        f.write(data)
+    try:
+        with open(URLS) as f:
+            lines = f.readlines()
+    except OSError:
+        lines = ["# .ics calendar links, one per line (Settings → Region → Calendars edits this file)\n"]
+    if lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
+    write_urls(lines + [raw.strip() + "\n"])
+    print(json.dumps({"id": cid, "name": ics_name(cid, url)}, ensure_ascii=False))
+
+
+def remove_url(cid):
+    try:
+        with open(URLS) as f:
+            lines = f.readlines()
+    except OSError:
+        sys.exit("there are no calendars to remove")
+    keep = [l for l in lines if l.lstrip().startswith("#") or not l.strip()
+            or hashlib.sha1(norm_url(l).encode()).hexdigest()[:16] != cid]
+    if len(keep) == len(lines):
+        sys.exit("that calendar is not in the list")
+    write_urls(keep)
+    for p in (os.path.join(CACHE, cid + ".ics"),):
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+    hidden = load_hidden() - {cid}
+    if os.path.exists(HIDDEN):
+        with open(HIDDEN + ".tmp", "w") as f:
+            json.dump(sorted(hidden), f)
+        os.replace(HIDDEN + ".tmp", HIDDEN)
 
 
 def fetch_ics(hidden):
@@ -108,7 +180,7 @@ def fetch_ics(hidden):
                     f.write(data)
                 os.replace(p + ".tmp", p)
         except Exception:
-            pass  # sin red: la copia anterior, si hay
+            pass  # offline: the previous copy, if any
         try:
             with open(p, encoding="utf-8", errors="replace") as f:
                 texts.append(f.read())
@@ -122,7 +194,7 @@ def unfold(text):
 
 
 def parse_dt(value, params, local=True):
-    """→ (datetime en la zona local, o en la suya con local=False, o date; todo_el_día)"""
+    """→ (datetime in the local zone, or in its own with local=False, or date; all_day)"""
     value = value.strip()
     if params.get("VALUE") == "DATE" or re.fullmatch(r"\d{8}", value):
         return dt.datetime.strptime(value[:8], "%Y%m%d").date(), True
@@ -154,7 +226,7 @@ def parse_ics(text):
             params = dict(p.split("=", 1) for p in ps if "=" in p)
             if name == "DTSTART":
                 ev["start"], ev["allday"] = parse_dt(value, params)
-                ev["wall"], _ = parse_dt(value, params, local=False)   # hora en la zona del evento
+                ev["wall"], _ = parse_dt(value, params, local=False)   # time in the event's zone
             elif name == "SUMMARY":
                 ev["title"] = value.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ").strip()
             elif name == "RRULE":
@@ -175,11 +247,11 @@ def add_months(d, n):
     try:
         return d.replace(year=d.year + y, month=m + 1)
     except ValueError:
-        return None  # 31 en un mes de 30, etc.: esa repetición no existe
+        return None  # the 31st in a 30-day month, etc.: that repetition doesn't exist
 
 
 def occurrences(ev, first, last):
-    """Fechas (date) del evento entre first y last (incluidas)."""
+    """The event's dates (date) between first and last (inclusive)."""
     start = ev["start"]
     d0 = start if ev["allday"] else start.date()
     rule = ev.get("rrule")
@@ -231,9 +303,9 @@ def collect(first, last):
     for text in fetch_ics(hidden):
         for ev in parse_ics(text):
             if ev.get("override"):
-                continue  # instancias movidas: se quedan las de la regla (lector mínimo)
+                continue  # moved instances: the rule's ones stay (minimal reader)
             for d in occurrences(ev, first, last):
-                # Cada repetición a la misma hora en la zona del evento (cambios de hora incluidos)
+                # Each repetition at the same time in the event's zone (clock changes included)
                 t = "" if ev["allday"] else dt.datetime.combine(d, ev["wall"].time(), ev["wall"].tzinfo).astimezone(TZ).strftime("%H:%M")
                 res.append({"id": "", "date": d.isoformat(), "time": t, "title": ev.get("title", "(no title)"), "local": False})
     res.sort(key=lambda e: (e["date"], e["time"] or "", e["title"]))
@@ -258,6 +330,12 @@ def main():
     if cmd == "calendars":
         print(json.dumps(calendars(), ensure_ascii=False))
         return
+    if cmd == "add-url":
+        add_url(sys.argv[2] if len(sys.argv) > 2 else "")
+        return
+    if cmd == "remove-url":
+        remove_url(sys.argv[2] if len(sys.argv) > 2 else "")
+        return
     if cmd == "toggle":
         hidden = load_hidden() ^ {sys.argv[2]}
         os.makedirs(os.path.dirname(HIDDEN), exist_ok=True)
@@ -269,8 +347,8 @@ def main():
     first = dt.date.fromisoformat(month + "-01")
     last = (add_months(first, 1) or first) - dt.timedelta(days=1)
     today = dt.date.today()
-    # capturas y vídeos: eventos de ejemplo, no los reales — HYPR_DEMO (scripts/rice-*.sh) o, para HALO, el
-    # archivo $XDG_RUNTIME_DIR/halo-demo (tools/readme-*.sh; el backend lo lanza la shell, sin ese env)
+    # screenshots and videos: sample events, not the real ones — HYPR_DEMO (scripts/rice-*.sh) or, for HALO, the
+    # file $XDG_RUNTIME_DIR/halo-demo (tools/readme-*.sh; the shell starts the backend, without that env)
     if os.environ.get("HYPR_DEMO") or os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "halo-demo")):
         sample = [(0, "18:30", "Gym"), (1, "", "Dotfiles cleanup"), (2, "10:00", "Dentist"),
                   (4, "21:00", "Concert"), (9, "", "Trip"), (15, "12:00", "Lunch with friends")]

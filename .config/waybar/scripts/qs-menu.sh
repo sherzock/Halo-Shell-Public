@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# qs-menu.sh NOMBRE [left|center|right] — abre/cierra un panel de Quickshell
-# (~/.config/quickshell/NOMBRE). Solo un menú a la vez: cierra cualquier otro panel.
-# El lado indica dónde se coloca el panel bajo la barra (MENU_ALIGN, ver common/DropPanel.qml):
-# módulos de la izquierda, centro o derecha de waybar.
-# Residentes (2026-11-14, qs-resident.list): si su servicio qs-panel@NOMBRE está activo, se abren y
-# cierran por IPC al instante; si no, se lanza el proceso como siempre.
+# qs-menu.sh NAME [left|center|right] — opens/closes a Quickshell panel
+# (~/.config/quickshell/NAME). One menu at a time: it closes any other panel.
+# The side says where the panel goes under the bar (MENU_ALIGN, see common/DropPanel.qml):
+# modules on the left, centre or right of waybar.
+# Residents (2026-11-14, qs-resident.list): if their qs-panel@NAME service is running, they open and
+# close through IPC at once; if not, the process is started as always.
 name="${1:?uso: qs-menu.sh NOMBRE [left|center|right]}"
 side="${2:-center}"
 DIR="$(dirname "$(readlink -f "$0")")"
 
-# Hub (2026-11-14, ~/.config/quickshell/hub): con Settings → Display → Hub (ui.hub, por defecto sí) y su
-# servicio activo, estos menús son pestañas del panel del calendario. Mismo panel abierto en otra pestaña
-# = cambia de pestaña; en la misma = cierra.
+# Hub (2026-11-14, ~/.config/quickshell/hub): with Settings → Display → Hub (ui.hub, on by default) and its
+# service running, these menus are tabs of the calendar panel. Same panel open on another tab
+# = switches tab; on the same one = closes.
 # HALO (2026-11-25, cut-over): privacy and settings are their own parts now, not hub tabs.
 declare -A HUB_TAB=([calendar-menu]=today [control-menu]=today [wifi-menu]=wifi [bt-menu]=bt
                     [audio-menu]=sound [battery-menu]=battery [sysmon-menu]=system)
-# Settings → Bar → Hub: hub.default = la pestaña del reloj; hub.hidden = pestañas ocultas (→ panel suelto)
+# Settings → Bar → Hub: hub.default = the clock's tab; hub.hidden = hidden tabs (→ standalone panel)
 hub_on() {
     local t="${HUB_TAB[$name]:-}" S="$HOME/.config/hypr/settings.json"
     [[ -n $t ]] || return 1
@@ -59,7 +59,7 @@ if [[ -n $part ]] && systemctl --user is-active -q halo.service; then
 fi
 
 if grep -qx "$name" "$DIR/qs-resident.list" 2>/dev/null && systemctl --user is-active -q "qs-panel@$name.service"; then
-    # todo en paralelo: cerrar los demás y alternar este (una sola llamada IPC)
+    # everything in parallel: close the others and toggle this one (a single IPC call)
     quickshell ipc -c halo call launcher close >/dev/null 2>&1 &
     quickshell ipc -c halo call notif closeCenter >/dev/null 2>&1 &
     "$DIR/close-menus.sh" "$name" &
@@ -69,19 +69,19 @@ if grep -qx "$name" "$DIR/qs-resident.list" 2>/dev/null && systemctl --user is-a
     exit 0
 fi
 
-# Ya abierto: se le pide que suba bajo la barra y salga (common/DropPanel.qml); si no sabe, pkill
+# Already open: it's asked to slide up under the bar and leave (common/DropPanel.qml); if it can't, pkill
 if pgrep -f "[q]uickshell -n -c $name\$" >/dev/null; then
     timeout 1 quickshell ipc -c "$name" call panel close >/dev/null 2>&1 || pkill -f "[q]uickshell -n -c $name\$"
     exit 0
 fi
-quickshell ipc -c halo call launcher close >/dev/null 2>&1 &   # el lanzador (servicio) también
+quickshell ipc -c halo call launcher close >/dev/null 2>&1 &   # the launcher (service) too
 "$DIR/close-menus.sh"
-quickshell ipc -c halo call notif closeCenter >/dev/null 2>&1 &   # el centro de notificaciones también
+quickshell ipc -c halo call notif closeCenter >/dev/null 2>&1 &   # the notification centre too
 "$HOME/.config/hypr/scripts/sound.sh" open
 MENU_ALIGN="$side" quickshell -n -c "$name"
-# Al cerrarse (Esc, clic fuera o pkill): quita el hueco de los avisos de notificaciones que
-# pone common/DropPanel.qml, salvo que ya se haya abierto otro panel (que pone el suyo).
+# When it closes (Esc, click outside or pkill): removes the notification gap that
+# common/DropPanel.qml sets, unless another panel has opened already (which sets its own).
 if ! pgrep -f '[q]uickshell -n -c ([a-z]+-menu|theme-center|overview)$' >/dev/null; then
     quickshell ipc -c halo call notif setOffset 0 >/dev/null 2>&1
-    "$HOME/.config/hypr/scripts/sound.sh" close   # solo si se cierra sin que otro panel lo sustituya
+    "$HOME/.config/hypr/scripts/sound.sh" close   # only if it closes without another panel replacing it
 fi

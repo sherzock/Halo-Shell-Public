@@ -4,8 +4,12 @@
 //   radio on/off, visible networks (in use and saved first), a password asked inline (and again if it was
 //   wrong), details of the current one (IP, gateway, DNS, channel, rate), disconnect / copy password /
 //   forget / edit, hidden network, the NM editor; Proton VPN: fastest, a country or server, recents.
-// Keys: ↑/↓ choose, ⏎ connect (or ask the password), → details, Esc folds what is open, R rescan,
-// H hidden network, D disconnect. Rescans when the tab opens; polls every 5 s while shown.
+// Keys: ↑/↓ choose, ⏎ connect (or ask the password), → details / a saved network's options, Esc folds what is
+// open, R rescan, H hidden network, D disconnect, F forget the chosen saved network (F opens its options, F again
+// forgets). Rescans when the tab opens; polls every 5 s while shown.
+// Saved networks (2026-11-30): forget used to exist only for the connected one, so a saved network out of range
+// or not in use could never be forgotten here. Now → / right-click / F on any saved row opens its options:
+// connect, forget, new password, edit. A failed forget says why.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -26,7 +30,7 @@ FocusScope {
     readonly property var current: nets.find(n => n.inuse) || null
     property int sel: 0
     property string expanded: ""        // ssid, or "\nhidden"
-    property string mode: ""            // password | hidden
+    property string mode: ""            // password | hidden | saved (a saved network's options)
     property string error: ""
     property string busy: ""
     property bool scanning: false
@@ -46,6 +50,9 @@ FocusScope {
         if (m === "hidden") Qt.callLater(() => hidSsid.input.forceActiveFocus())
     }
     // a text field has the keys (then only Esc is ours)
+    function forget(n) { if (n && n.saved) run("forget", ["forget", n.ssid]) }
+    // → / right-click: a saved network shows its options, any other asks the password
+    function options(n) { if (n) expand(n.ssid, n.saved ? "saved" : "password") }
     function typing() { const f = v.Window.activeFocusItem; return !!f && f["cursorPosition"] !== undefined }
     function pick(n) {
         if (!n) return
@@ -75,7 +82,8 @@ FocusScope {
             if (code !== 0 && key.startsWith("connect:")) {      // wrong or changed password: ask here
                 v.expand(key.slice(8), "password")
                 v.error = (actErr.text.trim() || "couldn't connect") + ". the password again?"
-            } else if (code === 0 && (key.startsWith("connect:") || key === "hidden")) v.collapse()
+            } else if (code === 0 && (key.startsWith("connect:") || key === "hidden" || key === "forget")) v.collapse()
+            else if (code !== 0 && !key.startsWith("connect:")) v.error = actErr.text.trim().split("\n").pop() || key + " failed"
             v.refresh(); detProc.running = true; v.hub.refreshCtl()
         }
     }
@@ -115,7 +123,10 @@ FocusScope {
         if (e.key === Qt.Key_Down || e.key === Qt.Key_J) sel = Math.min(nets.length - 1, sel + 1)
         else if (e.key === Qt.Key_Up || e.key === Qt.Key_K) sel = Math.max(0, sel - 1)
         else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && v.activeFocus) pick(nets[sel])
-        else if (e.key === Qt.Key_Right && nets[sel]) { if (nets[sel].inuse) detProc.running = true; else expand(nets[sel].ssid, "password") }
+        else if (e.key === Qt.Key_Right && nets[sel]) { if (nets[sel].inuse) detProc.running = true; else options(nets[sel]) }
+        else if (e.key === Qt.Key_F && nets[sel] && nets[sel].saved) {
+            if (expanded === nets[sel].ssid && mode === "saved") forget(nets[sel]); else expand(nets[sel].ssid, "saved")
+        }
         else if (e.key === Qt.Key_Escape && expanded) collapse()
         else if (e.key === Qt.Key_R) rescan()
         else if (e.key === Qt.Key_H) expand("\nhidden", "hidden")
@@ -208,7 +219,21 @@ FocusScope {
                             lit: net.modelData.inuse
                             busy: v.busy === "connect:" + net.modelData.ssid
                             onClicked: { v.sel = net.index; v.pick(net.modelData) }
-                            onAltClicked: { v.sel = net.index; v.expand(net.modelData.ssid, "password") }
+                            onAltClicked: { v.sel = net.index; v.options(net.modelData) }
+                        }
+                        // a saved network's options (F again forgets)
+                        Column {
+                            visible: net.open && v.mode === "saved"
+                            width: parent.width
+                            leftPadding: v.px(52); topPadding: v.px(4); bottomPadding: v.px(10); spacing: v.px(6)
+                            Serif { visible: v.error !== ""; italic: true; size: 16; color: Theme.soft; text: v.error; width: parent.width - v.px(52); wrapMode: Text.Wrap }
+                            Flow {
+                                width: parent.width - v.px(52); spacing: v.px(6)
+                                Btn { visible: !net.modelData.inuse; text: "connect"; onClicked: v.pick(net.modelData) }
+                                Btn { text: v.busy === "forget" ? "forgetting…" : "forget"; active: true; onClicked: v.forget(net.modelData) }
+                                Btn { text: "new password"; onClicked: v.expand(net.modelData.ssid, "password") }
+                                Btn { text: "edit…"; onClicked: { v.hub.run("bash " + v.hub.q(v.backend) + " editor " + v.hub.q(net.modelData.ssid)); v.hub.hide() } }
+                            }
                         }
                         // password, inline
                         Column {
@@ -262,9 +287,11 @@ FocusScope {
             width: parent.width; spacing: v.px(6)
             Btn { text: "disconnect"; onClicked: v.run("disconnect", ["disconnect"]) }
             Btn { visible: !!v.current && v.current.saved; text: "copy password"; onClicked: v.run("copy", ["copy-password", v.current.ssid]) }
-            Btn { visible: !!v.current && v.current.saved; text: "forget"; onClicked: { const n = v.current; v.run("forget", ["forget", n.ssid]) } }
+            Btn { visible: !!v.current && v.current.saved; text: "forget"; onClicked: v.forget(v.current) }
             Btn { text: "edit…"; onClicked: { v.hub.run("bash " + v.hub.q(v.backend) + " editor " + v.hub.q(v.current.ssid)); v.hub.hide() } }
         }
+
+        Serif { visible: v.error !== "" && v.expanded === ""; italic: true; size: 16; color: Theme.soft; text: v.error; width: parent.width; wrapMode: Text.Wrap }
 
         Item { width: 1; height: v.px(14) }
         Rectangle { width: parent.width; height: 1; color: Theme.hairline }
@@ -319,7 +346,7 @@ FocusScope {
 
     Text {
         x: v.px(26); anchors.bottom: parent.bottom; anchors.bottomMargin: v.px(22)
-        text: "↑↓ choose · ⏎ connect · → password · R rescan · H hidden · D disconnect · esc fold"
+        text: "↑↓ choose · ⏎ connect · → options · F forget · R rescan · H hidden · D disconnect · esc fold"
         font.family: Theme.mono; font.pixelSize: v.px(10.5); color: Theme.muted
     }
 }

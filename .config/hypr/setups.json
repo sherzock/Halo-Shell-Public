@@ -1,5 +1,5 @@
 {
-  "_comment": "Setups (menú Super+U → quickshell setups-menu; los abre hypr/scripts/setup.py). groups: el 1º es el workspace principal (donde acabas); los siguientes van a los siguientes workspaces libres, por orden de importancia; \"special\": \"magic\" = scratchpad (Super+X). Dentro de un grupo, orden de mosaico: 1ª izquierda, 2ª derecha, 3ª bajo la 2ª. match = {class, title} (regex, sin mayúsculas): si ya hay una ventana así se MUEVE en vez de abrir otra (all: todas las que coincidan). Sin match = siempre una nueva. modes: game | focus | pomodoro (el pomodoro ya enciende el focus).",
+  "_comment": "Setups (Super+U, or right-click the workspace numbers): each opens a set of apps on free workspaces (hypr/scripts/setup.py). groups: the 1st is the main workspace (where you end up), the next ones go to the next free workspaces in order; \"special\": \"magic\" = the scratchpad (Super+X). Inside a group, tiling order: 1st left, 2nd right, 3rd under the 2nd. cmd: a command, or a list of alternatives (the first installed runs; none installed = skipped). kitty / zen-browser / thunar / code stand for your own terminal / browser / file manager / editor (Settings → Apps). match = {class, title} (regex, case-insensitive): a window that matches is MOVED instead of opening another (all: every match). modes: game | focus | pomodoro (pomodoro turns focus on).",
   "setups": [
     {
       "id": "code",
@@ -40,19 +40,6 @@
               }
             }
           ]
-        },
-        {
-          "special": "magic",
-          "apps": [
-            {
-              "name": "Claude Code",
-              "cmd": "kitty -d ~ claude",
-              "match": {
-                "class": "^kitty$",
-                "title": "^([✳✻✶✽✢·◐◑◒◓]\\s|claude)"
-              }
-            }
-          ]
         }
       ],
       "modes": []
@@ -79,9 +66,12 @@
           "apps": [
             {
               "name": "Discord",
-              "cmd": "vesktop",
+              "cmd": [
+                "vesktop",
+                "discord"
+              ],
               "match": {
-                "class": "^vesktop$"
+                "class": "^(vesktop|discord)$"
               }
             }
           ]
@@ -137,18 +127,6 @@
               }
             }
           ]
-        },
-        {
-          "special": "magic",
-          "apps": [
-            {
-              "name": "Claude",
-              "cmd": "claude-desktop",
-              "match": {
-                "class": "^com\\.anthropic\\.Claude$"
-              }
-            }
-          ]
         }
       ],
       "modes": [
@@ -176,9 +154,12 @@
           "apps": [
             {
               "name": "Discord",
-              "cmd": "vesktop",
+              "cmd": [
+                "vesktop",
+                "discord"
+              ],
               "match": {
-                "class": "^vesktop$"
+                "class": "^(vesktop|discord)$"
               }
             }
           ]

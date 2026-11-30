@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Temas: light / dark (predefinidos) y wall-light / wall-dark: los mismos retenidos con el
-# tono del fondo actual (scripts/make-wall-theme.py los genera en themes/wall). Con
-# --keep-wallpaper no se vuelve a poner el fondo (lo usa wallpaper.sh al cambiarlo).
+# Themes: light / dark (predefined) and wall-light / wall-dark: the same ones re-tinted with the
+# current wallpaper's hue (scripts/make-wall-theme.py builds them in themes/wall). With
+# --keep-wallpaper the wallpaper isn't set again (wallpaper.sh uses it when changing it).
 THEME="${1:-}"
 KEEP_WALL=false; [[ "${2:-}" == --keep-wallpaper ]] && KEEP_WALL=true
 BASE="$HOME/.config/hypr"
@@ -15,12 +15,12 @@ case "$THEME" in
 esac
 THEME_DIR="$BASE/themes/$DIR_NAME"
 
-# Uno a la vez (cambiar de fondo rápido en un tema wall-* lanza varios)
+# One at a time (changing wallpapers quickly in a wall-* theme starts several)
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/apply-theme.lock"
 flock 9
 
 
-# El fondo se guarda por modo (claro/oscuro), compartido entre el tema predefinido y el del fondo
+# The wallpaper is saved per mode (light/dark), shared between the predefined theme and the wallpaper one
 echo "$THEME" > "$BASE/.current_theme.new"
 if [[ "$DIR_NAME" == wall ]]; then
     WALL="$("$BASE/scripts/wallpaper.sh" current "$MODE")"
@@ -32,19 +32,19 @@ if [[ ! -d "$THEME_DIR" ]]; then
   exit 1
 fi
 
-# Cada configuración (hyprland.lua, hyprlock, rofi, kitty, quickshell...) existe una
-# sola vez y lee sus colores de ~/.config/hypr/theme/: un enlace a la paleta del tema
-# (themes/<tema>/palette). Cambiar de tema = mover el enlace y recargar los programas.
-[[ -d "$THEME_DIR/palette" ]] || { echo "Falta la paleta: $THEME_DIR/palette"; exit 1; }
+# Each config (hyprland.lua, hyprlock, rofi, kitty, quickshell...) exists only
+# once and reads its colours from ~/.config/hypr/theme/: a link to the theme's palette
+# (themes/<theme>/palette). Changing theme = moving the link and reloading the programs.
+[[ -d "$THEME_DIR/palette" ]] || { echo "Missing palette: $THEME_DIR/palette"; exit 1; }
 ln -sfn "themes/$DIR_NAME/palette" "$BASE/theme"
 
 
 mv -f "$BASE/.current_theme.new" "$BASE/.current_theme"
 
-# Fondo guardado para este tema (se cambia desde el panel de Super+Shift+T)
+# Wallpaper saved for this theme (changed from the Super+Shift+T panel)
 $KEEP_WALL || "$BASE/scripts/wallpaper.sh" restore fade >/dev/null 2>&1 || true
 
-# Kitty: kitty.conf incluye la paleta; a las ventanas abiertas se les aplican los colores nuevos
+# Kitty: kitty.conf includes the palette; open windows get the new colours
 if command -v kitty >/dev/null 2>&1; then
     kitty @ set-colors -a -c "$BASE/theme/kitty.conf" 2>/dev/null || true
     for sock in /tmp/kitty-*.sock; do
@@ -56,10 +56,10 @@ fi
 # === GTK / ICON THEMES ===
 case "$THEME" in
   wall-*)
-    GTK_THEME="wall-$MODE"  # sea-dark / adw-gtk3 retenidos con el fondo (make-wall-theme.py)
-    # Carpetas de Adwaita con el tono del fondo (~/.local/share/icons/Adwaita-tinted)
-    # La saturación sigue a la intensidad del tinte del tema (k: 0 = fondo gris → carpetas grises;
-    # 1 = como sea2.jpg). Antes era fija y con fondos casi grises salían carpetas azules en un tema gris
+    GTK_THEME="wall-$MODE"  # sea-dark / adw-gtk3 re-tinted with the wallpaper (make-wall-theme.py)
+    # Adwaita folders in the wallpaper's hue (~/.local/share/icons/Adwaita-tinted)
+    # Saturation follows the strength of the theme's tint (k: 0 = grey wallpaper → grey folders;
+    # 1 = like sea2.jpg). It used to be fixed, and almost-grey wallpapers gave blue folders in a grey theme
     read -r FOLDER_HUE FOLDER_SAT < <(python3 -c '
 import json, sys
 i = json.load(open(sys.argv[1]))
@@ -71,8 +71,8 @@ print(i["hue"], round(base * min(1.0, i.get("k", 1.0)), 3))' "$THEME_DIR/info.js
     [[ "$MODE" == light ]] && { COLOR_SCHEME="default"; GTK_DARK="false"; }
     ;;
   dark)
-    GTK_THEME="sea-dark"   # Catppuccin recoloreado con la paleta del mar (scripts/make-sea-gtk-theme.py)
-    # Carpetas en el azul de la paleta (tono 213) pero apagadas: el de Adwaita es demasiado vivo
+    GTK_THEME="sea-dark"   # Catppuccin recoloured with the sea palette (scripts/make-sea-gtk-theme.py)
+    # Folders in the palette's blue (hue 213) but muted: Adwaita's is too bright
     ICON_THEME="Adwaita"
     python3 "$BASE/scripts/make-folder-icons.py" 213 0.45 && ICON_THEME="Adwaita-tinted"
     COLOR_SCHEME="prefer-dark"
@@ -80,7 +80,7 @@ print(i["hue"], round(base * min(1.0, i.get("k", 1.0)), 3))' "$THEME_DIR/info.js
     ;;
   light)
     GTK_THEME="Raleigh"
-    # Paleta casi gris (#DADFE1): carpetas casi grises en vez del azul de Adwaita
+    # Almost grey palette (#DADFE1): almost grey folders instead of Adwaita's blue
     ICON_THEME="Adwaita"
     python3 "$BASE/scripts/make-folder-icons.py" 198 0.12 && ICON_THEME="Adwaita-tinted"
     COLOR_SCHEME="default"
@@ -88,68 +88,68 @@ print(i["hue"], round(base * min(1.0, i.get("k", 1.0)), 3))' "$THEME_DIR/info.js
     ;;
 esac
 
-# Mismo nombre que antes (wall-* regenerado con otro fondo): GTK no relee el tema si el
-# nombre no cambia, así que se pasa un momento por Adwaita
+# Same name as before (wall-* rebuilt with another wallpaper): GTK doesn't re-read the theme if the
+# name doesn't change, so it goes through Adwaita for a moment
 [[ "$(gsettings get org.gnome.desktop.interface gtk-theme)" == "'$GTK_THEME'" ]] \
     && gsettings set org.gnome.desktop.interface gtk-theme Adwaita
 gsettings set org.gnome.desktop.interface gtk-theme "$GTK_THEME"
-# GTK4 / libadwaita no usan gtk-theme: leen ~/.config/gtk-4.0/gtk.css, enlazado al tema
-# (sea-dark en los predefinidos, como siempre; wall-<modo> en los del fondo)
+# GTK4 / libadwaita don't use gtk-theme: they read ~/.config/gtk-4.0/gtk.css, linked to the theme
+# (sea-dark for the predefined ones, as always; wall-<mode> for the wallpaper ones)
 GTK4_THEME="$HOME/.themes/sea-dark"; [[ "$DIR_NAME" == wall ]] && GTK4_THEME="$HOME/.themes/$GTK_THEME"
 if [[ -d "$GTK4_THEME/gtk-4.0" ]]; then
     find "$HOME/.config/gtk-4.0" -maxdepth 1 -type l -lname "$HOME/.themes/*" -delete
     for f in "$GTK4_THEME/gtk-4.0"/*; do ln -sfn "$f" "$HOME/.config/gtk-4.0/"; done
-    # gtk.css y gtk-dark.css: copia del tema + esquinas rectas (themes/gtk-shape.css)
+    # gtk.css and gtk-dark.css: a copy of the theme + square corners (themes/gtk-shape.css)
     for f in gtk.css gtk-dark.css; do
         [[ -f "$GTK4_THEME/gtk-4.0/$f" ]] || continue
         rm -f "$HOME/.config/gtk-4.0/$f"
         cat "$GTK4_THEME/gtk-4.0/$f" "$BASE/themes/gtk-shape.css" > "$HOME/.config/gtk-4.0/$f"
     done
 fi
-# Igual con los iconos: Adwaita-tinted regenerado con otro tono conserva el nombre
+# Same with the icons: Adwaita-tinted rebuilt with another hue keeps its name
 [[ "$(gsettings get org.gnome.desktop.interface icon-theme)" == "'$ICON_THEME'" && "$ICON_THEME" != Adwaita ]] \
     && gsettings set org.gnome.desktop.interface icon-theme Adwaita
 gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME"
 gsettings set org.gnome.desktop.interface color-scheme "$COLOR_SCHEME"
 gsettings set org.gnome.desktop.interface gtk-application-prefer-dark-theme "$GTK_DARK" >/dev/null 2>&1 || true
-# Qt (qt5ct/qt6ct, Fusion): los colores salen de theme/qt.conf; los iconos breeze según el modo.
-# Las apps abiertas releen la config al cambiar el fichero.
+# Qt (qt5ct/qt6ct, Fusion): the colours come from theme/qt.conf; breeze icons by mode.
+# Open apps re-read the config when the file changes.
 QT_ICONS=breeze-dark; [[ "$MODE" == light ]] && QT_ICONS=breeze
 for f in "$HOME/.config/qt5ct/qt5ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"; do
     [[ -f "$f" ]] && sed -i "s|^icon_theme=.*|icon_theme=$QT_ICONS|" "$f"
 done
-# Spotify (spicetify, tema "hypr"): color.ini sale de la paleta sin "#" (spicetify no lo acepta;
-# la paleta lo lleva para que make-wall-theme.py la retiña). -n: sin reiniciar Spotify si suena
-# (los colores nuevos se ven al volver a abrirlo).
+# Spotify (spicetify, "hypr" theme): color.ini comes from the palette without "#" (spicetify doesn't take it;
+# the palette has it so make-wall-theme.py can re-tint it). -n: without restarting Spotify if it's playing
+# (the new colours show when it's opened again).
 SPICE_THEME="$HOME/.config/spicetify/Themes/hypr"
 if [[ -x "$HOME/.spicetify/spicetify" && -d "$SPICE_THEME" && -f "$BASE/theme/spicetify.ini" ]]; then
     sed 's/=\( *\)#/=\1/' "$BASE/theme/spicetify.ini" > "$SPICE_THEME/color.ini"
-    # Spotify recién actualizado (vuelve a estar xpui.spa sin parchear): refresh se niega por la
-    # copia de la versión anterior, así que se rehace la copia y se aplica de nuevo
+    # Freshly updated Spotify (xpui.spa unpatched again): refresh refuses because of the
+    # previous version's backup, so the backup is redone and applied again
     SPICE_CMD=refresh; [[ -f /opt/spotify/Apps/xpui.spa ]] && SPICE_CMD="backup apply"
     ( "$HOME/.spicetify/spicetify" $SPICE_CMD -n >/dev/null 2>&1 & ) 9>&-
 fi
-# Vesktop: tema "hypr" regenerado con la paleta (se recarga solo si está abierto)
+# Vesktop: "hypr" theme rebuilt from the palette (reloads by itself if it's open)
 "$BASE/scripts/make-vesktop-theme.sh" || true
-# ncspot y Telegram (scripts/make-app-themes.py; Telegram hay que abrir el fichero una vez para aplicarlo)
+# ncspot and Telegram (scripts/make-app-themes.py; Telegram needs the file opened once to apply it)
 python3 "$BASE/scripts/make-app-themes.py" || true
-# Zen Browser: colores de la interfaz (userChrome.css) según el tema
+# Zen Browser: interface colours (userChrome.css) by theme
 ZEN_DIR="$HOME/.zen"
 if [ -f "$ZEN_DIR/profiles.ini" ] && [ -f "$THEME_DIR/zen/userChrome.css" ]; then
-    # Perfil en uso = el "Default" de la sección [Install...]
+    # Profile in use = the "Default" of the [Install...] section
     ZEN_PROFILE="$(awk -F= '/^\[Install/{i=1;next} /^\[/{i=0} i && $1=="Default"{print $2; exit}' "$ZEN_DIR/profiles.ini")"
     if [ -n "$ZEN_PROFILE" ] && [ -d "$ZEN_DIR/$ZEN_PROFILE" ]; then
         mkdir -p "$ZEN_DIR/$ZEN_PROFILE/chrome"
         cat "$THEME_DIR/zen/userChrome.css" "$BASE/themes/zen-shape.css" > "$ZEN_DIR/$ZEN_PROFILE/chrome/userChrome.css"
-        # páginas internas (ajustes, descargas, about:…): colores de la paleta y esquinas rectas
+        # internal pages (settings, downloads, about:…): palette colours and square corners
         if [ -f "$BASE/themes/zen-content.css" ] && [ -f "$BASE/theme/kitty.conf" ]; then
             zc() { awk -v k="$1" '$1==k{sub(/^#/,"",$2); print toupper($2); exit}' "$BASE/theme/kitty.conf"; }
             sed -e "s/@BG@/$(zc background)/g" -e "s/@FG@/$(zc foreground)/g" \
                 -e "s/@URL@/$(zc url_color)/g" -e "s/@DIM@/$(zc color8)/g" \
                 "$BASE/themes/zen-content.css" > "$ZEN_DIR/$ZEN_PROFILE/chrome/userContent.css"
         fi
-        # user.js (se aplica al arrancar Zen): permitir userChrome.css y poner la interfaz
-        # en modo oscuro o claro según el tema (antes estaba forzada siempre a oscuro)
+        # user.js (applied when Zen starts): allow userChrome.css and set the interface
+        # to dark or light by theme (it used to be forced to dark)
         ZEN_USERJS="$ZEN_DIR/$ZEN_PROFILE/user.js"
         touch "$ZEN_USERJS"
         sed -i '/legacyUserProfileCustomizations.stylesheets/d; /browser.theme.toolbar-theme/d; /browser.theme.content-theme/d; /browser.startup.homepage"/d; /zen.urlbar.replace-newtab/d' "$ZEN_USERJS"
@@ -158,8 +158,8 @@ if [ -f "$ZEN_DIR/profiles.ini" ] && [ -f "$THEME_DIR/zen/userChrome.css" ]; the
             echo 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
             echo "user_pref(\"browser.theme.toolbar-theme\", $ZEN_MODE);"
             echo "user_pref(\"browser.theme.content-theme\", $ZEN_MODE);"
-            # página de inicio del rice (scripts/startpage.py); la de pestaña nueva la pone zen/zen.cfg
-            # (autoconfig, en /opt/zen-browser-bin). Ctrl+T abre una pestaña de verdad, no la barra flotante.
+            # the rice's start page (scripts/startpage.py); zen/zen.cfg sets the new-tab one
+            # (autoconfig, in /opt/zen-browser-bin). Ctrl+T opens a real tab, not the floating bar.
             echo "user_pref(\"browser.startup.homepage\", \"file://$HOME/.cache/startpage/index.html\");"
             echo 'user_pref("zen.urlbar.replace-newtab", false);'
         } >> "$ZEN_USERJS"
@@ -179,14 +179,14 @@ case "$THEME" in
     dark)   SDDM_THEME="silent-dark" ;;
     *)      SDDM_THEME="silent" ;;
 esac
-# El tema SDDM usa el fondo actual (copia reducida; la hace wallpaper.sh sddm)
+# The SDDM theme uses the current wallpaper (a reduced copy; wallpaper.sh sddm makes it)
 [[ "$DIR_NAME" == wall ]] && "$BASE/scripts/wallpaper.sh" sddm-copy >/dev/null 2>&1 || true
 
-# Helper propiedad de root en /usr/local/bin (instalado por scripts/install-sddm-helper.sh)
+# Root-owned helper in /usr/local/bin (installed by scripts/install-sddm-helper.sh)
 sudo -n /usr/local/bin/sddm-theme-root.sh "$SDDM_THEME" || true
 
-# === GRUB Theme === (helper instalado por scripts/install-grub-theme.sh)
-# El de "wall" se regenera con el fondo (unos segundos: en segundo plano)
+# === GRUB Theme === (helper installed by scripts/install-grub-theme.sh)
+# The "wall" one is rebuilt with the wallpaper (a few seconds: in the background)
 if [[ -x /usr/local/bin/grub-theme-root.sh ]]; then
     if [[ "$DIR_NAME" == wall ]]; then
         ( "$BASE/scripts/make-grub-theme.sh" wall "$WALL" >/dev/null 2>&1 \
@@ -196,18 +196,18 @@ if [[ -x /usr/local/bin/grub-theme-root.sh ]]; then
     fi
 fi
 
-# === Plymouth === (helper instalado por scripts/setup-root-extras.sh). Si los colores cambian
-# rehace el initramfs (~20 s, prioridad baja): en segundo plano
+# === Plymouth === (helper installed by scripts/setup-root-extras.sh). If the colours change
+# it rebuilds the initramfs (~20 s, low priority): in the background
 if [[ -x /usr/local/bin/plymouth-theme-root.sh ]]; then
     ( "$BASE/scripts/make-plymouth-theme.sh" >/dev/null 2>&1 \
         && sudo -n /usr/local/bin/plymouth-theme-root.sh ) >/dev/null 2>&1 9>&- &
 fi
 
 hyprctl reload >/dev/null 2>&1 || true
-# La barra (Quickshell) relee la paleta al crearse: se re-crea solo esa parte del rice (no todo el proceso)
+# The bar (Quickshell) re-reads the palette when created: only that part of the rice is re-created (not the whole process)
 quickshell ipc -c halo call halo restart bar >/dev/null 2>&1 9>&- || true
-# Notificaciones (Quickshell): no se reinicia (perdería el historial); relee la paleta por IPC
+# Notifications (Quickshell): not restarted (it would lose the history); re-reads the palette through IPC
 quickshell ipc -c halo call notif reloadTheme >/dev/null 2>&1 9>&- || true
 
-# Sin aviso al regenerar por un cambio de fondo (wallpaper.sh)
+# No notice when rebuilding because of a wallpaper change (wallpaper.sh)
 $KEEP_WALL || { "$BASE/scripts/sound.sh" theme; command -v notify-send >/dev/null 2>&1 && notify-send -h boolean:suppress-sound:true "Tema aplicado" "$THEME"; } || true

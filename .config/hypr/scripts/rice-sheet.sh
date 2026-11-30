@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# rice-sheet.sh [--all-themes] [--only a,b,…] — hoja de contactos de todos los paneles (2026-11-14).
-# Abre cada panel, lo captura y monta una hoja por tema en ~/Pictures/rice-sheet/<tema>.png, para
-# cazar de un vistazo lo que solo falla en un tema (contraste, bordes, alineación).
-#   --all-themes  también dark, light, wall-dark y wall-light (cambia el tema y al final vuelve al de antes)
-#   --only LIST   solo esos paneles (p.ej. --only control-menu,battery-menu,hub-wifi)
-#   --baseline    guarda estas capturas como referencia (~/Pictures/rice-sheet/baseline/<tema>/)
-#   --compare     compara con la referencia: % de píxeles distintos por panel (tolerancia de color 6%),
-#                 hoja de diferencias <tema>-diff.png y sale con 1 si alguno pasa del umbral (0.1%: una palabra
-#                 distinta en un panel ya son ~0.2%, el ruido entre dos capturas iguales ≤0.04%;
-#                 más en los que se mueven solos: ver threshold())
-# Con el hub (ui.hub, por defecto) los menús que son pestañas se capturan como hub-<pestaña>.
-# Captura en un workspace vacío (97) con el widget de escritorio oculto: los paneles son translúcidos y
-# lo que haya detrás (un vídeo, el reloj) contaría como cambio. Al acabar vuelve al workspace de antes.
-# Ocupa la pantalla mientras corre (~2 s por panel): no lo lances mientras trabajas.
+# rice-sheet.sh [--all-themes] [--only a,b,…] — contact sheet of every panel (2026-11-14).
+# Opens each panel, captures it and builds one sheet per theme in ~/Pictures/rice-sheet/<theme>.png, to
+# spot at a glance what only breaks in one theme (contrast, borders, alignment).
+#   --all-themes  also dark, light, wall-dark and wall-light (changes the theme and goes back at the end)
+#   --only LIST   only those panels (e.g. --only control-menu,battery-menu,hub-wifi)
+#   --baseline    saves these captures as the reference (~/Pictures/rice-sheet/baseline/<theme>/)
+#   --compare     compares with the reference: % of differing pixels per panel (colour tolerance 6%),
+#                 a <theme>-diff.png diff sheet, and exits 1 if any goes over the threshold (0.1%: one different
+#                 word in a panel is already ~0.2%, the noise between two identical captures ≤0.04%;
+#                 more for the ones that move by themselves: see threshold())
+# With the hub (ui.hub, the default) menus that are tabs are captured as hub-<tab>.
+# Captures on an empty workspace (97) with the desktop widget hidden: the panels are translucent and
+# whatever is behind (a video, the clock) would count as a change. At the end it goes back to the previous workspace.
+# It takes over the screen while it runs (~2 s per panel): don't start it while you work.
 set -uo pipefail
 WS="$HOME/.config/waybar/scripts"
 OUT="$HOME/Pictures/rice-sheet"
@@ -20,7 +20,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT"
 
-# nombre:lado — los paneles-cajón (qs-menu.sh); el lanzador y el centro de notificaciones van aparte
+# name:side — the drawer panels (qs-menu.sh); the launcher and the notification centre go separately
 PANELS=(control-menu:right wifi-menu:right bt-menu:right audio-menu:right battery-menu:right
         calendar-menu:center music-menu:left power-menu:left privacy-menu:right setups-menu:left
         keys-menu:center sysmon-menu:center)
@@ -38,10 +38,10 @@ while [[ $# -gt 0 ]]; do
 done
 want() { [[ -z $only || ",$only," == *",$1,"* ]]; }
 
-# cut = hueco transparente de arriba de los paneles-cajón (16 px bajo la barra, ver DropPanel.qml)
+# cut = the transparent gap at the top of drawer panels (16 px under the bar, see DropPanel.qml)
 geom() { hyprctl layers -j | jq -r --arg n "$1" --argjson c "${2:-0}" '[.[].levels[][] | select(.namespace == $n)][0] | select(.) | "\(.x),\(.y + $c) \(.w)x\(.h - $c)"'; }
 
-# Espera a que el panel deje de animarse/crecer (3 lecturas iguales seguidas, máx. ~5 s) y da su geometría
+# Waits for the panel to stop animating/growing (3 equal reads in a row, max ~5 s) and gives its geometry
 settle() {
   local last="" same=0 g
   for _ in $(seq 1 25); do
@@ -52,7 +52,7 @@ settle() {
   echo "$last"
 }
 
-# Hub (2026-11-14): pestañas visibles y los menús que van a ellas (como qs-menu.sh)
+# Hub (2026-11-14): visible tabs and the menus that go to them (like qs-menu.sh)
 declare -A HUB_TAB=([calendar-menu]=today [control-menu]=today [wifi-menu]=wifi [bt-menu]=bt
                     [audio-menu]=sound [battery-menu]=battery [privacy-menu]=privacy [sysmon-menu]=system)
 S="$HOME/.config/hypr/settings.json"
@@ -62,18 +62,18 @@ mapfile -t HIDDEN < <(jq -r '(.hub.hidden // [])[]' "$S" 2>/dev/null)
 hidden() { printf '%s\n' "${HIDDEN[@]}" | grep -qx "$1"; }
 in_hub() { local t="${HUB_TAB[$1]:-}"; (( hub )) && [[ -n $t ]] && { [[ $t == today ]] || ! hidden "$t"; }; }
 
-# Umbral de cambio (% de píxeles) por panel: los que se mueven solos (gráficas, reloj, música) más alto
-# (medido 2026-11-15 en fondo quieto: estáticos 0–0.07%, hub-system ~5% por las gráficas, wifi/lanzador ~0.13%)
+# Change threshold (% of pixels) per panel: higher for the ones that move by themselves (graphs, clock, music)
+# (measured 2026-11-15 on a still wallpaper: static ones 0–0.07%, hub-system ~5% because of the graphs, wifi/launcher ~0.13%)
 threshold() {
   case "$1" in
-    sysmon-menu|hub-system|music-menu) echo 10 ;;        # gráficas de CPU/RAM, lo que suena (carátula, barras)
-    hub-today|notifications) echo 2.5 ;;                 # reloj, avisos nuevos
-    hub-wifi|launcher) echo 0.5 ;;                       # señal y lista de redes, recientes del lanzador
+    sysmon-menu|hub-system|music-menu) echo 10 ;;        # CPU/RAM graphs, what's playing (cover, bars)
+    hub-today|notifications) echo 2.5 ;;                 # clock, new notices
+    hub-wifi|launcher) echo 0.5 ;;                       # signal and network list, the launcher's recent items
     *) echo 0.1 ;;
   esac
 }
 
-shoot() {   # tema
+shoot() {   # theme
   local t=$1 shots=()
   local dir="$OUT/$t"; rm -rf "$dir"; mkdir -p "$dir"
   if (( hub )); then
@@ -109,7 +109,7 @@ shoot() {   # tema
     quickshell ipc -c rice call notif closeCenter; sleep 0.5
   fi
   [[ ${#shots[@]} -gt 0 ]] || return
-  # cada captura con su nombre debajo, en filas de 4, sobre gris neutro (ni claro ni oscuro)
+  # each capture with its name under it, in rows of 4, on neutral grey (neither light nor dark)
   magick montage -label '%t' "${shots[@]}" -font DejaVu-Sans-Mono -pointsize 18 -fill '#ddd' \
          -background '#3a3a3a' -geometry '+24+24' -tile 4x "$OUT/$t.png" 2>/dev/null \
     || magick montage "${shots[@]}" -background '#3a3a3a' -geometry '+24+24' -tile 4x "$OUT/$t.png"
@@ -122,7 +122,7 @@ shoot() {   # tema
   esac
 }
 
-# Diferencias con la referencia: tabla + hoja con las imágenes de diferencias (rojo = cambiado)
+# Differences with the reference: a table + a sheet with the diff images (red = changed)
 compare_() {
   local t=$1 base="$OUT/baseline/$1" dir="$OUT/$1" diffs=() bad=0
   [[ -d $base ]] || { echo "no baseline for $t (rice sheet --baseline first)"; return 1; }
@@ -132,8 +132,8 @@ compare_() {
     local n; n=$(basename "$f" .png)
     if [[ ! -f $base/$n.png ]]; then printf '%-22s new\n' "$n"; continue; fi
     local s1 s2 note=""; s1=$(magick identify -format '%wx%h' "$base/$n.png"); s2=$(magick identify -format '%wx%h' "$f")
-    # otra anchura = el diseño cambió; otra altura puede ser contenido (más redes, más avisos): se avisa y
-    # se compara la parte común de arriba
+    # another width = the design changed; another height can be content (more networks, more notices): it warns and
+    # compares the common top part
     if [[ ${s1%x*} != "${s2%x*}" ]]; then printf '%-22s WIDTH %s → %s\n' "$n" "$s1" "$s2"; bad=1; continue; fi
     local a="$base/$n.png" b="$f"
     if [[ $s1 != "$s2" ]]; then

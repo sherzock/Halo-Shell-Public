@@ -12,8 +12,15 @@
 # with /etc/default/grub + grub-mkconfig (systemd-boot / Limine have no theme: skipped), Plymouth only when
 # installed, and its initramfs through what the system uses (dracut-rebuild on EndeavourOS, mkinitcpio on Arch,
 # else dracut), SDDM only when installed. The kernel line is never edited: without "splash" it only says so.
+# Security (2026-11-30): the login screen runs Main.qml and is where every password on this machine is typed,
+# so a user-level program must not be able to put its own QML there through this NOPASSWD helper. Main.qml
+# goes in only if it is the one HALO ships (its sha256, pinned by install-root.sh: after an update that
+# changes it, run install-root.sh again); theme.conf only as known key=value lines; metadata.desktop is
+# written here. GRUB / Plymouth get images, fonts and a theme / script file: no way to run commands, but
+# they are parsed by root at boot, so keep GRUB and Plymouth updated.
 set -euo pipefail
 U=@USER@; SRC=@HOME@/.cache/halo/boot
+MAIN_SHA=@MAINSHA@
 what="${1:-all}"
 copy() {   # copy SRC_DIR DEST_DIR REGEX
     local from=$1 dest=$2 re=$3 name
@@ -71,6 +78,14 @@ elif [[ $what == sddm || $what == all ]]; then
         [[ $name =~ ^[A-Za-z0-9_-]+\.ttf$ ]] && runuser -u "$U" -- cat -- "$SRC/sddm/halo/fonts/$name" > "$D.new/fonts/$name"
     done < <(runuser -u "$U" -- find "$SRC/sddm/halo/fonts" -maxdepth 1 -type f -printf '%f\0')
     [[ -f $D.new/Main.qml ]] || { echo "no Main.qml in $SRC/sddm/halo" >&2; rm -rf "$D.new"; exit 1; }
+    if [[ "$(sha256sum < "$D.new/Main.qml" | cut -d' ' -f1)" != "$MAIN_SHA" ]]; then
+        echo "sddm: Main.qml is not the one pinned when install-root.sh ran (HALO updated? run it again) — skipped" >&2
+        rm -rf "$D.new"; exit 1
+    fi
+    if grep -vqE '^(\[General\]|mode=(dark|light)|(peri|lilac)=#[0-9a-fA-F]{6}|clock24=(true|false))$' "$D.new/theme.conf" 2>/dev/null; then
+        echo "sddm: unexpected line in theme.conf — skipped" >&2; rm -rf "$D.new"; exit 1
+    fi
+    printf '[SddmGreeterTheme]\nName=HALO\nDescription=The HALO lock as the login screen (halo/boot/sddm)\nType=sddm-theme\nVersion=1.0\nMainScript=Main.qml\nConfigFile=theme.conf\nTheme-Id=halo\nTheme-API=2.0\nQtVersion=6\n' > "$D.new/metadata.desktop"
     chmod -R u=rwX,go=rX "$D.new"
     rm -rf "$D"; mv "$D.new" "$D"
     if grep -q '^Current=' /etc/sddm.conf 2>/dev/null; then sed -i 's|^Current=.*|Current=halo|' /etc/sddm.conf

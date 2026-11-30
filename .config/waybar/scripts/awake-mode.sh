@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Modo awake (Super+A, "AWAKE" de la barra o accesos rápidos del menú del reloj): la pantalla no se
-# atenúa, no se apaga, no se bloquea y no suspende por inactividad. Cerrar la tapa sí suspende.
-# Es un inhibidor "idle" de logind (hypridle lo respeta) dentro de la unidad transitoria hypr-awake.
-#   awake-mode.sh [toggle | on [MINUTOS] | off | status]
-#   status → JSON {active, until}   (until = epoch de fin, 0 = indefinido)
+# Awake mode (Super+A, the bar's "AWAKE" or the clock menu's shortcuts): the screen doesn't
+# dim, turn off, lock or suspend when idle. Closing the lid does suspend.
+# It's a logind "idle" inhibitor (hypridle respects it) inside the transient unit hypr-awake.
+#   awake-mode.sh [toggle | on [MINUTES] | off | status]
+#   status → JSON {active, until}   (until = end epoch, 0 = indefinite)
 set -uo pipefail
 UNIT=hypr-awake
 UNTIL="${XDG_RUNTIME_DIR:-/tmp}/awake-until"
@@ -12,7 +12,7 @@ active() { systemctl --user is-active --quiet "$UNIT.service"; }
 notify() { notify-send -a "Awake" -h boolean:suppress-sound:true -h "string:x-canonical-private-synchronous:awake-mode" "$1" "${2:-}" || true; }
 bar()    { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 || true; }
 
-on() {   # on [MINUTOS]
+on() {   # on [MINUTES]
     local mins="${1:-0}" len=infinity
     active && systemctl --user stop "$UNIT.service" 2>/dev/null
     if (( mins > 0 )); then len=$(( mins * 60 )); echo $(( $(date +%s) + len )) > "$UNTIL"; else echo 0 > "$UNTIL"; fi
@@ -36,5 +36,5 @@ case "${1:-toggle}" in
   off)    off; bar ;;
   status) if active; then jq -cn --argjson u "$(cat "$UNTIL" 2>/dev/null || echo 0)" '{active: true, until: $u}'
           else echo '{"active": false}'; fi ;;
-  *) echo "uso: $0 [toggle | on [MINUTOS] | off | status]" >&2; exit 1 ;;
+  *) echo "uso: $0 [toggle | on [MINUTES] | off | status]" >&2; exit 1 ;;
 esac

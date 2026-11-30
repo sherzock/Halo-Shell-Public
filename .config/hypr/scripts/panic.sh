@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Tecla de pánico (Super+Escape): todo a oscuras con una tecla.
-#   - silencia todos los micrófonos
-#   - desconecta la webcam del bus USB (aunque una app la esté usando; hypr-privacy-helper)
-#   - vacía el portapapeles y su historial (cliphist), y la balda
-#   - oculta las notas del escritorio
-#   - bloquea la pantalla
-#   panic.sh [go | clear | status]   clear = "All clear" (menú de privacidad): micro, cámara y notas como antes
-# Estado mientras dura: $XDG_RUNTIME_DIR/hypr-panic (JSON con lo que se silenció).
+# Panic key (Super+Escape): everything dark with one key.
+#   - mutes every microphone
+#   - unplugs the webcam from the USB bus (even if an app is using it; hypr-privacy-helper)
+#   - empties the clipboard and its history (cliphist), and the shelf
+#   - hides the desktop notes
+#   - locks the screen
+#   panic.sh [go | clear | status]   clear = "All clear" (privacy menu): mic, camera and notes as before
+# State while it lasts: $XDG_RUNTIME_DIR/hypr-panic (JSON with what was muted).
 set -uo pipefail
 FLAG="${XDG_RUNTIME_DIR:-/tmp}/hypr-panic"
 HELPER=/usr/local/bin/hypr-privacy-helper
 notify() { notify-send -a "Panic" -h boolean:suppress-sound:true -h string:x-canonical-private-synchronous:panic "$@" || true; }
 
 go() {
-    setsid -f "$HOME/.config/hypr/scripts/screen-fx.sh" glitch 380 >/dev/null 2>&1   # glitch mientras se apaga todo
-    # Micrófonos que no estaban ya silenciados (para devolverlos tal cual)
+    setsid -f "$HOME/.config/hypr/scripts/screen-fx.sh" glitch 380 >/dev/null 2>&1   # glitch while everything goes off
+    # Microphones that weren't muted already (to give them back as they were)
     local muted=() src cam=false
     while read -r src; do
         [[ -z "$src" || "$src" == *.monitor ]] && continue
@@ -29,7 +29,7 @@ go() {
     printf '%s\n' "${muted[@]}" | jq -R . | jq -sc --argjson c "$cam" --argjson t "$(date +%s)" \
         '{t: $t, muted: map(select(. != "")), cam: $c}' > "$FLAG"
     quickshell ipc -c halo call bar refresh >/dev/null 2>&1
-    # Se queda en el centro de notificaciones: es lo primero que se ve al desbloquear
+    # It stays in the notification centre: it's the first thing seen after unlocking
     notify "PANIC MODE" "Mic muted · camera $($cam && echo unplugged || echo "not touched (needs privacy-root-setup.sh)") · clipboard, history and shelf wiped.
 Super+O → All clear"
     "$HOME/.config/hypr/scripts/lock.sh"

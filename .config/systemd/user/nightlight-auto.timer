@@ -1,4 +1,4 @@
-# Luz nocturna automática: comprueba cada 5 min (no hace nada con display.night_auto.mode = off)
+# Automatic night light: checks every 5 min (does nothing with display.night_auto.mode = off)
 [Unit]
 Description=Automatic night light check
 PartOf=graphical-session.target

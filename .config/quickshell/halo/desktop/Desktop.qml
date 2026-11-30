@@ -141,12 +141,23 @@ Scope {
         color: "transparent"
         mask: Region {}   // never takes input
 
-        readonly property real u: height / 900          // mockup px → this screen
+        // mockup px → this screen: the mockup is 1440 × 900; the scale also fits the width left by a side bar (and
+        // a narrower screen), so the right-hand widgets never run off it (2026-11-30)
+        readonly property real u: Math.min(height / 900, (width - stage.anchors.leftMargin - stage.anchors.rightMargin) / 1440)
         function px(v) { return v * u }
 
         Item {
             id: stage
             anchors.fill: parent
+            // the mockup's layout already leaves the top bar's strip; a bar on another edge pushes the widgets
+            // off that edge by its reach (2026-11-30: a left / right bar sat over the clock / the commit grid)
+            readonly property real reach: Shared.barLoaded ? Shared.barReach : 0
+            anchors.leftMargin: Shared.barEdge === "left" ? reach : 0
+            anchors.rightMargin: Shared.barEdge === "right" ? reach : 0
+            anchors.bottomMargin: Shared.barEdge === "bottom" ? reach : 0
+            Behavior on anchors.leftMargin { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
+            Behavior on anchors.bottomMargin { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
             opacity: root.shown ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }

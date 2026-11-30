@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# wall-treat.sh FILE → imprime la ruta del fondo "tratado" que se pinta en el escritorio (2026-11-12):
-#   - el 40 % de arriba oscurecido (la barra se lee sobre casi negro, no sobre focos quemados)
-#   - viñeta suave en las esquinas y medios tonos un poco más densos
-#   - grano fino, como una foto impresa
-# Opcional: settings.json → wallpaper.mono: true = además en escala de grises (desactivado por defecto),
-# para que cualquier fondo case con la interfaz monocroma.
-# Solo en modo oscuro (en el claro devuelve FILE tal cual) y si settings.json → wallpaper.treat
-# no es false. Se cachea por ruta + fecha + receta en ~/.cache/wallpaper-treated; el original
-# sigue siendo el que se guarda y del que salen colores, bloqueo y SDDM (scripts/wallpaper.sh).
+# wall-treat.sh FILE → prints the path of the "treated" wallpaper drawn on the desktop (2026-11-12):
+#   - the top 40 % darkened (the bar reads over near-black, not over blown-out highlights)
+#   - a soft vignette in the corners and slightly denser mid-tones
+#   - fine grain, like a printed photo
+# Optional: settings.json → wallpaper.mono: true = also in greyscale (off by default),
+# so any wallpaper matches the monochrome interface.
+# Only in dark mode (in light it returns FILE as it is) and if settings.json → wallpaper.treat
+# isn't false. Cached by path + date + recipe in ~/.cache/wallpaper-treated; the original
+# is still the one saved and the one colours, lock and SDDM come from (scripts/wallpaper.sh).
 set -uo pipefail
 src="${1:?uso: wall-treat.sh FILE}"
 BASE="$HOME/.config/hypr"
-RECIPE=1   # súbelo al cambiar la receta para regenerar la caché
+RECIPE=1   # bump it when the recipe changes, to rebuild the cache
 
 t="$(cat "$BASE/.current_theme" 2>/dev/null || echo dark)"
 [[ "$t" == *light ]] && { echo "$src"; exit 0; }
@@ -35,7 +35,7 @@ if magick "${src}[0]" -colorspace sRGB "${gray[@]}" \
      \( -size "${w}x${h}" xc:gray50 +noise Gaussian -colorspace gray -blur 0x0.6 -evaluate multiply 0.5 -evaluate add 25% \) \
      -compose overlay -define compose:args=12 -composite \
      -quality 94 "$tmp" 2>/dev/null && mv "$tmp" "$out"; then
-  # caché acotada: los 12 más recientes
+  # bounded cache: the 12 most recent
   ls -1t "$dir"/*.jpg 2>/dev/null | tail -n +13 | xargs -r rm -f
   echo "$out"
 else

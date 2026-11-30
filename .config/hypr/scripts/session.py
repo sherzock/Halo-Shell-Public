@@ -16,7 +16,7 @@ import json, os, re, shlex, subprocess, sys, time
 
 STATE = os.path.expanduser("~/.local/state/hypr-session")
 CUR, PREV = f"{STATE}/current.json", f"{STATE}/previous.json"
-# ventanas que no son "apps" del usuario
+# windows that aren't the user's "apps"
 SKIP = re.compile(r"^$|polkit|xdg-desktop-portal|hyprland-share-picker|hyprpolkitagent|pinentry|quickshell", re.I)
 
 

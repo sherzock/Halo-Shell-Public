@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Modo juego (Super+G o clic en "GAME" de la barra): alterna.
-#   Al entrar: perfil de energía performance, no molestar y, vía hyprland.lua (game_mode()),
-#              sin animaciones, desenfoque, sombras ni transparencias y la pantalla a 240 Hz.
-#   Al salir:  vuelve el perfil y el no molestar que había antes.
-# El estado es el fichero $XDG_RUNTIME_DIR/game-mode (perfil<TAB>dnd de antes): no sobrevive a un
-# reinicio. power-mode.sh no cambia el perfil mientras exista; la barra lo vigila para mostrar "GAME".
+# Game mode (Super+G or click "GAME" in the bar): toggles.
+#   On:  performance power profile, do-not-disturb and, through hyprland.lua (game_mode()),
+#              no animations, blur, shadows or transparency, and the screen at 240 Hz.
+#   Off: the previous profile and do-not-disturb come back.
+# The state is the file $XDG_RUNTIME_DIR/game-mode (previous profile<TAB>dnd): it doesn't survive a
+# reboot. power-mode.sh doesn't change the profile while it exists; the bar watches it to show "GAME".
 #   game-mode.sh [toggle|on|off|status]
 set -uo pipefail
 STATE="${XDG_RUNTIME_DIR:-/tmp}/game-mode"
@@ -25,7 +25,7 @@ on() {
   powerprofilesctl set performance 2>/dev/null
   fan max
   hyprctl reload >/dev/null
-  sleep 0.3; set_dnd 1   # después del aviso, para que se vea
+  sleep 0.3; set_dnd 1   # after the notice, so it shows
 }
 
 off() {
@@ -41,7 +41,7 @@ off() {
   notify "Game mode off" "Profile: ${profile:-balanced}"
 }
 
-bar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 || true; }   # "GAME" en la barra al momento
+bar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 || true; }   # "GAME" in the bar at once
 
 case "${1:-toggle}" in
   toggle) if [[ -f "$STATE" ]]; then off; else on; fi; bar ;;

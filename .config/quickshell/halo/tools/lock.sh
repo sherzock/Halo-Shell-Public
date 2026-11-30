@@ -45,7 +45,7 @@ halo_lock() {
             if (( saver )) && [[ -s "$RUN/halo-saver-snap-$o.jpg" ]]; then
                 cp "$RUN/halo-saver-snap-$o.jpg" "$snap$o.jpg"
             else
-                grim -o "$o" -t jpeg -q 85 "$snap$o.jpg" 2>/dev/null &
+                timeout 2 grim -o "$o" -t jpeg -q 85 "$snap$o.jpg" 2>/dev/null &   # timeout (2026-11-30): a hung screencopy (an output off by DPMS, a stuck GPU) kept the lock from ever starting
             fi
         done
         wait

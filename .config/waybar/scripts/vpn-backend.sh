@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
-# Proton VPN en el menú Wi-Fi (~/.config/quickshell/wifi-menu), sobre la CLI oficial (proton-vpn-cli).
-#   state                  → JSON: connected, server, city, country, load, ip, gui (app gráfica abierta), recents
-#   connect [PAÍS|SERVER]  → sin argumento el más rápido; "ES"/"Spain" = el más rápido del país; "ES#229" = ese servidor
+# Proton VPN in the Wi-Fi menu (~/.config/quickshell/wifi-menu), on top of the official CLI (proton-vpn-cli).
+#   state                  → JSON: connected, server, city, country, load, ip, gui (graphical app open), recents
+#   connect [COUNTRY|SERVER] → no argument = the fastest; "ES"/"Spain" = the country's fastest; "ES#229" = that server
 #   disconnect | close-gui | signin
-# El estado sale de NetworkManager (conexión wireguard "ProtonVPN XX#N"), así funciona aunque la app
-# gráfica esté abierta; la CLI se niega a conectar/desconectar mientras la app está abierta.
-# Ciudad y carga: de la lista de servidores que guarda Proton (~/.cache/Proton/VPN/serverlist.json).
+# The state comes from NetworkManager (wireguard connection "ProtonVPN XX#N"), so it works even with the graphical
+# app open; the CLI refuses to connect/disconnect while the app is open.
+# City and load: from the server list Proton keeps (~/.cache/Proton/VPN/serverlist.json).
 set -uo pipefail
 
 APP="Proton VPN"
 CACHE="$HOME/.cache/Proton/VPN"
 STATE_DIR="$HOME/.local/state/hypr-vpn"
-RECENTS="$STATE_DIR/recents"   # últimos países usados (código), uno por línea
+RECENTS="$STATE_DIR/recents"   # last countries used (code), one per line
 mkdir -p "$STATE_DIR"
 
 notify() { notify-send -a "$APP" -h "string:x-canonical-private-synchronous:$APP" "$1" "${2:-}" || true; }
-refresh_waybar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 & }   # la barra (Quickshell) relee wifi/bt
+refresh_waybar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 & }   # the bar (Quickshell) re-reads wifi/bt
 gui_running() { pgrep -f '/usr/bin/protonvpn-app' >/dev/null; }
 country_name() { jq -r --arg c "$1" '.["3166-1"][] | select(.alpha_2 == $c) | .common_name // .name' /usr/share/iso-codes/json/iso_3166-1.json 2>/dev/null; }
 
-# Ciudad y carga de un servidor (la lista pesa ~25 MB: se guarda el resultado 2 min por servidor)
+# A server's city and load (the list is ~25 MB: the result is kept 2 min per server)
 server_info() {
   local f="$STATE_DIR/server-${1//[^A-Za-z0-9]/_}.json"
   if [[ ! -s "$f" || -n "$(find "$f" -mmin +2)" ]]; then
@@ -44,14 +44,14 @@ state() {
   fi
 }
 
-# Recuerda el país (máx. 4, el último primero)
+# Remembers the country (max. 4, the last one first)
 remember() {
   local c="${1^^}"
   [[ "$c" =~ ^[A-Z]{2}$ ]] || return 0
   { echo "$c"; grep -vx "$c" "$RECENTS" 2>/dev/null; } | head -n4 > "$RECENTS.tmp" && mv "$RECENTS.tmp" "$RECENTS"
 }
 
-# Mensaje de error de la CLI en una línea (sin el "Error:" ni los consejos)
+# The CLI's error message on one line (without "Error:" or the tips)
 err_line() { grep -v '^\s*$' <<<"$1" | sed 's/^Error: //' | head -n1; }
 
 cmd="${1:-state}"; shift || true
@@ -78,7 +78,7 @@ case "$cmd" in
     if out="$(timeout 30 protonvpn disconnect 2>&1)"; then notify "VPN disconnected"; refresh_waybar
     else msg="$(err_line "$out")"; notify "Couldn't disconnect" "$msg"; echo "$msg" >&2; exit 1; fi ;;
   close-gui)
-    # SIGTERM: la app se cierra sin tocar la conexión (sigue activa en NetworkManager)
+    # SIGTERM: the app closes without touching the connection (it stays active in NetworkManager)
     pkill -f '/usr/bin/protonvpn-app'
     for _ in 1 2 3 4 5 6 7 8 9 10; do gui_running || exit 0; sleep 0.3; done
     exit 1 ;;

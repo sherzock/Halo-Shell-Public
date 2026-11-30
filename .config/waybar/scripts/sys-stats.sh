@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Uso del sistema en JSON para el panel del reloj (~/.config/quickshell/calendar-menu):
-# CPU (medida durante 0,3 s), temperatura, RAM, disco de / y tiempo encendido; y el estado de los
-# accesos rápidos: no molestar, luz nocturna, modo juego y perfil de energía.
+# System usage as JSON for the clock panel (~/.config/quickshell/calendar-menu):
+# CPU (measured over 0.3 s), temperature, RAM, disk of / and uptime; and the state of the
+# quick toggles: do-not-disturb, night light, game mode and power profile.
 set -uo pipefail
 
 cpu_stat() { awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8, $5+$6}' /proc/stat; }

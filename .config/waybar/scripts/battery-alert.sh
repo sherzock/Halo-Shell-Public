@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Avisos de batería y temperatura (battery-alert.service, se lanza al iniciar Hyprland).
-# - Batería: baja (por defecto 20/10/5 %; los umbrales y suspender solo los elige Settings → Power) mientras descarga (una vez por umbral; al enchufar se rearma) y
-#   "cargada" al llegar al 100 % enchufado (no hay límite de carga en este portátil).
-# - Temperatura: CPU (coretemp, paquete) y la NVIDIA (solo si ya está despierta: nvidia-smi la
-#   despertaría de D3cold). Avisa si pasa del umbral durante HOT_FOR s seguidos; se rearma al
-#   bajar 10 °C. El aviso lleva el botón "System monitor" (quickshell/sysmon-menu).
+# Battery and temperature notices (battery-alert.service, started with Hyprland).
+# - Battery: low (20/10/5 % by default; only Settings → Power chooses the thresholds and suspend) while discharging (once per threshold; re-armed when plugged in) and
+#   "charged" on reaching 100 % plugged in (this laptop has no charge limit).
+# - Temperature: CPU (coretemp, package) and the NVIDIA GPU (only if already awake: nvidia-smi would
+#   wake it from D3cold). Warns if it stays over the threshold for HOT_FOR s in a row; re-arms after
+#   dropping 10 °C. The notice has a "System monitor" button (quickshell/sysmon-menu).
 set -uo pipefail
-exec 9>"${XDG_RUNTIME_DIR:-/tmp}/battery-alert.lock"; flock -n 9 || exit 0   # una sola instancia
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/battery-alert.lock"; flock -n 9 || exit 0   # a single instance
 
 BAT="$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1)"
 # the NVIDIA GPU, found by vendor + display class (2026-11-26: was this laptop's 0000:02:00.0; desktops, other laptops)
@@ -14,7 +14,7 @@ GPU_PCI=""
 for d in /sys/bus/pci/devices/*; do
   [[ "$(cat "$d/vendor" 2>/dev/null)" == 0x10de && "$(cat "$d/class" 2>/dev/null)" == 0x03* ]] && { GPU_PCI="$d"; break; }
 done
-CPU_HOT=95     # Arrow Lake: high/crit = 105 °C; con carga sostenida suele ir a 85-90
+CPU_HOT=95     # Arrow Lake: high/crit = 105 °C; under sustained load it usually runs at 85-90
 GPU_HOT=87
 # fans to full speed above these (2026-11-27, HP: hypr/scripts/fan-root.sh), back to auto 10 °C under, unless game
 # mode wants them on; and from LOG_AT on every reading goes to the journal, so a heat shutdown leaves a trace
@@ -24,18 +24,18 @@ CPU_FAN=90; GPU_FAN=83; LOG_AT=80; fan_forced=false
 CPU_CAP=97; CAP_FOR=20; CPU_UNCAP=80; cap_hot=0; capped=false
 fan() { [[ -x /usr/local/bin/halo-fan ]] && sudo -n /usr/local/bin/halo-fan "$1" >/dev/null 2>&1; }
 fan cpu-full   # a cap left by a previous run (the service restarted while hot) never outlives it
-HOT_FOR=30     # segundos por encima del umbral antes de avisar (los picos cortos no cuentan)
+HOT_FOR=30     # seconds over the threshold before warning (short spikes don't count)
 TICK=10
 SCRIPTS="$HOME/.config/waybar/scripts"
 
 CORETEMP=""
 for h in /sys/class/hwmon/hwmon*; do [[ "$(cat "$h/name" 2>/dev/null)" =~ ^(coretemp|k10temp|zenpower)$ ]] && CORETEMP="$h"; done   # Intel / AMD
 
-notify() {   # notify URGENCIA ID TÍTULO CUERPO [monitor]
+notify() {   # notify URGENCY ID TITLE BODY [monitor]
   "$HOME/.config/hypr/scripts/sound.sh" battery-low
   local args=(-a System -u "$1" -h boolean:suppress-sound:true -h "string:x-canonical-private-synchronous:$2" "$3" "$4")
   if [[ -n "${5:-}" ]]; then
-    # en segundo plano (--wait espera al botón o a que se cierre); sin heredar el candado
+    # in the background (--wait waits for the button or for it to close); without inheriting the lock
     ( exec 9>&-
       [[ "$(notify-send "${args[@]}" -A monitor="System monitor" --wait)" == monitor ]] \
         && exec "$SCRIPTS/qs-menu.sh" sysmon-menu center ) &
@@ -48,10 +48,10 @@ warned=100; full_told=false
 cpu_hot=0; gpu_hot=0; cpu_warned=false; gpu_warned=false
 tick=0
 while true; do
-  # --- batería (cada 30 s) ---
+  # --- battery (every 30 s) ---
   if [[ -n "$BAT" ]] && (( tick % 3 == 0 )); then
     cap="$(cat "$BAT/capacity")"; status="$(cat "$BAT/status")"
-    # umbrales de Settings → Power → Battery (battery.warn / critical / suspend; suspend 0 = nunca)
+    # thresholds from Settings → Power → Battery (battery.warn / critical / suspend; suspend 0 = never)
     read -r b_warn b_crit b_susp < <(jq -r '[.battery.warn // 20, .battery.critical // 10, .battery.suspend // 0] | @tsv' "$HOME/.config/hypr/settings.json" 2>/dev/null || echo "20 10 0")
     if [[ "$status" == Discharging ]]; then
       if (( b_susp > 0 && cap <= b_susp && warned > b_susp )); then
@@ -84,7 +84,7 @@ while true; do
     fi
   fi
 
-  # --- NVIDIA (solo si ya está despierta) ---
+  # --- NVIDIA (only if already awake) ---
   if [[ "$(cat "$GPU_PCI/power/runtime_status" 2>/dev/null)" == active ]]; then
     g="$(timeout 3 nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1 | cut -d. -f1 | tr -dc 0-9)"   # newer drivers print "46.09" (2026-11-27: read as 4609)
     if [[ -n "$g" ]]; then

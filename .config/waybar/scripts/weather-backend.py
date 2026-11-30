@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-# weather-backend.py [--force] — tiempo para el menú del reloj (~/.config/quickshell/calendar-menu).
-# Imprime JSON: {"loc", "now": {temp, feels, icon, desc, wind, hum}, "hours": [{h, icon, temp}],
-#                "days": [{d, icon, max, min, rain}], "updated"}   o {"error": "…"}.
-# Datos de Open-Meteo (sin clave). Ubicación: "weather": {"city": "Lisbon"} o {"lat", "lon", "name"}
-# en ~/.config/hypr/settings.json; si no hay, la de la IP (ipinfo.io; con la VPN sale la del servidor).
-# Caché en ~/.cache/hypr/weather.json, 20 min (la ubicación por IP, 1 día).
-# 2026-11-14: Settings → Region → Weather: weather.city ("" = por IP) y weather.units ("c" | "f"); si cambian,
-# la caché no vale (campo "sig"). También da "sun": {"rise", "set"} de hoy (luz nocturna automática).
+# weather-backend.py [--force] — weather for the clock menu (~/.config/quickshell/calendar-menu).
+# Prints JSON: {"loc", "now": {temp, feels, icon, desc, wind, hum}, "hours": [{h, icon, temp}],
+#                "days": [{d, icon, max, min, rain}], "updated"}   or {"error": "…"}.
+# Data from Open-Meteo (no key). Location: "weather": {"city": "Lisbon"} or {"lat", "lon", "name"}
+# in ~/.config/hypr/settings.json; if missing, the IP's (ipinfo.io; with the VPN it's the server's).
+# Cache in ~/.cache/hypr/weather.json, 20 min (the IP location, 1 day).
+# 2026-11-14: Settings → Region → Weather: weather.city ("" = by IP) and weather.units ("c" | "f"); if they change,
+# the cache is invalid (the "sig" field). It also gives today's "sun": {"rise", "set"} (automatic night light).
 import datetime, json, os, sys, time, urllib.parse, urllib.request
 
 CACHE = os.path.expanduser("~/.cache/hypr")
 TTL = 20 * 60
 SETTINGS = os.path.expanduser("~/.config/hypr/settings.json")
 
-# Códigos WMO → (icono Nerd Font, texto)
+# WMO codes → (Nerd Font icon, text)
 SUN, MOON = "\U000F0599", "\U000F0594"
 CODES = {
     0: (SUN, "Clear"), 1: ("\U000F0595", "Mostly clear"), 2: ("\U000F0595", "Partly cloudy"),
@@ -136,13 +136,13 @@ def fetch():
 
 def main():
     data = None if "--force" in sys.argv else cached("weather.json", TTL)
-    if data and data.get("sig") != sig():   # otra ciudad u otras unidades
+    if data and data.get("sig") != sig():   # another city or other units
         data = None
     if not data:
         try:
             data = fetch()
             save("weather.json", data)
-        except Exception as e:  # sin red: lo último que haya, aunque sea viejo
+        except Exception as e:  # offline: whatever there is, even if old
             data = cached("weather.json", 10 ** 9) or {"error": str(e)[:120]}
     # demo (2026-11-25, HALO's README captures): $XDG_RUNTIME_DIR/halo-demo → no place name in the output
     # (the cache keeps it)

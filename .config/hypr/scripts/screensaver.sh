@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Salvapantallas con la X girando (~/.config/quickshell/screensaver).
-#   screensaver.sh start     lo abre (hypridle: listener idle.screensaver, ver settings-backend.sh)
-#   screensaver.sh stop      lo cierra con un fundido (hypridle on-resume)
-#   screensaver.sh preview   lo abre ya; se cierra al mover el ratón o pulsar una tecla
-# No se abre con la pantalla bloqueada ni en modo juego.
+# Screensaver with the spinning X (~/.config/quickshell/screensaver).
+#   screensaver.sh start     opens it (hypridle: the idle.screensaver listener, see settings-backend.sh)
+#   screensaver.sh stop      closes it with a fade (hypridle on-resume)
+#   screensaver.sh preview   opens it now; closes on mouse move or a key press
+# Doesn't open with the screen locked or in game mode.
 set -uo pipefail
 running() { pgrep -f '[q]uickshell -n -c screensaver$' >/dev/null; }
 

@@ -19,6 +19,12 @@
 // (settings-backend.sh apply keys → apply_binds()); the keys menu (Super+H) reads hyprctl, so it follows.
 // Also new: lite mode, sounds by kind, workspace slots / names, lock prompt / user name. The section area
 // scrolls (Keys is longer than the screen) and follows the chosen row.
+// Calendars (2026-11-30): Region → CALENDARS lists every calendar (⏎ / ← → show or hide it, Del removes an .ics
+// one after asking) and "Add a calendar" takes an iCal link: agenda-backend.py add-url downloads it first and
+// only keeps it if it is a calendar. The links stay in ~/.config/hypr/calendars.txt (private, never tracked).
+// The bar (2026-11-30): position, style, and BAR MODULES — every module of the bar in its order (start zone,
+// the island, end zone): ⏎ / ← → shows or hides it, Shift + ↑ ↓ (or the arrows beside it) moves it within its
+// zone. Saved in bar.start / bar.end / bar.hidden (cava keeps bar.cava). Notifications: the corner.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -43,7 +49,7 @@ Scope {
         if (s !== undefined && s >= 0) sec = s
         inRows = false; row = 0; editing = false; confirmQ = null
         cfgFile.reload(); live.running = true; infoP.running = true; docP.running = true
-        bindsFile.reload()
+        bindsFile.reload(); calsP.running = true
         open = true
         Qt.callLater(() => keys.forceActiveFocus())
     }
@@ -121,6 +127,64 @@ Scope {
     Proc { part: "settings"; id: infoP; command: ["bash", root.backend, "info"]; stdout: StdioCollector { onStreamFinished: { try { root.info = JSON.parse(text) } catch (e) { infoP.bad(e, text) } if (!updP.running && root.updates === null) updP.running = true } } }
     Proc { part: "settings"; id: updP; command: ["bash", root.backend, "updates"]; stdout: StdioCollector { onStreamFinished: { try { root.updates = JSON.parse(text) } catch (e) { root.updates = {} } } } }
     Proc { part: "settings"; id: docP; command: [Sys.hyprScripts + "/rice-doctor.sh", "json"]; stdout: StdioCollector { onStreamFinished: { try { root.health = JSON.parse(text) } catch (e) { docP.bad(e, text) } } } }
+    // ---------- calendars ----------
+    readonly property string agenda: Sys.scripts + "/agenda-backend.py"
+    property var cals: []
+    Proc { part: "settings"; id: calsP; command: ["python3", root.agenda, "calendars"]
+        stdout: StdioCollector { onStreamFinished: { try { root.cals = JSON.parse(text) } catch (e) { calsP.bad(e, text) } } } }
+    Process {
+        id: calAct
+        property string done: ""
+        stdout: StdioCollector { id: calOut }
+        stderr: StdioCollector { id: calErr }
+        onExited: (code) => {
+            if (code === 0) {
+                let n = ""; try { n = JSON.parse(calOut.text).name } catch (e) {}
+                root.toast = calAct.done + (n ? " · " + n : "")
+            } else root.toast = calErr.text.trim().split("\n").pop() || "that didn't work"
+            calsP.running = true
+        }
+    }
+    function calRun(args, done, wait) {
+        if (calAct.running) return
+        calAct.done = done; toast = wait || ""
+        calAct.command = ["python3", agenda].concat(args); calAct.running = true
+    }
+    function calRows() {
+        const rows = cals.map(c => ({ w: "cal", id: "cal:" + c.id, cid: c.id, label: c.id === "local" ? "Local events" : c.name, on: c.on }))
+        rows.push({ w: "text", id: "cal:add", label: "Add a calendar", hint: "paste an iCal link",
+                    submit: t => { if (t) root.calRun(["add-url", t], "added", "downloading the calendar…") } })
+        return rows
+    }
+    // ---------- bar modules ----------
+    readonly property var modLabels: ({ go: "[go] power menu", workspaces: "Workspaces", window: "Workspace and app name",
+        cava: "Audio visualizer", island: "Island · clock and events", modes: "Mode chips (game, focus…)",
+        volume: "A. Volume", battery: "B. Battery", notifications: "N. Notifications" })
+    readonly property var modZones: ({ start: ["go", "workspaces", "window", "cava"], end: ["modes", "volume", "battery", "notifications"] })
+    function modOrder(z) {
+        const raw = get("bar." + z)
+        const want = Array.isArray(raw) ? raw.filter((id, i, a) => modZones[z].indexOf(id) >= 0 && a.indexOf(id) === i) : []
+        return want.concat(modZones[z].filter(id => want.indexOf(id) < 0))
+    }
+    function modOn(id) { return id === "cava" ? get("bar.cava") !== false : (get("bar.hidden") || []).indexOf(id) < 0 }
+    function modRows() {
+        const row = (id, z) => ({ w: "module", id: "mod:" + id, mod: id, zone: z, label: modLabels[id] })
+        return modOrder("start").map(id => row(id, "start")).concat([row("island", "")]).concat(modOrder("end").map(id => row(id, "end")))
+    }
+    function toggleMod(r) {
+        if (r.mod === "cava") { set("bar.cava", !modOn("cava")); return }
+        const h = (get("bar.hidden") || []).slice(), i = h.indexOf(r.mod)
+        if (i < 0) h.push(r.mod); else h.splice(i, 1)
+        set("bar.hidden", h)
+    }
+    function moveMod(r, dir) {   // true when it moved (the selection follows it)
+        if (!r || !r.zone) return false
+        const o = modOrder(r.zone), i = o.indexOf(r.mod), j = i + dir
+        if (i < 0 || j < 0 || j >= o.length) return false
+        o.splice(i, 1); o.splice(j, 0, r.mod)
+        set("bar." + r.zone, o)
+        return true
+    }
     function gb(b) { return Math.round((b || 0) / 1073741824) }
 
     // ---------- formats ----------
@@ -300,7 +364,9 @@ Scope {
                 { w: "livetoggle", id: "dnd", label: "Do not disturb" },
                 { k: "notifications.timeout", w: "slider", fmt: v => v + " s" },
                 { k: "notifications.timeout_low", w: "slider", fmt: v => v + " s" },
-                { k: "notifications.dnd_fullscreen", w: "toggle", label: "Quiet while fullscreen" } ] },
+                { k: "notifications.dnd_fullscreen", w: "toggle", label: "Quiet while fullscreen" },
+                { k: "notifications.corner", w: "seg", label: "Corner",
+                  labels: { "top-left": "↖", "top-right": "↗", "bottom-left": "↙", "bottom-right": "↘" } } ] },
              { label: "QUIET HOURS", rows: [
                 { k: "notifications.quiet.enabled", w: "toggle" },
                 { k: "notifications.quiet.from", w: "slider", step: 1, fmt: v => root.hour(v) },
@@ -316,20 +382,23 @@ Scope {
                 { k: "sounds.ui", w: "toggle", label: "Hover and select" } ] }] ] },
         { title: "Bar & desktop", sub: "what is always there", cols: [
             [{ label: "BAR", rows: [
-                { k: "bar.clock24", w: "seg", values: [false, true], labels: { "false": "12 h", "true": "24 h" } },
-                { k: "bar.cava", w: "toggle" } ] },
-             { label: "DESKTOP", rows: [
-                { k: "desktop.enabled", w: "toggle", label: "Desktop clock and widgets" },
-                { k: "desktop.notes", w: "toggle" },
-                { k: "desktop.commits", w: "toggle" },
-                { k: "shelf.downloads", w: "toggle" } ] }],
+                { k: "bar.position", w: "seg", label: "Position" },
+                { k: "bar.style", w: "seg", label: "Style" },
+                { k: "bar.clock24", w: "seg", values: [false, true], labels: { "false": "12 h", "true": "24 h" } } ] },
+             { label: "BAR MODULES", rows: root.modRows() }],
             [{ label: "WORKSPACES", rows: [
                 { k: "workspaces.shown", w: "slider", step: 1, fmt: v => String(v), label: "Always shown" },
+                { k: "workspaces.style", w: "seg", label: "Look" },
                 { k: "workspaces.names", w: "text", label: "Names (comma-separated)" } ] },
              { label: "STARTUP", rows: [
                 { k: "startup.welcome", w: "toggle", label: "Welcome screen" },
                 { k: "startup.restore", w: "seg" },
-                { k: "ui.hub", w: "toggle" } ] }] ] },
+                { k: "ui.hub", w: "toggle" } ] },
+             { label: "DESKTOP", rows: [
+                { k: "desktop.enabled", w: "toggle", label: "Desktop clock and widgets" },
+                { k: "desktop.notes", w: "toggle" },
+                { k: "desktop.commits", w: "toggle" },
+                { k: "shelf.downloads", w: "toggle" } ] }] ] },
         { title: "Apps", sub: "defaults, capture, clipboard", cols: [
             [{ label: "DEFAULT APPS", rows: [
                 { k: "apps.terminal", w: "text", label: "Terminal" },
@@ -352,11 +421,12 @@ Scope {
                 { k: "privacy.share_mode", w: "toggle", label: "Screen-share mode" } ] },
              { label: "LOFI MODE", rows: [
                 { k: "lofi.stream", w: "text", label: "Music (link or Spotify)" } ] }] ] },
-        { title: "Region", sub: "dates, time, weather", cols: [
+        { title: "Region", sub: "dates, calendars, weather", cols: [
             [{ label: "DATES", rows: [
                 { k: "region.date", w: "seg", labels: { iso: "2026-11-24", dmy: "24/11/2026", mdy: "11/24/2026" } },
                 { k: "region.week_start", w: "seg", labels: { "1": "monday", "0": "sunday" } },
-                { k: "region.tz_auto", w: "toggle", label: "Check the time zone at login" } ] }],
+                { k: "region.tz_auto", w: "toggle", label: "Check the time zone at login" } ] },
+             { label: "CALENDARS", rows: root.calRows() }],
             [{ label: "WEATHER", rows: [
                 { k: "weather.city", w: "text", label: "City (empty = by IP)" },
                 { k: "weather.units", w: "seg", labels: { c: "°C", f: "°F" } } ] }] ] },
@@ -406,6 +476,8 @@ Scope {
         if (r.w === "livetoggle") return r.id === "night" ? night : dnd
         if (r.w === "liveseg") return profile
         if (r.w === "key") return r.keys
+        if (r.w === "cal") return r.on
+        if (r.w === "module") return modOn(r.mod)
         return r.k ? get(r.k) : undefined
     }
     function change(r, dir) {   // ← → on a row
@@ -420,7 +492,7 @@ Scope {
             const i = vals.findIndex(x => String(x) === String(v))
             const nv = vals[Math.max(0, Math.min(vals.length - 1, (i < 0 ? 0 : i) + dir))]
             pickSeg(r, nv)
-        } else if (r.w === "toggle" || r.w === "livetoggle") press(r)
+        } else if (r.w === "toggle" || r.w === "livetoggle" || r.w === "cal" || r.w === "module") press(r)
     }
     function pickSeg(r, nv) {
         if (r.w === "liveseg") { profile = nv; Quickshell.execDetached(["bash", backend, "profile", nv]) }
@@ -428,6 +500,8 @@ Scope {
     }
     function press(r) {
         if (r.w === "toggle") set(r.k, !get(r.k))
+        else if (r.w === "module") toggleMod(r)
+        else if (r.w === "cal") calRun(["toggle", r.cid], r.on ? "hidden" : "shown")
         else if (r.w === "livetoggle") {
             if (r.id === "night") { night = !night; Quickshell.execDetached(["bash", backend, "nightlight", "toggle"]) }
             else Quickshell.execDetached(["quickshell", "ipc", "-c", "halo", "call", "notif", "toggleDnd"])
@@ -561,7 +635,10 @@ Scope {
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: win.px(30); anchors.bottom: parent.bottom; anchors.bottomMargin: win.px(18)
                         text: root.capture ? (root.toast ? root.toast + " · " : "") + "press the new keys · esc cancel · ⌫ default · del off"
-                            : root.toast || (root.inRows ? (root.cur.keys ? "↑ ↓ rows · ⏎ new keys · esc back" : "↑ ↓ rows · ← → change · ⏎ toggle / edit · esc back") : "")
+                            : root.toast || (root.inRows ? (root.cur.keys ? "↑ ↓ rows · ⏎ new keys · esc back"
+                                : root.flat[root.row] && root.flat[root.row].w === "module" ? "↑ ↓ rows · ⏎ show / hide" + (root.flat[root.row].zone ? " · shift ↑ ↓ move" : "") + " · esc back"
+                                : root.flat[root.row] && root.flat[root.row].w === "cal" ? "↑ ↓ rows · ⏎ show / hide" + (root.flat[root.row].cid !== "local" ? " · del remove" : "") + " · esc back"
+                                : "↑ ↓ rows · ← → change · ⏎ toggle / edit · esc back") : "")
                         font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.muted
                     }
 
@@ -609,12 +686,18 @@ Scope {
                     else return
                 } else {
                     const r = root.flat[root.row]
-                    if (k === Qt.Key_Escape || k === Qt.Key_Backtab) root.inRows = false
+                    if ((e.modifiers & Qt.ShiftModifier) && r && r.w === "module" && (k === Qt.Key_Up || k === Qt.Key_Down)) {
+                        const d = k === Qt.Key_Up ? -1 : 1
+                        if (root.moveMod(r, d)) root.row += d
+                    }
+                    else if (k === Qt.Key_Escape || k === Qt.Key_Backtab) root.inRows = false
                     else if (k === Qt.Key_Down || k === Qt.Key_Tab) root.row = Math.min(n - 1, root.row + 1)
                     else if (k === Qt.Key_Up) { if (root.row === 0) root.inRows = false; else root.row-- }
                     else if (k === Qt.Key_Right) root.change(r, 1)
                     else if (k === Qt.Key_Left) root.change(r, -1)
                     else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) root.press(r)
+                    else if (k === Qt.Key_Delete && r && r.w === "cal" && r.cid !== "local")
+                        root.ask("Remove the calendar " + r.label + "?", () => root.calRun(["remove-url", r.cid], "removed"))
                     else return
                 }
                 e.accepted = true
@@ -664,7 +747,8 @@ Scope {
         }
         // toggle
         Rectangle {
-            visible: ri.r.w === "toggle" || ri.r.w === "livetoggle"
+            id: tgl
+            visible: ri.r.w === "toggle" || ri.r.w === "livetoggle" || ri.r.w === "cal" || ri.r.w === "module"
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: 46 * ri.u; height: 24 * ri.u; radius: height / 2
             color: ri.v ? Theme.glow : "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5)
@@ -675,6 +759,31 @@ Scope {
                 Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.press(ri.r) }
+        }
+        // a bar module: move it within its zone
+        Row {
+            visible: ri.r.w === "module" && !!ri.r.zone
+            anchors.right: tgl.left; anchors.rightMargin: 12 * ri.u; anchors.verticalCenter: parent.verticalCenter
+            spacing: 4 * ri.u
+            Repeater {
+                model: [-1, 1]
+                Text {
+                    id: mvb
+                    required property int modelData
+                    text: modelData < 0 ? "↑" : "↓"
+                    font.family: Theme.mono; font.pixelSize: 12 * ri.u; color: mvm.containsMouse ? Theme.glow : Theme.muted
+                    MouseArea { id: mvm; anchors.fill: parent; anchors.margins: -5 * ri.u; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: root.moveMod(ri.r, mvb.modelData) }
+                }
+            }
+        }
+        // a calendar from a link: remove (asks first)
+        Text {
+            visible: ri.r.w === "cal" && ri.r.cid !== "local"
+            anchors.right: tgl.left; anchors.rightMargin: 14 * ri.u; anchors.verticalCenter: parent.verticalCenter
+            text: "remove"; font.family: Theme.mono; font.pixelSize: 10 * ri.u; color: rmm.containsMouse ? Theme.glow : Theme.muted
+            MouseArea { id: rmm; anchors.fill: parent; anchors.margins: -6 * ri.u; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: root.ask("Remove the calendar " + ri.r.label + "?", () => root.calRun(["remove-url", ri.r.cid], "removed")) }
         }
         // segmented
         Row {
@@ -700,7 +809,7 @@ Scope {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: parent.width * 0.5; height: 26 * ri.u
             readonly property bool edit: ri.chosen && root.editing
-            Text { visible: !parent.edit; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: String(ri.v || "—"); font.family: Theme.mono; font.pixelSize: 11 * ri.u; color: Theme.glow }
+            Text { visible: !parent.edit; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: ri.v ? String(ri.v) : ri.r.hint ? ri.r.hint + " · ⏎" : "—"; font.family: Theme.mono; font.pixelSize: 11 * ri.u; color: ri.v ? Theme.glow : Theme.muted }
             Rectangle {
                 visible: parent.edit
                 anchors.fill: parent; color: "transparent"; border.width: 1; border.color: Theme.lilac
@@ -710,7 +819,10 @@ Scope {
                     verticalAlignment: TextInput.AlignVCenter; clip: true
                     font.family: Theme.mono; font.pixelSize: 11 * ri.u; color: Theme.glow; selectionColor: Theme.peri
                     Keys.onPressed: (e) => {
-                        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.set(ri.r.k, text.trim()); root.editing = false; keys.forceActiveFocus() }
+                        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
+                            if (ri.r.submit) ri.r.submit(text.trim()); else root.set(ri.r.k, text.trim())
+                            root.editing = false; keys.forceActiveFocus()
+                        }
                         else if (e.key === Qt.Key_Escape) { root.editing = false; keys.forceActiveFocus() }
                         else return
                         e.accepted = true

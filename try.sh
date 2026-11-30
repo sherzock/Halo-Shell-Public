@@ -28,7 +28,7 @@ for c in Hyprland quickshell; do command -v "$c" >/dev/null || die "$c is not in
 # ---- the home: this repo's files at their paths (refreshed each time; settings and wallpapers stay) ----
 mkdir -p "$H"
 while IFS= read -r -d '' f; do
-  case "$f" in README.md|install.sh|uninstall.sh|try.sh|LICENSE|CHANGELOG.md|.gitignore|.gitattributes|.github/*) continue ;; esac
+  case "$f" in README.md|install.sh|uninstall.sh|try.sh|LICENSE|CHANGELOG.md|SECURITY.md|.gitignore|.gitattributes|.github/*) continue ;; esac
   mkdir -p "$H/$(dirname "$f")"
   cp -a "$REPO/$f" "$H/$f"
 done < <(git -C "$REPO" ls-files -z)

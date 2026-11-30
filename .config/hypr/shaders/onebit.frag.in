@@ -1,6 +1,6 @@
 #version 300 es
-// Pantalla de 1 bit (screen-fx.sh onebit, el código Konami del launcher): dos colores del tema
-// (INK oscuro, PAPER claro) con tramado Bayer 4x4 en celdas de 2 px, como un Mac clásico.
+// 1-bit screen (screen-fx.sh onebit, the launcher's Konami code): two theme colours
+// (dark INK, light PAPER) with 4x4 Bayer dithering in 2 px cells, like a classic Mac.
 precision highp float;
 in vec2 v_texcoord;
 uniform sampler2D tex;
@@ -19,7 +19,7 @@ float bayer(vec2 p) {
 void main() {
     vec3 c = texture(tex, v_texcoord).rgb;
     float l = dot(c, vec3(0.299, 0.587, 0.114));
-    l = clamp((l - 0.08) * 1.25, 0.0, 1.0);   // un poco más de contraste
+    l = clamp((l - 0.08) * 1.25, 0.0, 1.0);   // a little more contrast
     float t = bayer(floor(gl_FragCoord.xy / 2.0));
     fragColor = vec4(l > t ? PAPER : INK, 1.0);
 }

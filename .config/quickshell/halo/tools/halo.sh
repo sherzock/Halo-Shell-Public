@@ -19,6 +19,7 @@
 #   halo update [--check]  pull the repo it was installed from and run its install.sh again (files you never
 #                          touched are replaced, yours are backed up); --check only says whether there is news
 #   halo uninstall [ARGS]  ~/.local/share/halo/uninstall.sh (--dry-run, --yes)
+#   halo firstrun          the first-start setup again (keyboard, main key, look, apps, region)
 #   halo report [--copy]   a bug report to paste in an issue: versions, machine, status, problems; your user,
 #                          host, home and network names are taken out. --copy puts it in the clipboard
 set -u
@@ -103,6 +104,7 @@ case "$cmd" in
            systemctl --user is-active -q $UNIT && systemctl --user restart $UNIT
            [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && hyprctl reload >/dev/null
            say "updated to HALO $(cat "$HERE/../VERSION" 2>/dev/null)$([[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && echo " (shell and Hyprland reloaded)")" ;;
+  firstrun) quickshell ipc -c halo call onboard start >/dev/null 2>&1 || die "the shell is not answering" ;;
   uninstall)
            u="$HOME/.local/share/halo/uninstall.sh"
            [[ -x $u ]] || die "no $u: this HALO wasn't installed by install.sh (or predates it: run uninstall.sh from the repo)"
@@ -124,7 +126,7 @@ case "$cmd" in
              echo '```'
            } | sed -E 's/\x1b\[[0-9;]*m//g' > "$out.raw"
            pats=("$HOME" "$USER" "$(hostnamectl hostname 2>/dev/null || hostname)")
-           while IFS= read -r n; do [[ ${#n} -ge 4 ]] && pats+=("$n"); done < <(nmcli -t -f NAME connection show 2>/dev/null | grep -vx lo; bluetoothctl devices 2>/dev/null | cut -d' ' -f3-)
+           while IFS= read -r n; do [[ ${#n} -ge 4 ]] && pats+=("$n"); done < <(nmcli -t -f NAME connection show 2>/dev/null | grep -vx lo; timeout 3 bluetoothctl devices 2>/dev/null | cut -d' ' -f3-)
            python3 - "$out.raw" "$out" "${pats[@]}" <<'EOF'
 import re, sys
 src, dst, *pats = sys.argv[1:]

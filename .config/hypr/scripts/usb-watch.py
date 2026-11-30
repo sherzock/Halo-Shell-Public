@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Avisos de USB (servicio usb-watch.service) y la parte de usuario del guardián USB (hypr-usb-guard).
+"""USB notices (usb-watch.service) and the user side of the USB guard (hypr-usb-guard).
 
-  (sin argumentos)  servicio: al enchufar algo en un puerto USB externo, un aviso discreto
-                    "New USB: SanDisk Cruzer · storage" (los internos no avisan). Un teclado nuevo avisa más
-                    fuerte (un "USB" que se hace pasar por teclado es el ataque BadUSB). Con la pantalla
-                    bloqueada no avisa: lo bloquea hypr-usb-guard y se cuenta al desbloquear.
-                    Por seguridad: si el guardián se quedó en modo bloqueo sin hyprlock, lo quita.
-  locked            lock.sh, antes de hyprlock: activa el guardián
-  unlocked          lock.sh, al desbloquear: lo desactiva y avisa de lo bloqueado, con botón "Allow"
-  state             JSON para el panel USB GUARD de Privacy (HALO, 2026-11-26); solo lee sysfs
-  remember          confía en los USB externos enchufados ahora (botón de ese panel)
+  (no arguments)    service: when something is plugged into an external USB port, a quiet notice
+                    "New USB: SanDisk Cruzer · storage" (internal ones give none). A new keyboard gets a
+                    louder one (a "USB stick" posing as a keyboard is the BadUSB attack). With the screen
+                    locked there's no notice: hypr-usb-guard blocks it and it's reported on unlock.
+                    For safety: if the guard was left in lock mode without hyprlock, it's turned off.
+  locked            lock.sh, before hyprlock: turns the guard on
+  unlocked          lock.sh, on unlock: turns it off and reports what was blocked, with an "Allow" button
+  state             JSON for Privacy's USB GUARD panel (HALO, 2026-11-26); only reads sysfs
+  remember          trusts the external USB devices plugged in now (that panel's button)
 
 Automount (2026-11-27, replaces udiskie — a ~45 MB Python app for this alone): a USB drive's filesystems are
 mounted through udisks (udisksctl, no root: polkit lets the active session mount removable drives) when they
@@ -34,7 +34,7 @@ def attr(dev, name):
 
 
 def kinds(dev):
-    """Qué es, por sus interfaces; teclado = HID con protocolo de arranque 1."""
+    """What it is, by its interfaces; keyboard = HID with boot protocol 1."""
     out, keyboard = [], False
     try:
         for e in sorted(os.listdir(f"{SYS}/{dev}")):
@@ -102,15 +102,15 @@ def sound(name):
 
 
 def on_add(dev):
-    time.sleep(0.6)   # las interfaces aparecen justo después del dispositivo
+    time.sleep(0.6)   # the interfaces show up right after the device
     if attr(dev, "port/connect_type") not in ("hotplug", "") or (attr(dev, "port/connect_type") == "" and attr(dev, "removable") != "removable"):
-        return   # interno (o reenumerado tras suspender): sin aviso
+        return   # internal (or re-enumerated after suspend): no notice
     if locked():
         return
     present.add(dev)
     sound("device-in")
     ks, keyboard = kinds(dev)
-    try:   # los conocidos (ya permitidos o enchufados al instalar el guardián) solo avisan discreto
+    try:   # known ones (already allowed or plugged in when the guard was installed) only get a quiet notice
         known = f"{attr(dev, 'idVendor')}:{attr(dev, 'idProduct')}:{attr(dev, 'serial')}" in open("/etc/hypr-usb-guard/known").read().split()
     except OSError:
         known = False
@@ -205,7 +205,7 @@ def watch():
     threading.Thread(target=mount_present, daemon=True).start()
     ev = {}
 
-    def safety():   # el guardián en modo bloqueo sin ningún bloqueo (lock.sh se mató, el bloqueo se colgó…)
+    def safety():   # the guard in lock mode with no lock at all (lock.sh was killed, the lock hung…)
         while True:
             time.sleep(15)
             if locked() and not lock_up():

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Carpetas de Adwaita con el tono del tema (lo que hace papirus-folders, pero sin Papirus).
+"""Adwaita folders in the theme's hue (what papirus-folders does, without Papirus).
 
 make-folder-icons.py HUE [SAT]
-Crea ~/.local/share/icons/Adwaita-tinted: hereda todo de Adwaita y solo sustituye las
-carpetas (scalable/places), con sus azules pasados al tono HUE (0-360). SAT multiplica la
-saturación original (1 = la de Adwaita). apply-theme.sh lo llama en todos los temas.
+Creates ~/.local/share/icons/Adwaita-tinted: inherits everything from Adwaita and only replaces the
+folders (scalable/places), with their blues moved to hue HUE (0-360). SAT multiplies the
+original saturation (1 = Adwaita's). apply-theme.sh calls it for every theme.
 """
 import colorsys
 import re
@@ -19,7 +19,7 @@ ICONS = ['folder', 'folder-documents', 'folder-download', 'folder-drag-accept', 
 
 INDEX = """[Icon Theme]
 Name=Adwaita-tinted
-Comment=Adwaita con las carpetas del color del tema (hypr/scripts/make-folder-icons.py)
+Comment=Adwaita with folders in the theme's colour (hypr/scripts/make-folder-icons.py)
 Inherits=Adwaita,hicolor
 Directories=scalable/places
 
@@ -36,7 +36,7 @@ def tint(hue, sat):
     def sub(m):
         r, g, b = (int(m.group(1)[i:i + 2], 16) / 255 for i in (0, 2, 4))
         h, l, s = colorsys.rgb_to_hls(r, g, b)
-        # Solo los azules de la carpeta: los grises de folder-remote se quedan
+        # Only the folder's blues: folder-remote's greys stay
         if s < 0.2 or not 190 <= h * 360 <= 240:
             return m.group(0)
         r, g, b = colorsys.hls_to_rgb(hue / 360, l, min(1.0, s * sat))
@@ -55,7 +55,7 @@ def main():
         if not src.exists():
             continue
         text = re.sub(r'#([0-9a-fA-F]{6})\b', sub, src.read_text())
-        # Fichero nuevo + rename: cambia el mtime del directorio y GTK vuelve a leer los iconos
+        # New file + rename: changes the directory's mtime and GTK re-reads the icons
         tmp = dst / f'.{name}.svg.tmp'
         tmp.write_text(text)
         tmp.replace(dst / f'{name}.svg')

@@ -2,7 +2,7 @@
 set -uo pipefail
 source "$(dirname "$(readlink -f "$0")")/menu-lib.sh"
 
-# NetworkManager reconecta solo a la red guardada al encender
+# NetworkManager reconnects to the saved network by itself when turned on
 if [[ "$(nmcli -t -f WIFI g)" == "enabled" ]]; then
   nmcli radio wifi off && notify "Wi-Fi" "Wi-Fi off"
 else

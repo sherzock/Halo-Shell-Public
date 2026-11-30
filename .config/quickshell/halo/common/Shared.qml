@@ -19,6 +19,10 @@ Singleton {
     // bar
     property bool barHidden: false
     property bool barLoaded: false
+    // where the bar sits and how far it reaches into the screen from that edge, logical px (2026-11-30: the
+    // desktop widgets keep clear of a side / bottom bar)
+    property string barEdge: "top"
+    property real barReach: 0
 
     // requests for the notifications part from other parts (the bar's N.): toggleCenter | toggleDnd | reply
     signal notifRequest(string what)

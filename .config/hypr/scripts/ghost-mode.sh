@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Modo ghost (Super+Shift+G, menú de privacidad, accesos rápidos del reloj): para wifis públicas.
-#   on:  escudo DNS (cifrado + bloqueo) → nombre de equipo aleatorio "DESKTOP-XXXXXXX" → reconecta la wifi
-#        (MAC nueva: NetworkManager ya usa una MAC aleatoria en cada conexión, ver
-#        /etc/NetworkManager/conf.d/mac-ranodmization.conf; y el DHCP ve el nombre nuevo) → Proton VPN
-#   off: desconecta la VPN (si la conectó él), devuelve el nombre de equipo y el DNS como estaban
+# Ghost mode (Super+Shift+G, privacy menu, the clock's shortcuts): for public Wi-Fi.
+#   on:  DNS shield (encrypted + blocking) → random host name "DESKTOP-XXXXXXX" → reconnects the Wi-Fi
+#        (new MAC: NetworkManager already uses a random MAC on each connection, see
+#        /etc/NetworkManager/conf.d/mac-ranodmization.conf; and DHCP sees the new name) → Proton VPN
+#   off: disconnects the VPN (if ghost mode connected it), restores the host name and the DNS as they were
 #   ghost-mode.sh [toggle | on | off | status]
-# Estado: ~/.local/state/hypr-privacy/ghost.json (sobrevive al reinicio, igual que el nombre cambiado).
+# State: ~/.local/state/hypr-privacy/ghost.json (survives a reboot, like the changed name).
 set -uo pipefail
 STATE="$HOME/.local/state/hypr-privacy/ghost.json"
 HELPER=/usr/local/bin/hypr-privacy-helper
@@ -26,10 +26,10 @@ on() {
     dns_on && dns_was=true
     vpn_on && vpn_was=true
     notify "GHOST MODE" "Going dark…"
-    setsid -f "$HOME/.config/hypr/scripts/screen-fx.sh" glitch >/dev/null 2>&1   # glitch de pantalla
+    setsid -f "$HOME/.config/hypr/scripts/screen-fx.sh" glitch >/dev/null 2>&1   # screen glitch
     $dns_was || sudo -n "$HELPER" dns on >/dev/null
     host=$(sudo -n "$HELPER" hostname random)
-    # Reconectar la wifi: MAC aleatoria nueva y DHCP con el nombre nuevo
+    # Reconnect the Wi-Fi: a new random MAC and DHCP with the new name
     wifi=$(nmcli -t -f NAME,TYPE con show --active | awk -F: '$2=="802-11-wireless"{print $1; exit}')
     if [[ -n "$wifi" ]] && ! $vpn_was; then
         nmcli con up id "$wifi" >/dev/null 2>&1

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Mapa de luminancia del fondo de pantalla que se ve ahora (awww), para que los widgets del escritorio
-(quickshell/desktop: reloj, X, radar) elijan tinta clara u oscura según lo que tienen debajo.
+"""Luminance map of the wallpaper on screen now (awww), so the desktop widgets
+(quickshell/desktop: clock, X, radar) pick light or dark ink by what's under them.
 
-Salida (JSON): {"path": ..., "w": 64, "h": 40, "l": [luminancia relativa WCAG 0..1, fila a fila]}
-La rejilla cubre la pantalla entera (el fondo ya recortado como lo pinta awww: "crop", centrado).
-Cacheado por ruta + mtime + aspecto en ~/.cache/wall-luma/, así repetirlo cuesta solo el `awww query`.
+Output (JSON): {"path": ..., "w": 64, "h": 40, "l": [WCAG relative luminance 0..1, row by row]}
+The grid covers the whole screen (the wallpaper already cropped the way awww draws it: "crop", centred).
+Cached by path + mtime + aspect in ~/.cache/wall-luma/, so repeating it only costs the `awww query`.
 """
 import hashlib
 import json
@@ -40,7 +40,7 @@ def main():
         print("{}")
         return
     sw, sh, kind, what = cur
-    if kind == "color":   # color liso: "RRGGBB"
+    if kind == "color":   # plain colour: "RRGGBB"
         h = what.lstrip("#")[:6]
         try:
             r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
@@ -67,7 +67,7 @@ def main():
     from PIL import Image
     im = Image.open(what).convert("RGB")
     iw, ih = im.size
-    # recorte "crop" de awww: escalar hasta cubrir y centrar
+    # awww's "crop": scale to cover and centre
     s = max(sw / iw, sh / ih)
     cw, ch = sw / s, sh / s
     box = ((iw - cw) / 2, (ih - ch) / 2, (iw + cw) / 2, (ih + ch) / 2)

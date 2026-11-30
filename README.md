@@ -214,6 +214,9 @@ moves on an empty workspace, on AC). Every panel works without the mouse.
 | `Super + Esc` | Panic |
 | `Super + H` | **Every other shortcut** |
 
+All of them, grouped (windows, workspaces, media keys…): **[docs/KEYS.md](.config/quickshell/halo/docs/KEYS.md)**.
+Settings → Keys changes any shortcut, or makes Alt the main key.
+
 ## Dependencies
 
 All from Arch's official repos (`pacman -S`); `install.sh` checks them and prints the line
@@ -310,7 +313,9 @@ sudo. What it changes in your home:
 
 Outside your home: nothing, unless you run the optional root steps below yourself.
 
-**3. Log in to Hyprland.** `halo.service` starts the shell. `halo status`, `halo logs` and `halo restart`
+**3. Log in to Hyprland.** `halo.service` starts the shell. The first time, six short screens ask for your keyboard
+layout, the main key (Super or Alt), dark or paper, your apps and your region — all keyboard, `Esc` skips;
+`halo firstrun` opens them again. `halo status`, `halo logs` and `halo restart`
 work from a terminal; `Super+Ctrl+Alt+R` restarts the shell if it ever gets stuck.
 
 **4. Make it yours.** Everything is in Settings (`Super+I`):
@@ -380,7 +385,10 @@ Packages stay installed.
 ## Not tested yet
 
 HALO is used every day on one machine: an HP OMEN laptop, Intel CPU + NVIDIA GPU, one 2560×1600 screen.
-These are written for, but nobody has tried them yet; reports are very welcome:
+It has also been installed on a clean Arch VM by following this README (`tools/vm-test.sh`: no battery,
+backlight, lid, Bluetooth or NVIDIA, software rendering), and every push boots the shell on a headless display
+in the CI (`tools/ci-boot.sh`). These are written for, but nobody has tried them on real hardware yet; reports
+are very welcome:
 
 - AMD CPUs and GPUs (temperatures, fan readings, the GPU in the system panel)
 - several monitors, and desktops (brightness over DDC/CI)

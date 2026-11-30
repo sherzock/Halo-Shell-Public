@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Modo focus (Super+D, "FOCUS" de la barra, accesos rápidos del menú del reloj o el pomodoro).
-#   Al entrar: no molestar y, vía hyprland.lua (focus_mode()), las ventanas sin foco se oscurecen.
-#   Al salir:  vuelve el no molestar de antes y un aviso con el resumen (tiempo y pomodoros).
-# El pomodoro (timer.sh) lo enciende en cada fase de trabajo y lo "aparta" en los descansos
-# (sin oscurecer ni no molestar). Si lo encendiste tú a mano, parar el pomodoro no lo apaga.
-# Estado en $XDG_RUNTIME_DIR/focus-mode (JSON, no sobrevive a un reinicio):
+# Focus mode (Super+D, the bar's "FOCUS", the clock menu's shortcuts or the pomodoro).
+#   On:  do-not-disturb and, through hyprland.lua (focus_mode()), unfocused windows are dimmed.
+#   Off: do-not-disturb goes back to what it was, and a notice with the summary (time and pomodoros).
+# The pomodoro (timer.sh) turns it on for each work phase and "sets it aside" during breaks
+# (no dimming, no do-not-disturb). If you turned it on by hand, stopping the pomodoro doesn't turn it off.
+# State in $XDG_RUNTIME_DIR/focus-mode (JSON, doesn't survive a reboot):
 #   {source: manual|pomodoro, start, work_start, worked, rounds, break, dnd}
 #   focus-mode.sh [toggle | on [manual|pomodoro] | off [pomodoro] | break | work | status]
 set -uo pipefail
@@ -17,7 +17,7 @@ put()  { local tmp="$STATE.tmp"; jq -c "$@" "$STATE" > "$tmp" && mv -f "$tmp" "$
 notify() { notify-send -a "Focus" -h boolean:suppress-sound:true -h "string:x-canonical-private-synchronous:focus-mode" "$1" "${2:-}" || true; }
 dnd()     { [[ "$(jq -r '.dnd // false' "$NOTIF" 2>/dev/null)" == true ]] && echo 1 || echo 0; }
 set_dnd() { [[ "$(dnd)" == "$1" ]] || quickshell ipc -c halo call notif toggleDnd >/dev/null 2>&1; }
-apply()   { hyprctl eval 'apply_settings()' >/dev/null 2>&1; }   # sin reload: no despierta la NVIDIA
+apply()   { hyprctl eval 'apply_settings()' >/dev/null 2>&1; }   # no reload: doesn't wake the NVIDIA GPU
 bar()     { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 || true; }
 dur() {   # 4500 → "1h 15m"
     local s=$1 h m; h=$((s / 3600)); m=$((s % 3600 / 60))
@@ -27,7 +27,7 @@ dur() {   # 4500 → "1h 15m"
 on() {   # on SOURCE
     local src="${1:-manual}"
     if [[ -f "$STATE" ]]; then
-        # ya estaba: si es la vuelta del descanso, reanuda
+        # already on: if it's the return from a break, resumes
         [[ "$(get .break)" == true ]] && work
         return
     fi
@@ -35,10 +35,10 @@ on() {   # on SOURCE
         '{source: $src, start: $t, work_start: $t, worked: 0, rounds: 0, break: false, dnd: $dnd}' > "$STATE"
     apply
     notify "Focus mode on" "Inactive windows dimmed · Do not disturb"
-    sleep 0.3; set_dnd 1   # después del aviso, para que se vea
+    sleep 0.3; set_dnd 1   # after the notice, so it shows
 }
 
-off() {   # off [pomodoro]: desde el pomodoro solo apaga si lo encendió él
+off() {   # off [pomodoro]: from the pomodoro it only turns off if the pomodoro turned it on
     [[ -f "$STATE" ]] || return
     [[ "${1:-}" == pomodoro && "$(get .source)" != pomodoro ]] && return
     local worked rounds prev start total
@@ -54,14 +54,14 @@ off() {   # off [pomodoro]: desde el pomodoro solo apaga si lo encendió él
     notify "Focus session done" "$body"
 }
 
-brk() {   # descanso del pomodoro: cuenta la ronda, quita el oscurecido y el no molestar
+brk() {   # pomodoro break: counts the round, removes the dimming and do-not-disturb
     [[ -f "$STATE" && "$(get .break)" == false ]] || return
     put --argjson t "$(now)" '.worked += ($t - .work_start) | .rounds += 1 | .break = true'
     apply
     set_dnd "$(get .dnd)"
 }
 
-work() {   # vuelta del descanso
+work() {   # return from the break
     [[ -f "$STATE" && "$(get .break)" == true ]] || return
     put --argjson t "$(now)" '.work_start = $t | .break = false'
     apply

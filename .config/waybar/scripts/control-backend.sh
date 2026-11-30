@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Centro de control (~/.config/quickshell/control-menu, Super+N): estado de todo en un JSON.
-# Solo junta lo que ya dan los otros backends (rápidos: < 0,6 s en total); las acciones las hace
-# el panel llamando directamente a wifi-toggle.sh, bt-toggle.sh, focus-mode.sh, etc.
+# Control centre (~/.config/quickshell/control-menu, Super+N): the state of everything in one JSON.
+# Only gathers what the other backends already give (fast: < 0.6 s in total); the panel does the
+# actions by calling wifi-toggle.sh, bt-toggle.sh, focus-mode.sh, etc. directly.
 #   control-backend.sh state
 set -uo pipefail
+# bluetoothctl waits forever for bluetoothd when it isn't running (no adapter, a desktop without Bluetooth, bluez
+# not installed): every call gets a deadline (2026-11-30, found on a clean VM); its own --timeout N gets N + 5 s
+bluetoothctl() { local t=5; [[ ${1:-} == --timeout ]] && t=$(( ${2:-30} + 5 )); timeout "$t" "$(type -P bluetoothctl)" "$@"; }
 DIR="$(dirname "$(readlink -f "$0")")"
 
 [[ "${1:-state}" == state ]] || { echo "uso: control-backend.sh state" >&2; exit 2; }

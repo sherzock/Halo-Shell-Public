@@ -8,7 +8,7 @@
 // RESTORE (the last session) as the big bottom word. "↻ replay boot" (or B) plays it again.
 // Behaviour ported from the old welcome-menu/Welcome.qml: greeting with the name, weather, today's and the
 // next days' agenda, battery / disk / RAM / boot time / uptime / temperature, pending updates (U or a click
-// opens `yay -Syu`), the four apps (1–4 or A–D; settings.json welcome.apps overrides them), restore the last
+// opens the system update in your terminal), the four apps (1–4 or A–D; settings.json welcome.apps overrides them), restore the last
 // session (hypr/scripts/session.py; R; only offered when startup.restore is "ask" and there was one).
 // "Nth login today": counted in ~/.local/state/halo/logins when it opens in the shell's first 90 s (login).
 // Esc, a click on empty space or opening an app closes it. IPC "welcome": toggle(ALIGN) → opened | closed
@@ -79,17 +79,17 @@ Scope {
     }
     readonly property string clockText: ((now.getHours() + 11) % 12 + 1) + ":" + String(now.getMinutes()).padStart(2, "0")
 
-    readonly property var apps: (Sys.cfg("welcome") || {}).apps || [
-        { key: "A", kind: "BROWSER", id: "zen", name: "zen" },
-        { key: "B", kind: "MUSIC", id: "spotify", name: "spotify" },
-        { key: "C", kind: "CHAT", id: "vesktop", name: "vesktop" },
-        { key: "D", kind: "CLAUDE", id: "com.anthropic.Claude", name: "claude" }
-    ]
+    // 2026-11-30: the defaults are the four kinds of Settings → Apps (whatever app each person chose, through
+    // app.sh) instead of one person's Zen / Spotify / Vesktop / Claude. settings.json welcome.apps still
+    // overrides them: { key, kind, name, id: "desktop-file-id" } (gtk-launch) or { …, app: "browser" } (app.sh).
+    readonly property var apps: (Sys.cfg("welcome") || {}).apps || ["browser", "files", "terminal", "editor"].map((k, i) => ({
+        key: "ABCD"[i], kind: k.toUpperCase(), app: k, name: (Sys.cfg("apps") || {})[k] || k
+    }))
     function launch(i) {
         const a = apps[i]
         if (!a) return
         Sys.sound("select")
-        Quickshell.execDetached(["gtk-launch", a.id])
+        Quickshell.execDetached(a.app ? [Sys.hyprScripts + "/app.sh", a.app] : ["gtk-launch", a.id])
         hide()
     }
 
@@ -205,7 +205,13 @@ Scope {
         closeSoon.restart()
     }
     Timer { id: closeSoon; interval: 1400; onTriggered: root.hide() }
-    function openUpdates() { Sys.sound("select"); Quickshell.execDetached(["kitty", "--hold", "yay", "-Syu"]); hide() }
+    // the user's terminal (app.sh run) and their AUR helper if they have one (2026-11-30: was kitty + yay)
+    function openUpdates() {
+        Sys.sound("select")
+        Quickshell.execDetached([Sys.hyprScripts + "/app.sh", "run", "--hold", "sh", "-c",
+            "if command -v yay >/dev/null; then yay -Syu; elif command -v paru >/dev/null; then paru -Syu; else sudo pacman -Syu; fi"])
+        hide()
+    }
 
     // ================= the screen =================
     PanelWindow {

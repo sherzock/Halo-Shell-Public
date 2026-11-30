@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # rice-check.sh — commit gate for the dotfiles (2026-11-14).
-#   rice-check.sh            → check the files staged in ~/dotfiles (the pre-commit hook runs this)
+#   rice-check.sh            → check the staged files (the pre-commit hook of ~/halo and ~/dotfiles runs this)
 #   rice-check.sh --all      → check every tracked file (GitHub Actions runs this on the checkout)
 #   rice-check.sh FILE...    → check just those files
 #   rice-check.sh install    → link the hook into ~/dotfiles and ~/halo (hooks/pre-commit)
@@ -15,8 +15,15 @@ set -uo pipefail
 ROOT="${RICE_ROOT:-$HOME}"            # CI: the checkout
 SELF="$(readlink -f "$0")"
 # the repo: a CI checkout, else the bare repo whose hook runs this (git exports GIT_DIR to hooks: ~/dotfiles
-# or ~/halo since the HALO cut-over, 2026-11-25), else ~/dotfiles
-git_() { if [[ -d $ROOT/.git ]]; then git -C "$ROOT" "$@"; else git --git-dir="${GIT_DIR:-$HOME/dotfiles}" --work-tree="$HOME" "$@"; fi; }
+# or ~/halo since the HALO cut-over, 2026-11-25), else — run by hand — both bare repos (2026-11-30: it used to
+# fall back to ~/dotfiles alone, so a hand-run --all never looked at HALO's files)
+git_() {
+  if [[ -d $ROOT/.git ]]; then git -C "$ROOT" "$@"; return; fi
+  if [[ -n ${GIT_DIR:-} ]]; then git --git-dir="$GIT_DIR" --work-tree="$HOME" "$@"; return; fi
+  local r; for r in "$HOME/halo" "$HOME/dotfiles"; do
+    [[ -d $r ]] && git --git-dir="$r" --work-tree="$HOME" "$@"
+  done | sort -u
+}
 
 if [[ ${1:-} == install ]]; then
   for r in "$HOME/dotfiles" "$HOME/halo"; do

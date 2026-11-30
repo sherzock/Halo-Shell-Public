@@ -1,4 +1,4 @@
--- Paleta light para hyprland.lua (la carga con dofile desde ~/.config/hypr/theme/hypr.lua)
+-- Light palette for hyprland.lua (loaded with dofile from ~/.config/hypr/theme/hypr.lua)
 return {
     border_active   = "rgba(000000ff)",
     border_inactive = "rgba(00000000)",

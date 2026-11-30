@@ -1,5 +1,5 @@
-# Paleta light para btop (~/.config/btop/themes/hypr.theme -> ~/.config/hypr/theme/btop.theme).
-# Monocromo como la barra: lo lleno en el color del texto, lo vacío y los marcos atenuados.
+# Light palette for btop (~/.config/btop/themes/hypr.theme -> ~/.config/hypr/theme/btop.theme).
+# Monochrome like the bar: filled in the text colour, empty parts and frames dimmed.
 theme[main_bg]="#DADFE1"
 theme[main_fg]="#000000"
 theme[title]="#000000"

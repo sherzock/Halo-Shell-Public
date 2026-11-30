@@ -14,7 +14,7 @@ snaps() {
     rm -f "$RUN"/halo-saver-snap-*.jpg
     ( umask 077
       for o in $(hyprctl monitors -j 2>/dev/null | jq -r '.[].name'); do
-          grim -o "$o" -t jpeg -q 85 "$RUN/halo-saver-snap-$o.jpg" 2>/dev/null &
+          timeout 2 grim -o "$o" -t jpeg -q 85 "$RUN/halo-saver-snap-$o.jpg" 2>/dev/null &
       done
       wait )
 }

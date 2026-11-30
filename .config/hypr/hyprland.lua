@@ -3,9 +3,9 @@
 --            /usr/share/hypr/stubs/hl.meta.lua (full API / autocomplete)
 --            https://wiki.hypr.land/Configuring/Start/
 --
--- Única copia para los dos temas: los colores salen de la paleta del tema activo
--- (~/.config/hypr/theme → themes/<tema>/palette, enlace que mueve apply-theme.sh).
--- Sin el enlace (instalación nueva, antes del primer apply-theme.sh) se usa la paleta oscura.
+-- One copy for both themes: the colours come from the active theme's palette
+-- (~/.config/hypr/theme → themes/<theme>/palette, a link that apply-theme.sh moves).
+-- Without the link (a fresh install, before the first apply-theme.sh) the dark palette is used.
 local ok, theme = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/theme/hypr.lua")
 if not ok then theme = dofile(os.getenv("HOME") .. "/.config/hypr/themes/dark/palette/hypr.lua") end
 
@@ -21,25 +21,25 @@ hl.config({
 ------------------
 ---- MONITORS ----
 ------------------
--- Ajustes del panel de configuración (Super+I, ~/.config/quickshell/settings-menu):
--- waybar/scripts/settings-backend.sh genera settings.lua desde settings.json. Sin él, los valores de aquí.
+-- Settings from the settings panel (Super+I, ~/.config/quickshell/settings-menu):
+-- waybar/scripts/settings-backend.sh builds settings.lua from settings.json. Without it, the values here.
 local function user_settings()
     local ok, s = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/settings.lua")
     return ok and type(s) == "table" and s or {}
 end
 
--- Modo juego (Super+G, waybar/scripts/game-mode.sh): mientras exista este fichero, sin animaciones,
--- desenfoque, sombras ni transparencias y la pantalla a 240 Hz aunque vaya con batería.
--- game-mode.sh crea/borra el fichero y recarga el config.
+-- Game mode (Super+G, waybar/scripts/game-mode.sh): while this file exists, no animations,
+-- blur, shadows or transparency, and the screen at 240 Hz even on battery.
+-- game-mode.sh creates/deletes the file and reloads the config.
 local function game_mode()
     local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/game-mode")
     if f then f:close() end
     return f ~= nil
 end
 
--- Modo focus (Super+D, waybar/scripts/focus-mode.sh, también el pomodoro): mientras exista el
--- fichero y no sea un descanso del pomodoro, las ventanas sin foco se oscurecen. focus-mode.sh
--- llama a apply_settings() con hyprctl eval (sin reload, que despertaría la NVIDIA).
+-- Focus mode (Super+D, waybar/scripts/focus-mode.sh, also the pomodoro): while the file exists
+-- and it isn't a pomodoro break, unfocused windows are dimmed. focus-mode.sh
+-- calls apply_settings() with hyprctl eval (no reload, which would wake the NVIDIA GPU).
 local function focus_mode()
     local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/focus-mode")
     if not f then return false end
@@ -47,8 +47,8 @@ local function focus_mode()
     return not st:find('"break":true', 1, true)
 end
 
--- Perfil de la máquina (2026-11-15): hosts/<producto DMI en minúsculas con guiones>.lua o hosts/default.lua.
--- Lo único atado al hardware (la pantalla del portátil) vive ahí, así el mismo config sirve en otro equipo.
+-- Machine profile (2026-11-15): hosts/<DMI product in lowercase with dashes>.lua or hosts/default.lua.
+-- The only hardware-bound part (the laptop screen) lives there, so the same config works on another machine.
 local function load_host()
     local dir = os.getenv("HOME") .. "/.config/hypr/hosts/"
     local f = io.open("/sys/class/dmi/id/product_name")
@@ -65,14 +65,14 @@ local function load_host()
 end
 -- try.sh (2026-11-30): the window is the only "monitor" and gets no host profile; scale 1, because "auto"
 -- picked 2 for it and squeezed the bar into ~500 px
-host = os.getenv("HALO_TRY") and { name = "try", file = "none" } or load_host()   -- global: hyprctl eval 'print(host.file)' dice qué perfil se cargó
+host = os.getenv("HALO_TRY") and { name = "try", file = "none" } or load_host()   -- global: hyprctl eval 'print(host.file)' says which profile was loaded
 
--- Pantalla del portátil (host.internal): hz_ac enchufado, hz_battery con batería (ahorra varios vatios), salvo que el panel de
--- configuración fije una frecuencia. Global para que scripts/power-mode.sh la llame con
--- `hyprctl eval 'apply_monitor()'` al enchufar/desenchufar; aquí se aplica también en cada recarga del config.
+-- Laptop screen (host.internal): hz_ac on AC, hz_battery on battery (saves a few watts), unless the settings
+-- panel fixes a refresh rate. Global so that scripts/power-mode.sh can call it with
+-- `hyprctl eval 'apply_monitor()'` when the charger is plugged/unplugged; it's also applied on every config reload.
 function apply_monitor()
     local p = host.internal
-    if not p then   -- sin pantalla interna conocida: cada monitor a su modo preferido (apply_external)
+    if not p then   -- no known internal screen: every monitor at its preferred mode (apply_external)
         hl.monitor({ output = "", mode = "preferred", position = "auto", scale = os.getenv("HALO_TRY") and 1 or "auto" })
         return
     end
@@ -97,14 +97,14 @@ function apply_monitor()
 end
 apply_monitor()
 
--- Cualquier otro monitor (HDMI, USB-C...): resolución preferida. settings.json → display.external:
---   "extend" (por defecto): a la derecha del portátil, con los workspaces 6-10 (Super+6..0) en él
---   "mirror": copia del portátil (proyectores, presentaciones)
--- Se reaplica al enchufar/desenchufar (monitor.added / monitor.removed) y desde Ajustes → Display.
--- Global para poder llamarla con `hyprctl eval 'apply_external()'`.
+-- Any other monitor (HDMI, USB-C...): preferred resolution. settings.json → display.external:
+--   "extend" (default): to the right of the laptop, with workspaces 6-10 (Super+6..0) on it
+--   "mirror": a copy of the laptop screen (projectors, presentations)
+-- Re-applied on plug/unplug (monitor.added / monitor.removed) and from Settings → Display.
+-- Global so it can be called with `hyprctl eval 'apply_external()'`.
 function apply_external()
     local main = host.internal and host.internal.output
-    if not main then return end   -- sin portátil: no hay "externo", apply_monitor ya los puso todos
+    if not main then return end   -- no laptop: there is no "external", apply_monitor already set them all
     local mode = tostring((user_settings().display or {}).external or "extend")
     local ext = {}
     for _, m in ipairs(hl.get_monitors() or {}) do
@@ -123,7 +123,7 @@ hl.on("monitor.added", function()
 end)
 hl.on("monitor.removed", function() apply_external() end)
 
--- Saltar a otro monitor / llevar la ventana: al workspace activo del siguiente monitor
+-- Jump to another monitor / take the window: to the next monitor's active workspace
 local function next_monitor_ws()
     local mons = hl.get_monitors() or {}
     if #mons < 2 then return nil end
@@ -138,10 +138,10 @@ end
 ---------------------
 ---- MY PROGRAMS ----
 ---------------------
--- Apps por defecto (2026-11-14): las elige Settings → Apps (settings.json apps.*); scripts/app.sh las lanza
+-- Default apps (2026-11-14): chosen in Settings → Apps (settings.json apps.*); scripts/app.sh launches them
 local terminal    = "~/.config/hypr/scripts/app.sh terminal"
 local fileManager = "~/.config/hypr/scripts/app.sh files"
-local menu        = "~/.config/hypr/scripts/launcher.sh"   -- Quickshell (launcher part of halo.service); rofi ya no se usa
+local menu        = "~/.config/hypr/scripts/launcher.sh"   -- Quickshell (launcher part of halo.service); rofi is no longer used
 
 -------------------
 ---- AUTOSTART ----
@@ -156,32 +156,32 @@ hl.on("hyprland.start", function()
         hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh restore")
         return
     end
-    -- La barra (Quickshell, ~/.config/quickshell/bar), hypridle y los scripts de energía van como
-    -- servicios de usuario: systemd los reinicia si se caen (~/.config/systemd/user y /usr/lib/systemd/user)
-    -- Sesión: lo guardado en la anterior pasa a "previous" (la bienvenida ofrece restaurarlo) y se vuelve
-    -- a guardar cada 2 min (scripts/session.py, session-save.timer)
+    -- The bar (Quickshell, ~/.config/quickshell/bar), hypridle and the power scripts run as
+    -- user services: systemd restarts them if they crash (~/.config/systemd/user and /usr/lib/systemd/user)
+    -- Session: what was saved in the last one becomes "previous" (the welcome offers to restore it) and is saved
+    -- again every 2 min (scripts/session.py, session-save.timer)
     hl.exec_cmd("sh -c '~/.config/hypr/scripts/session.py rotate; systemctl --user start session-save.timer'")
     -- halo.service (2026-11-25, cut-over; was rice.service): the HALO shell, every always-on part in one
     -- Quickshell process (~/.config/quickshell/halo). rice.service stays installed as the rescue fallback.
     hl.exec_cmd("systemctl --user start halo.service hypridle.service screensaver-filter.service battery-alert.service power-mode.service")
-    -- Paneles residentes sueltos (waybar/scripts/qs-residents.sh): solo los que el hub no cubre
+    -- Standalone resident panels (waybar/scripts/qs-residents.sh): only the ones the hub doesn't cover
     hl.exec_cmd("sh -c 'sleep 6; ~/.config/waybar/scripts/qs-residents.sh sync'")
     hl.exec_cmd("awww-daemon")
     hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh restore")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
-    -- Privacidad: quién usa micro/cámara/pantalla y portapapeles con contraseñas. Super+O = menú de privacidad
+    -- Privacy: who uses the mic/camera/screen, and clipboard entries with passwords. Super+O = privacy menu
     hl.exec_cmd("systemctl --user start privacy-watch.service clip-guard.service usb-watch.service privacy-blocklist.timer nightlight-auto.timer")
-    -- historial del portapapeles (Super+Shift+V): lo arranca scripts/startup.sh con su límite (Settings → Apps)
-    hl.exec_cmd("~/.config/hypr/scripts/sound.sh startup")   -- campanilla Y2K al entrar
+    -- clipboard history (Super+Shift+V): scripts/startup.sh starts it with its limit (Settings → Apps)
+    hl.exec_cmd("~/.config/hypr/scripts/sound.sh startup")   -- Y2K chime on login
     -- USB drives mount by themselves: scripts/usb-watch.py (usb-watch.service), not udiskie since 2026-11-27
-    -- luz nocturna y brillo (los dos con hyprsunset) con el estado guardado
+    -- night light and brightness (both through hyprsunset) with the saved state
     hl.exec_cmd("sh -c '~/.config/waybar/scripts/nightlight.sh apply; ~/.config/waybar/scripts/brightness.sh apply'")
-    -- Tras restaurar el sistema (arch-restore/install.sh): aplica el tema una vez y se borra
+    -- After restoring the system (arch-restore/install.sh): applies the theme once and deletes itself
     hl.exec_cmd("sh -c '[ -x ~/.config/hypr/first-login.sh ] && ~/.config/hypr/first-login.sh'")
-    -- Bienvenida (~/.config/quickshell/welcome-menu) y restaurar la sesión anterior, según Settings → Apps →
-    -- Startup (scripts/startup.sh); también el portapapeles con su límite y la zona horaria automática
+    -- Welcome (~/.config/quickshell/welcome-menu) and restoring the previous session, per Settings → Apps →
+    -- Startup (scripts/startup.sh); also the clipboard with its limit and the automatic time zone
     hl.exec_cmd("~/.config/hypr/scripts/startup.sh")
-    hl.exec_cmd("~/.config/waybar/scripts/settings-backend.sh apply power")   -- tapa (lid-inhibit si hace falta)
+    hl.exec_cmd("~/.config/waybar/scripts/settings-backend.sh apply power")   -- lid (lid-inhibit if needed)
 end)
 
 -------------------------------
@@ -229,7 +229,7 @@ hl.config({
         rounding       = 0,
         rounding_power = 2,
 
-        -- Ventanas translúcidas (kitty, vídeo y pantalla completa: ver reglas abajo)
+        -- Translucent windows (kitty, video and fullscreen: see the rules below)
         active_opacity     = 0.85,
         inactive_opacity   = 0.75,
         fullscreen_opacity = 1.0,
@@ -268,7 +268,7 @@ hl.curve("overshot",       { type = "bezier", points = { {0.05, 0.9},  {0.1, 1.0
 hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1}      } })
 hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}   } })
 hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}    } })
--- Inversas en el tiempo de easeOutExpo y almostLinear: la salida es la entrada al revés
+-- Time inverses of easeOutExpo and almostLinear: the exit is the entry reversed
 hl.curve("easeInExpo",     { type = "bezier", points = { {0.7, 0},     {0.84, 0}   } })
 hl.curve("almostLinearRev",{ type = "bezier", points = { {0.25, 0},    {0.5, 0.5}  } })
 -- HALO's motion (docs/DESIGN.md, 2026-11-25): entrances cubic-bezier(.2,.8,.2,1); a soft settle for things that
@@ -280,12 +280,12 @@ hl.curve("haloExit",       { type = "bezier", points = { {0.55, 0},    {0.85, 0.
 hl.curve("haloSwap",       { type = "bezier", points = { {0.3, 0.9},   {0.25, 1}   } })
 
 -- Animations
--- Ritmo común con Quickshell (common/Theme.qml m*/e*): speed = ms / 100 → 1.6 rápido · 3.2 entrar/salir ·
--- 4.8 mover · 5.6 cajón; los desplazamientos con easeOutQuint (= Easing.OutQuint).
+-- Shared rhythm with Quickshell (common/Theme.qml m*/e*): speed = ms / 100 → 1.6 fast · 3.2 enter/leave ·
+-- 4.8 move · 5.6 drawer; movements with easeOutQuint (= Easing.OutQuint).
 hl.animation({ leaf = "global",           enabled = true, speed = 10,  bezier = "default" })
 hl.animation({ leaf = "border",           enabled = true, speed = 6,   bezier = "easeOutQuint" })
--- Ventanas con el mismo criterio que los menús: entran/se mueven con easeOutExpo (como
--- workspaces y menús, sin rebote) y se cierran rápido (~200 ms) encogiéndose mientras se funden
+-- Windows follow the same rule as the menus: they enter/move with easeOutExpo (like
+-- workspaces and menus, no bounce) and close quickly (~200 ms), shrinking while they fade
 hl.animation({ leaf = "windows",          enabled = true, speed = 4.8, bezier = "easeOutQuint" })
 hl.animation({ leaf = "windowsIn",        enabled = true, speed = 4.8, bezier = "easeOutQuint",  style = "popin 90%" })
 hl.animation({ leaf = "windowsOut",       enabled = true, speed = 2.4, bezier = "easeOutQuint", style = "popin 90%" })
@@ -294,19 +294,19 @@ hl.animation({ leaf = "fadeIn",           enabled = true, speed = 3.2, bezier = 
 hl.animation({ leaf = "fadeOut",          enabled = true, speed = 1.6, bezier = "quick" })
 hl.animation({ leaf = "fade",             enabled = true, speed = 3.2, bezier = "quick" })
 hl.animation({ leaf = "layers",           enabled = true, speed = 3.2, bezier = "easeOutQuint" })
--- Capas con la misma curva/velocidad que los workspaces. Los menús (y la barra, las notificaciones)
--- entran deslizando desde arriba; las capas que no deben deslizar tienen su layer rule
--- (anim-popin, anim-fade). Una layer rule fija el estilo de entrada Y de salida, por eso
--- los menús no la usan: así pueden cerrarse con otro estilo que el de entrada.
--- 2026-11-12: los paneles-cajón (DropPanel, música) se animan solos saliendo de debajo de la barra
--- (layer rule anim-drop = solo fundido); el resto de capas aparece en su sitio con un leve zoom,
--- más lento, sin deslizar (deslizando desde arriba atravesaban la barra translúcida)
+-- Layers with the same curve/speed as workspaces. Menus (and the bar, notifications)
+-- slide in from the top; layers that must not slide have their own layer rule
+-- (anim-popin, anim-fade). A layer rule sets both the entry AND the exit style, which is why
+-- menus don't use one: that way they can close with a different style than they opened with.
+-- 2026-11-12: drawer panels (DropPanel, music) animate themselves out from under the bar
+-- (layer rule anim-drop = fade only); other layers appear in place with a slight zoom,
+-- slower, without sliding (sliding from the top went through the translucent bar)
 hl.animation({ leaf = "layersIn",         enabled = true, speed = 5.6, bezier = "easeOutQuint",  style = "popin 94%" })
--- Al cerrar: corto (~200 ms) y con curva que arranca rápido, para que se note al instante.
--- Se encoge en su sitio mientras se funde (no sube: Hyprland dibuja las capas que se
--- cierran por encima de todo y pasaría sobre la barra)
+-- On close: short (~200 ms), with a curve that starts fast so it's felt at once.
+-- It shrinks in place while it fades (it doesn't rise: Hyprland draws closing layers
+-- above everything and it would pass over the bar)
 hl.animation({ leaf = "layersOut",        enabled = true, speed = 3.2, bezier = "easeOutQuint", style = "popin 96%" })
-hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 5.6, bezier = "almostLinear" })  -- fundido más visible que el deslizamiento
+hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 5.6, bezier = "almostLinear" })  -- a fade that shows more than the slide
 hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.6, bezier = "quick" })
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 4.8, bezier = "easeOutQuint",  style = "slidefade 15%" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4.8, bezier = "easeOutQuint",  style = "slidefadevert 20%" })
@@ -357,8 +357,8 @@ hl.config({
     },
 })
 
--- Gesto de workspaces (2026-11-14): lo fija apply_settings() según Settings → Input → Touchpad gestures
--- (settings.json gestures.swipe / gestures.fingers; el sentido va en hypr.gestures.workspace_swipe_invert)
+-- Workspace gesture (2026-11-14): apply_settings() sets it from Settings → Input → Touchpad gestures
+-- (settings.json gestures.swipe / gestures.fingers; the direction is hypr.gestures.workspace_swipe_invert)
 local gesture_fingers = nil
 function apply_gestures(s)
     local g = type(s.gestures) == "table" and s.gestures or {}
@@ -374,12 +374,12 @@ hl.device({
     sensitivity = -0.5,
 })
 
--- Lo del panel de configuración (huecos, bordes, opacidad, desenfoque, animaciones, teclado,
--- ratón, touchpad) va encima de lo anterior. Global: el panel la llama en vivo con
--- `hyprctl eval 'apply_settings()'` tras regenerar settings.lua.
--- Reducir movimiento (Settings → Display, settings.json ui.reduce_motion, 2026-11-15): las ventanas y capas
--- aparecen a su tamaño (popin 100% = solo el fundido), los workspaces funden en vez de deslizar y mover
--- ventanas es instantáneo. Siempre se fija, así al apagarlo vuelve lo de arriba.
+-- What the settings panel sets (gaps, borders, opacity, blur, animations, keyboard,
+-- mouse, touchpad) goes on top of the above. Global: the panel calls it live with
+-- `hyprctl eval 'apply_settings()'` after rebuilding settings.lua.
+-- Reduce motion (Settings → Display, settings.json ui.reduce_motion, 2026-11-15): windows and layers
+-- appear at full size (popin 100% = fade only), workspaces fade instead of sliding, and moving
+-- windows is instant. Always set, so turning it off brings back the above.
 local function apply_motion(s)
     local r = type(s.ui) == "table" and s.ui.reduce_motion == true
     -- HALO (2026-11-25): windows pop in from 86 % with a soft settle (.42 s) and fall back to 94 % while
@@ -419,12 +419,12 @@ function apply_settings()
     if blur_on == nil then blur_on = true end
     if shadow_on == nil then shadow_on = false end
     hl.config({ decoration = { blur = { enabled = blur_on and not lite }, shadow = { enabled = shadow_on and not lite } } })
-    -- siempre se fija (no solo al activarlo): así al salir del modo focus vuelve a false
+    -- always set (not only when turning it on): so leaving focus mode brings it back to false
     hl.config({ decoration = { dim_inactive = focus_mode(), dim_strength = 0.45 } })
     if game_mode() then
         hl.config({
             animations = { enabled = false },
-            -- tearing solo para las ventanas con la regla "game-tearing" (immediate): menos latencia
+            -- tearing only for windows with the "game-tearing" rule (immediate): less latency
             general    = { allow_tearing = true },
             decoration = { active_opacity = 1.0, inactive_opacity = 1.0,
                            blur = { enabled = false }, shadow = { enabled = false } },
@@ -495,17 +495,17 @@ end
 
 bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal), { desc = "Apps: Terminal" })
 bind(mainMod .. " + C", hl.dsp.window.close(), { desc = "Windows: Close" })
--- Super+M abre el menú de apagado (cerrar sesión con confirmación); salir directo con Shift
+-- Super+M opens the power menu (log out with confirmation); Shift logs out directly
 bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.config/waybar/scripts/power-menu.sh"), { desc = "System: Power menu" })
 bind(mainMod .. " + SHIFT + M", hl.dsp.exit(), { desc = "System: Log out (no confirmation)" })
 bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager), { desc = "Apps: File manager" })
 bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }), { desc = "Windows: Toggle floating" })
 bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu), { desc = "Apps: Launcher" })
 bind(mainMod .. " + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/app.sh browser"), { desc = "Apps: Browser" })
-bind(mainMod .. " + U", hl.dsp.exec_cmd("~/.config/waybar/scripts/setups-menu.sh"), { desc = "Apps: Setups (code, gaming, study, chill)" })
+bind(mainMod .. " + U", hl.dsp.exec_cmd("~/.config/waybar/scripts/setups-menu.sh"), { desc = "Apps: Setups (open a set of apps across workspaces)" })
 bind(mainMod .. " + F", hl.dsp.window.fullscreen(), { desc = "Windows: Fullscreen" })
 bind(mainMod .. " + B", hl.dsp.exec_cmd("hyprpicker -a"), { desc = "Tools: Color picker" })
--- Historial del portapapeles (cliphist, en el lanzador de Quickshell)
+-- Clipboard history (cliphist, in the Quickshell launcher)
 bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("~/.config/hypr/scripts/launcher.sh clip"), { desc = "Tools: Clipboard history" })
 bind(mainMod .. " + L", hl.dsp.exec_cmd("~/.config/quickshell/halo/tools/lock.sh"), { desc = "System: Lock screen" })
 -- emergency (2026-11-17): if the lock screen stops taking keys, swap it for hyprlock. SIGKILL never unlocks
@@ -523,7 +523,7 @@ hl.bind("SUPER + CTRL + ALT + R", hl.dsp.exec_cmd("~/.config/quickshell/halo/too
 for _, k in ipairs({ "Caps_Lock", "CAPS + Caps_Lock", "code:66", "CAPS + code:66" }) do
     hl.bind(k, hl.dsp.exec_cmd("quickshell ipc -c halo call bar caps"), { non_consuming = true })
 end
--- Capturas (HALO, 2026-11-25): halo/capture frame + popup; por defecto solo copia al portapapeles
+-- Screenshots (HALO, 2026-11-25): halo/capture frame + popup; by default it only copies to the clipboard
 bind(mainMod .. " + S", hl.dsp.exec_cmd(
     "sh -lc '~/.config/quickshell/halo/tools/screenshot.sh'"
 ), { desc = "Tools: Screenshot (copies it)" })
@@ -534,8 +534,8 @@ bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }), { desc = "Win
 bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }),    { desc = "Windows: Focus" })
 bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }),  { desc = "Windows: Focus" })
 
--- Mover ventana con mainMod + SHIFT + flechas, redimensionar con mainMod + CTRL + flechas
--- Lista ordenada (no pairs): así salen ← → ↑ ↓ en ese orden en la chuleta de atajos (Super+H)
+-- Move a window with mainMod + SHIFT + arrows, resize with mainMod + CTRL + arrows
+-- Ordered list (not pairs): so ← → ↑ ↓ come out in that order in the keybinding sheet (Super+H)
 local dirs = { { "left", -40, 0 }, { "right", 40, 0 }, { "up", 0, -40 }, { "down", 0, 40 } }
 for _, d in ipairs(dirs) do
     local dir = d[1]
@@ -543,11 +543,11 @@ for _, d in ipairs(dirs) do
     bind(mainMod .. " + CTRL + " .. dir,  hl.dsp.window.resize({ x = d[2], y = d[3], relative = true }), { repeating = true, desc = "Windows: Resize" })
 end
 
--- Dwindle: pseudotile y girar la división
+-- Dwindle: pseudotile and rotate the split
 bind(mainMod .. " + P", hl.dsp.window.pseudo(), { desc = "Windows: Pseudotile" })
 bind(mainMod .. " + J", hl.dsp.layout("togglesplit"), { desc = "Windows: Rotate split" })
 
--- Workspaces 1-10 (0 = 10). Con CTRL la ventana se va sin seguirla
+-- Workspaces 1-10 (0 = 10). With CTRL the window goes without following it
 for i = 1, 10 do
     local key = i % 10
     bind(mainMod .. " + " .. key,          hl.dsp.focus({ workspace = i }),                           { desc = "Workspaces: Go to workspace" })
@@ -555,7 +555,7 @@ for i = 1, 10 do
     bind(mainMod .. " + CTRL + " .. key,   hl.dsp.window.move({ workspace = i, follow = false }),     { desc = "Workspaces: Move window and stay" })
 end
 
--- Varios monitores: Super+. = ir al siguiente, Super+Shift+. = llevar la ventana (sin nada que hacer con uno)
+-- Several monitors: Super+. = go to the next one, Super+Shift+. = take the window (does nothing with one)
 bind(mainMod .. " + period", function()
     local ws = next_monitor_ws(); if ws then hl.dispatch(hl.dsp.focus({ workspace = ws })) end
 end, { desc = "Monitors: Focus next monitor" })
@@ -563,7 +563,7 @@ bind(mainMod .. " + SHIFT + period", function()
     local ws = next_monitor_ws(); if ws then hl.dispatch(hl.dsp.window.move({ workspace = ws })) end
 end, { desc = "Monitors: Move window to next monitor" })
 
--- Scratchpad: Super+X lo muestra/oculta, Super+Shift+S manda la ventana allí
+-- Scratchpad: Super+X shows/hides it, Super+Shift+S sends the window there
 bind(mainMod .. " + X",         hl.dsp.workspace.toggle_special("magic"),            { desc = "Workspaces: Show/hide scratchpad" })
 bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }), { desc = "Workspaces: Send window to scratchpad" })
 
@@ -578,14 +578,14 @@ bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUD
 bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true, desc = "Media: Volume up / down" })
 bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, repeating = true, desc = "Media: Mute" })
 bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true, desc = "Media: Mute microphone" })
--- Brillo por software (gamma de hyprsunset, ver brightness.sh: la retroiluminación del OMEN no responde)
--- El OSD (quickshell/osd) ve solo los cambios de volumen; el de brillo se le pide por IPC
+-- Software brightness (hyprsunset gamma, see brightness.sh: the OMEN's backlight doesn't respond)
+-- The OSD (quickshell/osd) only sees volume changes; brightness is asked for over IPC
 local brightness = "~/.config/waybar/scripts/brightness.sh"
 local osd_brightness = " && quickshell ipc -c halo call osd brightness"
 bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd(brightness .. " up 5" .. osd_brightness),   { locked = true, repeating = true, desc = "Media: Brightness up / down" })
 bind("XF86MonBrightnessDown",hl.dsp.exec_cmd(brightness .. " down 5" .. osd_brightness), { locked = true, repeating = true, desc = "Media: Brightness up / down" })
 
--- Tapa (2026-11-14): solo actúa si Settings → Power → Lid no es "suspend" (lid-inhibit.service; ver scripts/lid.sh)
+-- Lid (2026-11-14): only acts if Settings → Power → Lid isn't "suspend" (lid-inhibit.service; see scripts/lid.sh)
 bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("~/.config/hypr/scripts/lid.sh close"), { locked = true })
 bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/lid.sh open"),  { locked = true })
 bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true, desc = "Media: Next / previous track" })
@@ -593,31 +593,31 @@ bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true,
 bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, desc = "Media: Play / pause" })
 bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true, desc = "Media: Next / previous track" })
 
--- Centro de temas y fondos (quickshell theme-center): claro/oscuro + fondos
+-- Themes and wallpapers centre (quickshell theme-center): light/dark + wallpapers
 bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("~/.config/hypr/scripts/theme-center.sh"), { desc = "System: Themes and wallpapers" })
--- Panel de configuración del sistema (pantalla, ventanas, entrada, energía, notificaciones, barra)
+-- System settings panel (screen, windows, input, power, notifications, bar)
 bind(mainMod .. " + I", hl.dsp.exec_cmd("~/.config/waybar/scripts/settings-menu.sh"), { desc = "System: Settings" })
 bind(mainMod .. " + K", hl.dsp.exec_cmd("~/.config/quickshell/halo/tools/repo.sh"), { desc = "Tools: Repo viewer (repo of the focused terminal)" })
--- Centro de control: interruptores, volumen, brillo, música y batería en un panel (quickshell/control-menu)
+-- Control centre: toggles, volume, brightness, music and battery in one panel (quickshell/control-menu)
 bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.config/waybar/scripts/control-menu.sh"), { desc = "System: Control center" })
 bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("quickshell ipc -c halo call notif reply"), { desc = "Notifications: Reply to latest message" })
 
--- Grabar pantalla (otra vez para parar; también clic en "REC" de la barra)
+-- Record the screen (again to stop; also click "REC" in the bar)
 bind(mainMod .. " + R",         hl.dsp.exec_cmd("~/.config/waybar/scripts/record.sh"),        { desc = "Tools: Record screen (again to stop)" })
 bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("~/.config/waybar/scripts/record.sh region"), { desc = "Tools: Record a region" })
 
--- Vista general: todos los workspaces con sus ventanas en miniatura (clic para ir, arrastrar para mover)
+-- Overview: every workspace with its windows as thumbnails (click to go, drag to move)
 bind(mainMod .. " + TAB", hl.dsp.exec_cmd("~/.config/waybar/scripts/qs-menu.sh overview"), { desc = "Workspaces: Overview" })
--- Chuleta de atajos: lee las descripciones (desc) de estos binds con hyprctl binds
+-- Keybinding sheet: reads the descriptions (desc) of these binds with hyprctl binds
 bind(mainMod .. " + H", hl.dsp.exec_cmd("~/.config/waybar/scripts/qs-menu.sh keys-menu"), { desc = "System: Keyboard shortcuts" })
--- Modo juego (ver game_mode() arriba): otra vez para salir
+-- Game mode (see game_mode() above): again to leave
 bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.config/waybar/scripts/game-mode.sh"), { desc = "System: Game mode" })
--- Modo focus (ver focus_mode() arriba) y modo awake (sin atenuar, bloquear ni apagar la pantalla)
+-- Focus mode (see focus_mode() above) and awake mode (no dimming, locking or screen off)
 bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.config/waybar/scripts/focus-mode.sh"), { desc = "System: Focus mode" })
 bind(mainMod .. " + A", hl.dsp.exec_cmd("~/.config/waybar/scripts/awake-mode.sh"), { desc = "System: Awake mode (screen stays on)" })
--- Modo lofi: focus + luz cálida + radio lofi + lluvia en el escritorio (waybar/scripts/lofi-mode.sh)
+-- Lofi mode: focus + warm light + lofi radio + rain on the desktop (waybar/scripts/lofi-mode.sh)
 bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd("~/.config/waybar/scripts/lofi-mode.sh"), { desc = "System: Lofi mode (focus, warm light, lofi radio, rain)" })
--- Balda del borde izquierdo (~/.config/quickshell/shelf): también se abre arrastrando algo al borde
+-- Shelf on the left edge (~/.config/quickshell/shelf): also opens by dragging something to the edge
 bind(mainMod .. " + Y", hl.dsp.exec_cmd("quickshell ipc -c halo call shelf toggle"), { desc = "Tools: Shelf (drag files to the left edge)" })
 bind(mainMod .. " + SHIFT + Y", hl.dsp.exec_cmd("quickshell ipc -c halo call shelf paste"), { desc = "Tools: Add clipboard to shelf" })
 bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd("~/.config/quickshell/halo/tools/screensaver.sh preview"), { desc = "System: Screensaver" })
@@ -626,8 +626,8 @@ bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd("~/.config/hypr/scripts/ghost-mo
 bind(mainMod .. " + Escape", hl.dsp.exec_cmd("~/.config/hypr/scripts/panic.sh"), { desc = "Privacy: Panic (mute mic, unplug camera, wipe clipboard, lock)" })
 bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("~/.config/waybar/scripts/qs-menu.sh sysmon-menu center"), { desc = "System: System monitor" })
 
--- Selector de ventanas con miniaturas: Alt+Tab abre/avanza, Alt+Shift+Tab retrocede,
--- soltar Alt salta a la elegida (también Enter / clic)
+-- Window switcher with thumbnails: Alt+Tab opens/advances, Alt+Shift+Tab goes back,
+-- releasing Alt jumps to the chosen one (also Enter / click)
 bind("ALT + TAB",         hl.dsp.exec_cmd("~/.config/waybar/scripts/window-switcher.sh"),      { desc = "Windows: Switch window" })
 bind("ALT + SHIFT + TAB", hl.dsp.exec_cmd("~/.config/waybar/scripts/window-switcher.sh prev"), { desc = "Windows: Switch window (back)" })
 bind("ALT + ALT_L",       hl.dsp.exec_cmd("~/.config/waybar/scripts/window-switcher.sh confirm"), { release = true, transparent = true })
@@ -669,35 +669,35 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Kitty ya hace su fondo translúcido (background_opacity): el texto queda nítido
+-- Kitty already makes its own background translucent (background_opacity): the text stays sharp
 hl.window_rule({
     name    = "kitty-own-opacity",
     match   = { class = "^(kitty)$" },
     opacity = "1.0 override 1.0 override",
 })
 
--- Navegador un poco más opaco para que se lean bien las webs
+-- Browser a bit more opaque so web pages read well
 hl.window_rule({
     name    = "browser-opacity",
     match   = { class = "^(zen|zen-browser|firefox|chromium|google-chrome)$" },
     opacity = "0.92 override 0.85 override",
 })
 
--- Juegos: presentación inmediata (tearing). Solo surte efecto con allow_tearing, que activa el modo juego
+-- Games: immediate presentation (tearing). Only works with allow_tearing, which game mode turns on
 hl.window_rule({
     name      = "game-tearing",
     match     = { class = "^(steam_app_.*|gamescope)$" },
     immediate = true,
 })
 
--- Vídeo, imágenes y juegos siempre opacos
+-- Video, images and games always opaque
 hl.window_rule({
     name   = "media-opaque",
     match  = { class = "^(mpv|vlc|imv|feh|org.gnome.Loupe|gimp|krita|steam_app_.*|gamescope)$" },
     opaque = true,
 })
--- Picture-in-Picture (Zen/Firefox/Chromium): flotante, opaco, en todos los workspaces,
--- abajo a la derecha, sin robar el foco y manteniendo la proporción al redimensionar
+-- Picture-in-Picture (Zen/Firefox/Chromium): floating, opaque, on every workspace,
+-- bottom right, without stealing focus and keeping its aspect ratio when resized
 hl.window_rule({
     name              = "pip",
     match             = { title = "^(Picture-in-Picture|Picture in picture|Imagen en imagen)$" },
@@ -710,14 +710,14 @@ hl.window_rule({
     move              = "monitor_w-window_w-32 monitor_h-window_h-32",
 })
 
--- Sin bloqueo ni apagado de pantalla mientras haya una ventana a pantalla completa (vídeo, juegos)
+-- No lock or screen off while a window is fullscreen (video, games)
 hl.window_rule({
     name         = "idle-inhibit-fullscreen",
     match        = { class = ".*" },
     idle_inhibit = "fullscreen",
 })
 
--- Diálogos (abrir/guardar archivo, permisos...) flotantes y centrados en vez de en el mosaico
+-- Dialogs (open/save file, permissions...) floating and centred instead of tiled
 hl.window_rule({
     name   = "dialogs-modal",
     match  = { modal = true },
@@ -731,7 +731,7 @@ hl.window_rule({
     center = true,
 })
 
--- btop flotante (clic en CPU/RAM de la barra) y el inicio de sesión de Proton VPN (menú Wi-Fi)
+-- btop floating (click CPU/RAM in the bar) and the Proton VPN login (Wi-Fi menu)
 hl.window_rule({
     name   = "btop-float",
     match  = { class = "^(btop-float|proton-signin)$" },
@@ -740,7 +740,7 @@ hl.window_rule({
     center = true,
 })
 
--- Visor de repos (Super+K, quickshell/repo, scripts/repo.sh): flotante y grande, centrado
+-- Repo viewer (Super+K, quickshell/repo, scripts/repo.sh): floating and large, centred
 hl.window_rule({
     name   = "repo-viewer",
     match  = { class = "^(org.quickshell)$", title = "^(Repo( — .*)?)$" },
@@ -749,8 +749,8 @@ hl.window_rule({
     center = true,
 })
 
--- Captura fijada (botón Pin del aviso de captura, quickshell/shot-pin): flotante, en todos
--- los workspaces, opaca y abajo a la derecha
+-- Pinned screenshot (Pin button of the screenshot notice, quickshell/shot-pin): floating, on every
+-- workspace, opaque and bottom right
 hl.window_rule({
     name    = "shot-pin",
     match   = { title = "^(Pinned screenshot)$" },
@@ -760,7 +760,7 @@ hl.window_rule({
     move    = "monitor_w-window_w-32 monitor_h-window_h-32",
 })
 
--- Thunar (Super+E) flotante y centrado, fuera del mosaico
+-- Thunar (Super+E) floating and centred, out of the tiling
 hl.window_rule({
     name   = "thunar-float",
     match  = { class = "^([Tt]hunar)$" },
@@ -769,7 +769,7 @@ hl.window_rule({
     center = true,
 })
 
--- Paneles de ajustes y utilidades: flotantes y centrados, no tiene sentido teselarlos
+-- Settings and utility panels: floating and centred, there's no point tiling them
 hl.window_rule({
     name   = "settings-float",
     match  = { class = "^(blueman-manager|\\.blueman-manager-wrapped|blueman-adapters|nm-connection-editor|kvantummanager|qt5ct|qt6ct|nwg-look|com\\.github\\.wwmm\\.easyeffects|timeshift-gtk|protonvpn-app)$" },
@@ -778,7 +778,7 @@ hl.window_rule({
     center = true,
 })
 
--- Selector de archivos del portal (cuando el título no coincide con dialogs-title)
+-- The portal's file chooser (when the title doesn't match dialogs-title)
 hl.window_rule({
     name   = "portal-file-chooser",
     match  = { class = "^(xdg-desktop-portal-gtk|org\\.freedesktop\\.impl\\.portal\\..*)$" },
@@ -787,7 +787,7 @@ hl.window_rule({
     center = true,
 })
 
--- Pedir contraseña de administrador (polkit): centrado, oscurece el resto y no pierde el foco
+-- Admin password prompt (polkit): centred, dims the rest and keeps focus
 hl.window_rule({
     name         = "polkit-dialog",
     match        = { class = "^(hyprpolkitagent|org\\.hyprland\\.polkitagent|polkit-.*)$" },
@@ -797,7 +797,7 @@ hl.window_rule({
     stay_focused = true,
 })
 
--- Ventanas pequeñas del navegador (biblioteca, descargas, popups de extensiones como Proton Pass)
+-- Small browser windows (library, downloads, extension popups like Proton Pass)
 hl.window_rule({
     name   = "browser-popups",
     match  = { class = "^(zen|zen-browser|firefox)$", title = "^(Library|Biblioteca|Extension: .*|Extensión: .*)" },
@@ -805,7 +805,7 @@ hl.window_rule({
     center = true,
 })
 
--- Steam: la ventana principal se tesela; amigos, ajustes y avisos flotan
+-- Steam: the main window tiles; friends, settings and notices float
 hl.window_rule({
     name  = "steam-small",
     match = { class = "^(steam)$", title = "^(Friends List|Lista de amigos|Steam Settings|Parámetros de Steam|Steam - News.*|Special Offers)$" },
@@ -819,7 +819,7 @@ hl.window_rule({
     no_focus         = true,
 })
 
--- Visor de fotos y vídeos de Telegram: pantalla completa sobre lo demás, sin animación de mosaico
+-- Telegram's photo and video viewer: fullscreen over the rest, without the tiling animation
 hl.window_rule({
     name   = "telegram-viewer",
     match  = { class = "^(org\\.telegram\\.desktop|TelegramDesktop)$", title = "^(Media viewer|Visor multimedia)$" },
@@ -828,33 +828,33 @@ hl.window_rule({
     no_anim = true,
 })
 
--- Los demás menús entran deslizando desde arriba: son los estilos por
--- defecto de layersIn/layersOut (ver Animations). Estas capas no deben deslizar:
+-- The other menus slide in from the top: those are the default styles for
+-- layersIn/layersOut (see Animations). These layers must not slide:
 hl.layer_rule({ name = "anim-popin", match = { namespace = "^window-switcher$" }, animation = "popin 90%" })
 hl.layer_rule({ name = "anim-fade",  match = { namespace = "^awww-daemon$" },     animation = "fade" })
 hl.layer_rule({ name = "anim-osd",   match = { namespace = "^osd$" },             animation = "slide right" })
 hl.layer_rule({ name = "anim-overview", match = { namespace = "^overview$" },     animation = "fade" })
--- Paneles-cajón: salen desde debajo de la barra animándose ellos mismos (common/DropPanel.qml);
--- Hyprland solo funde la capa (con slide top atravesaban la barra translúcida)
+-- Drawer panels: they come out from under the bar animating themselves (common/DropPanel.qml);
+-- Hyprland only fades the layer (with slide top they went through the translucent bar)
 hl.layer_rule({ name = "anim-drop", match = { namespace = "^((music|wifi|bt|audio|battery|calendar|power|keys|sysmon|privacy|setups|control)-menu|hub)$" }, animation = "fade" })
-hl.layer_rule({ name = "anim-welcome", match = { namespace = "^welcome-menu$" },  animation = "popin 90%" })   -- centrada: no baja desde arriba
--- Salvapantallas (scripts/screensaver.sh): por encima de la barra (order más bajo = más arriba), sin animación de entrada (hace su fundido)
+hl.layer_rule({ name = "anim-welcome", match = { namespace = "^welcome-menu$" },  animation = "popin 90%" })   -- centred: doesn't drop from the top
+-- Screensaver (scripts/screensaver.sh): above the bar (lower order = higher), no entry animation (it does its own fade)
 hl.layer_rule({ name = "screensaver", match = { namespace = "^(screensaver|boot-intro)$" }, order = -20, no_anim = true })
 hl.layer_rule({ name = "anim-shot-popup", match = { namespace = "^shot-popup$" },  animation = "slide right" })
 
--- Blur detrás de la barra, paneles y notificaciones
-hl.layer_rule({ name = "blur-waybar", match = { namespace = "^(bar|waybar)$" }, blur = true, blur_popups = true, ignore_alpha = 0, order = -10 })  -- la barra por encima de los menús (ver abajo)
+-- Blur behind the bar, panels and notifications
+hl.layer_rule({ name = "blur-waybar", match = { namespace = "^(bar|waybar)$" }, blur = true, blur_popups = true, ignore_alpha = 0, order = -10 })  -- the bar above the menus (see below)
 hl.layer_rule({ name = "blur-panels", match = { namespace = "^(launcher|window-switcher|theme-center|[a-z]+-menu|hub|osd|overview|shot-popup|shelf)$" }, blur = true, ignore_alpha = 0 })
 hl.layer_rule({ name = "blur-notifications", match = { namespace = "^notifications$" }, blur = true, ignore_alpha = 0.1 })
--- Notas adhesivas del escritorio: capa a pantalla completa, solo se difumina bajo las notas
+-- Desktop sticky notes: a fullscreen layer, blurred only under the notes
 hl.layer_rule({ name = "blur-desktop-notes", match = { namespace = "^desktop-notes$" }, blur = true, ignore_alpha = 0.05 })
--- Los avisos entran desde la derecha (las tarjetas animan dentro de la capa, que solo se funde)
+-- Notices come in from the right (the cards animate inside the layer, which only fades)
 hl.layer_rule({ name = "anim-notifications", match = { namespace = "^notifications$" }, animation = "fade" })
 
--- La barra va en la capa overlay (como los menús) y por encima de ella (order), para que
--- los menús salgan de debajo de la barra. Las capas overlay se dibujan encima de las
--- ventanas a pantalla completa, así que la barra se oculta (IPC setHidden de la barra de
--- Quickshell) mientras el workspace activo tenga una ventana en fullscreen.
+-- The bar is on the overlay layer (like the menus) and above them (order), so
+-- menus come out from under the bar. Overlay layers are drawn above
+-- fullscreen windows, so the bar hides itself (the Quickshell bar's setHidden IPC)
+-- while the active workspace has a fullscreen window.
 local bar_hidden = false
 local function sync_bar()
     local ws = hl.get_active_workspace()
@@ -867,31 +867,31 @@ end
 for _, ev in ipairs({ "window.fullscreen", "workspace.active", "window.close", "window.destroy", "window.move_to_workspace" }) do
     hl.on(ev, sync_bar)
 end
--- La barra recién (re)arrancada siempre está visible
+-- A freshly (re)started bar is always visible
 hl.on("layer.opened", function(l)
     if l and l.namespace == "bar" then bar_hidden = false; sync_bar() end
 end)
 
--- Cerrar los menús desplegables (paneles de Quickshell: audio, wifi, bluetooth, batería, calendario,
--- música...) al clicar fuera. En Wayland cada menú solo recibe clics dentro de
--- su superficie, así que lo hace Hyprland: bind de ratón que no consume el clic; si cae
--- fuera del menú lo cierra. Si cae en la barra, se cierra con 0,3 s de retraso y solo si
--- sigue siendo el mismo proceso: así el módulo del propio menú lo cierra (sin reabrirlo)
--- y el menú nuevo que abra otro módulo no se mata.
--- Paneles de Quickshell: el namespace de la capa es el nombre de su config (quickshell -n -c NOMBRE)
+-- Close the dropdown menus (Quickshell panels: audio, wifi, bluetooth, battery, calendar,
+-- music...) on a click outside. On Wayland each menu only gets clicks inside
+-- its own surface, so Hyprland does it: a mouse bind that doesn't consume the click; if it lands
+-- outside the menu, it closes it. If it lands on the bar, it closes after 0.3 s and only if
+-- it is still the same process: that way the menu's own module closes it (without reopening it)
+-- and the new menu that another module opens isn't killed.
+-- Quickshell panels: the layer's namespace is the name of its config (quickshell -n -c NAME)
 local qs_panels = { "window-switcher", "theme-center", "music-menu", "wifi-menu", "bt-menu",
                     "audio-menu", "battery-menu", "calendar-menu", "power-menu", "settings-menu", "keys-menu",
                     "welcome-menu", "sysmon-menu", "privacy-menu", "setups-menu", "control-menu", "hub" }
 local menus = {
-                -- el lanzador es un servicio permanente: se oculta por IPC
+                -- the launcher is a permanent service: it is hidden through IPC
                 { namespace = "launcher", close = "quickshell ipc -c halo call launcher close",
                   bar_close = "quickshell ipc -c halo call launcher close" },
-                -- el centro de notificaciones vive en el servicio de notificaciones: se cierra por IPC,
-                -- nunca matando su proceso (bar_close: lo que se hace si el clic cae en la barra)
+                -- the notification centre lives in the notification service: it's closed through IPC,
+                -- never by killing its process (bar_close: what happens if the click lands on the bar)
                 { namespace = "notifications-menu", close = "quickshell ipc -c halo call notif closeCenter",
                   bar_close = "sh -c 'sleep 0.3; quickshell ipc -c halo call notif closeCenter'" } }
--- Paneles-cajón (common/DropPanel.qml y music-menu): se les pide por IPC que suban bajo la barra
--- antes de salir; si no responde, pkill como siempre
+-- Drawer panels (common/DropPanel.qml and music-menu): asked through IPC to slide up under the bar
+-- before leaving; if they don't answer, pkill as always
 local drawer_panels = { ["music-menu"] = true, ["wifi-menu"] = true, ["bt-menu"] = true, ["audio-menu"] = true,
                         ["battery-menu"] = true, ["calendar-menu"] = true, ["power-menu"] = true, ["keys-menu"] = true,
                         ["sysmon-menu"] = true, ["privacy-menu"] = true, ["setups-menu"] = true,
@@ -911,7 +911,7 @@ for _, n in ipairs(qs_panels) do
     end
     if drawer_panels[n] or rice_parts[n] then
         local close = "sh -c \"" .. ipc .. " || " .. kill .. "\""
-        -- clic en la barra: espera por si el módulo pulsado ya lo cierra/sustituye (qs-menu.sh)
+        -- click on the bar: wait in case the clicked module already closes/replaces it (qs-menu.sh)
         local bar_close = "sh -c \"sleep 0.25; " .. ipc .. "\""
         -- the HALO hub decides itself (2026-11-25): a bar module that switches its tab must not close it
         if n == "hub" then bar_close = "quickshell ipc -c halo call hub barClose" end

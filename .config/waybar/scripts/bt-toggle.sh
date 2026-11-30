@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
+# bluetoothctl waits forever for bluetoothd when it isn't running (no adapter, a desktop without Bluetooth, bluez
+# not installed): every call gets a deadline (2026-11-30, found on a clean VM); its own --timeout N gets N + 5 s
+bluetoothctl() { local t=5; [[ ${1:-} == --timeout ]] && t=$(( ${2:-30} + 5 )); timeout "$t" "$(type -P bluetoothctl)" "$@"; }
 source "$(dirname "$(readlink -f "$0")")/menu-lib.sh"
 
 if bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then

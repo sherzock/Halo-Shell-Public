@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# launcher.sh [apps|clip] — abre/cierra el lanzador (Quickshell, launcher part of halo.service).
-# Como qs-menu.sh: solo un panel a la vez, así que antes cierra los demás.
+# launcher.sh [apps|clip] — opens/closes the launcher (Quickshell, launcher part of halo.service).
+# Like qs-menu.sh: only one panel at a time, so it closes the others first.
 mode="${1:-apps}"
 "$HOME/.config/waybar/scripts/close-menus.sh"
 quickshell ipc -c halo call notif closeCenter >/dev/null 2>&1 &

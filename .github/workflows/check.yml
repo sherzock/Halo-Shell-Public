@@ -1,6 +1,9 @@
 # The same gate as HALO's own pre-commit hook (.config/hypr/scripts/rice-check.sh --all): QML syntax with Qt6's
 # qmllint, Lua, shell (bash -n + shellcheck errors), Python and JSON, and the design lint on the panels.
 # On Arch, so the tools match what HALO runs on.
+# boot (2026-11-30): a clean Arch container gets the packages check-deps.sh asks for, install.sh runs as a normal
+# user, and tools/ci-boot.sh checks that HALO really starts: the Hyprland config parses, and the shell comes up on
+# a headless display (sway, software rendering) with every part loaded and no QML error in its log.
 name: check
 on:
   push:
@@ -18,3 +21,25 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           RICE_ROOT="$GITHUB_WORKSPACE" bash .config/hypr/scripts/rice-check.sh --all
+
+  boot:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Base
+        run: pacman -Syu --noconfirm --needed git sway jq dbus
+      - uses: actions/checkout@v4
+      - name: Packages (what install.sh asks for)
+        run: |
+          line="$(bash .config/quickshell/halo/tools/check-deps.sh --pacman | grep '^sudo pacman' || true)"
+          if [ -n "$line" ]; then ${line#sudo } --noconfirm; fi
+      - name: install.sh as a user
+        run: |
+          useradd -m halo
+          cp -a "$GITHUB_WORKSPACE" /home/halo/src && chown -R halo: /home/halo/src
+          su halo -c 'cd ~/src && ./install.sh --force'
+      - name: Boot
+        run: su halo -c 'CI_BOOT_LOG=/tmp/halo-ci-boot.log ~/.config/quickshell/halo/tools/ci-boot.sh'
+      - name: Shell log
+        if: failure()
+        run: cat /tmp/halo-ci-boot.log || true

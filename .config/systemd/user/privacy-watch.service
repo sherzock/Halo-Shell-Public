@@ -2,7 +2,7 @@
 Description=Privacy: who is using the mic, camera and screen (bar MIC/CAM/SCREEN, share mode)
 PartOf=graphical-session.target
 After=graphical-session.target
-# rice-doctor.sh: aviso con "Retry" si se rinde (5 fallos en 60 s)
+# rice-doctor.sh: a notice with "Retry" if it gives up (5 failures in 60 s)
 OnFailure=halo-unit-failed@%n.service
 StartLimitIntervalSec=60
 StartLimitBurst=5

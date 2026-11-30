@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# nightlight-auto.sh — luz nocturna automática (2026-11-14, Settings → Display → Night light → Automatic).
-# Cada 5 min (nightlight-auto.timer) y al cambiar el ajuste. display.night_auto:
-#   mode "off" | "schedule" (from / to, horas) | "sunset" (puesta y salida del sol de la ubicación del tiempo)
-# Solo actúa en los cambios (entra / sale del tramo): si la enciendes o apagas a mano, se respeta hasta el siguiente.
+# nightlight-auto.sh — automatic night light (2026-11-14, Settings → Display → Night light → Automatic).
+# Every 5 min (nightlight-auto.timer) and when the setting changes. display.night_auto:
+#   mode "off" | "schedule" (from / to, hours) | "sunset" (sunset and sunrise at the weather location)
+# Only acts on changes (entering / leaving the span): if you turn it on or off by hand, that's respected until the next one.
 S="$HOME/.config/hypr/settings.json"
 LAST="${XDG_STATE_HOME:-$HOME/.local/state}/nightlight-auto"
 NL="$HOME/.config/waybar/scripts/nightlight.sh"
@@ -18,7 +18,7 @@ if [[ "$mode" == sunset ]]; then
 else
   start=$(( from * 60 )); end=$(( to * 60 ))
 fi
-# tramo que cruza la medianoche (21 → 7) o no (13 → 15)
+# a span that crosses midnight (21 → 7) or not (13 → 15)
 if (( start > end )); then (( now >= start || now < end )) && want=on || want=off
 else (( now >= start && now < end )) && want=on || want=off; fi
 

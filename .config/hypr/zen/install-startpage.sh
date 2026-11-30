@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pone la página de inicio del rice como pestaña nueva de Zen (autoconfig; necesita root una vez).
-# Los ficheros no son del paquete, así que sobreviven a las actualizaciones de zen-browser-bin.
+# Makes the rice's start page Zen's new tab (autoconfig; needs root once).
+# The files don't belong to the package, so they survive zen-browser-bin updates.
 set -euo pipefail
 D=/opt/zen-browser-bin
 H="$(dirname "$(readlink -f "$0")")"

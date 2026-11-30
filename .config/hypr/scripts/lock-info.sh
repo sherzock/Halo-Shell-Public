@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Líneas de información de hyprlock (hyprlock.conf, label con cmd[]), con el estilo de waybar:
-#   lock-info.sh battery → BATTERY 52%   (+52% cargando)      — etiquetas atenuadas (58%), valor a tope,
-#                                                                  como la barra (desde 2026-11-12)
-#   lock-info.sh music   → PLAYING: Artista - Título       (nada si no suena nada)
-#   lock-info.sh weather → WEATHER: 12° OVERCAST · LISBON   (caché del menú del reloj)
-#   lock-info.sh next    → NEXT: FRI 06 11:00 Título         (próximo evento de la agenda, 7 días)
-# Sale con markup de Pango: los colores los pone hyprlock ($fg).
+# hyprlock's info lines (hyprlock.conf, label with cmd[]), in waybar's style:
+#   lock-info.sh battery → BATTERY 52%   (+52% charging)      — dimmed labels (58%), full value,
+#                                                                  like the bar (since 2026-11-12)
+#   lock-info.sh music   → PLAYING: Artist - Title            (nothing if nothing plays)
+#   lock-info.sh weather → WEATHER: 12° OVERCAST · LISBON   (the clock menu's cache)
+#   lock-info.sh next    → NEXT: FRI 06 11:00 Title            (next agenda event, 7 days)
+# Output with Pango markup: hyprlock sets the colours ($fg).
 
 case "$1" in
 clock)
-    # Como la barra: 24 h o 12 h según settings.json → bar.clock24
+    # Like the bar: 24 h or 12 h per settings.json → bar.clock24
     if [[ $(jq -r '.bar.clock24 // false' ~/.config/hypr/settings.json 2>/dev/null) == true ]]; then
         date +%H:%M
     else
-        date +%-I:%M   # sin AM/PM: centrado exacto (con AM/PM hyprlock no lo centraba bien)
+        date +%-I:%M   # no AM/PM: exactly centred (with AM/PM hyprlock didn't centre it well)
     fi
     ;;
 status)
-    # Una sola línea centrada (sin elementos lado a lado que alinear): tiempo · batería
+    # A single centred line (no side-by-side items to align): time · battery
     w="$("$0" weather)"; b="$("$0" battery)"
     [[ -n "$w" && -n "$b" ]] && echo "$w        $b" || echo "$w$b"
     ;;
@@ -27,10 +27,10 @@ battery)
     cap=$(<"$bat/capacity")
     status=$(<"$bat/status")
     sign=""; [[ $status == Charging || $status == Full ]] && sign="+"
-    echo "<span alpha=\"58%\">BATTERY</span> ${sign}${cap}%"   # como el módulo de la barra (etiqueta atenuada, valor a tope)
+    echo "<span alpha=\"58%\">BATTERY</span> ${sign}${cap}%"   # like the bar's module (dimmed label, full value)
     ;;
 music)
-    # El reproductor que suena; si ninguno, el primero en pausa (el navegador parado no cuenta)
+    # The player that's playing; if none, the first paused one (a stopped browser doesn't count)
     player=""; label=""
     for want in Playing Paused; do
         for p in $(playerctl -l 2>/dev/null); do
@@ -48,7 +48,7 @@ music)
     echo "<span alpha=\"58%\">${label}</span> ${song}"
     ;;
 weather|next)
-    # Mismos backends que el menú del reloj (calendar-menu), con su caché; nunca bloquean más de 6 s
+    # Same backends as the clock menu (calendar-menu), with its cache; they never block for more than 6 s
     b=~/.config/waybar/scripts
     if [[ $1 == weather ]]; then json=$(timeout 6 python3 $b/weather-backend.py 2>/dev/null)
     else json=$(timeout 6 python3 $b/agenda-backend.py month 2>/dev/null); fi

@@ -384,6 +384,18 @@
       "max": 30,
       "section": "Notifications"
     },
+    "notifications.corner": {
+      "type": "string",
+      "default": "top-right",
+      "desc": "Corner for notifications",
+      "enum": [
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right"
+      ],
+      "section": "Notifications"
+    },
     "bar.cava": {
       "type": "bool",
       "default": true,
@@ -400,6 +412,57 @@
       "type": "bool",
       "default": false,
       "desc": "Dynamic island",
+      "section": "Bar"
+    },
+    "bar.position": {
+      "type": "string",
+      "default": "top",
+      "desc": "Bar position",
+      "enum": [
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "section": "Bar"
+    },
+    "bar.style": {
+      "type": "string",
+      "default": "edge",
+      "desc": "Bar style: edge (along the screen edge), floating (a panel off the edge) or compact (thinner)",
+      "enum": [
+        "edge",
+        "floating",
+        "compact"
+      ],
+      "section": "Bar"
+    },
+    "bar.start": {
+      "type": "list",
+      "default": [
+        "go",
+        "workspaces",
+        "window",
+        "cava"
+      ],
+      "desc": "Modules at the start of the bar (left / top), in order: go, workspaces, window, cava",
+      "section": "Bar"
+    },
+    "bar.end": {
+      "type": "list",
+      "default": [
+        "modes",
+        "volume",
+        "battery",
+        "notifications"
+      ],
+      "desc": "Modules at the end of the bar (right / bottom), in order: modes, volume, battery, notifications",
+      "section": "Bar"
+    },
+    "bar.hidden": {
+      "type": "list",
+      "default": [],
+      "desc": "Bar modules not shown (any of the above, or island)",
       "section": "Bar"
     },
     "desktop.enabled": {
@@ -810,6 +873,17 @@
       "desc": "Workspace names (comma-separated, by number)",
       "section": "Workspaces"
     },
+    "workspaces.style": {
+      "type": "string",
+      "default": "orbs",
+      "desc": "Workspaces in the bar: orbs, numbers, or both",
+      "enum": [
+        "orbs",
+        "numbers",
+        "both"
+      ],
+      "section": "Workspaces"
+    },
     "sounds.notify": {
       "type": "bool",
       "default": true,
@@ -902,6 +976,19 @@
       "default": true,
       "desc": "Mount USB drives when they are plugged in",
       "section": "USB"
+    },
+    "version": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "desc": "Format of this file (settings-migrate.py moves older files forward on update and login; don't edit)",
+      "section": "System"
+    },
+    "welcome.apps": {
+      "type": "list",
+      "default": [],
+      "desc": "The welcome's four apps, a list of {key, kind, id, name} (id = a .desktop id); empty = your browser, files, terminal and editor from Settings → Apps",
+      "section": "Startup"
     }
   }
 }

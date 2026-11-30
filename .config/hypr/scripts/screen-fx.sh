@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Efectos de pantalla con el screen_shader de Hyprland (se pone y se quita con hyprctl eval, sin reload,
-# que despertaría la NVIDIA). Nunca se queda puesto: siempre vuelve a "" al acabar.
-#   screen-fx.sh glitch [ms]     glitch corto (modo ghost, tecla de pánico). 420 ms por defecto
-#   screen-fx.sh onebit [s]      pantalla de 1 bit con los colores del tema (código Konami del launcher). 30 s
-#   screen-fx.sh off             quita cualquier efecto
+# Screen effects with Hyprland's screen_shader (set and removed with hyprctl eval, no reload,
+# which would wake the NVIDIA GPU). It never stays on: it always goes back to "" at the end.
+#   screen-fx.sh glitch [ms]     short glitch (ghost mode, panic key). 420 ms by default
+#   screen-fx.sh onebit [s]      1-bit screen in the theme's colours (the launcher's Konami code). 30 s
+#   screen-fx.sh off             removes any effect
 # Shaders: ~/.config/hypr/shaders/*.frag.in → $XDG_RUNTIME_DIR/hypr-fx/*.frag
-# No hace nada en modo juego.
+# Does nothing in game mode.
 set -uo pipefail
 SRC="$HOME/.config/hypr/shaders"
 OUT="${XDG_RUNTIME_DIR:-/tmp}/hypr-fx"
@@ -16,7 +16,7 @@ mkdir -p "$OUT"
 
 shader() { hyprctl eval "hl.config({decoration={screen_shader='$1'}})" >/dev/null 2>&1; }
 
-# "#AARRGGBB" o "#RRGGBB" → "vec3(r, g, b)"
+# "#AARRGGBB" or "#RRGGBB" → "vec3(r, g, b)"
 vec3() {
     local h="${1#\#}"; [[ ${#h} -eq 8 ]] && h="${h:2}"
     awk -v r=$((16#${h:0:2})) -v g=$((16#${h:2:2})) -v b=$((16#${h:4:2})) 'BEGIN{printf "vec3(%.4f, %.4f, %.4f)", r/255, g/255, b/255}'
@@ -28,7 +28,7 @@ glitch() {
     for i in 1 2 3; do
         sed "s/@SEED@/$i.0/" "$SRC/glitch.frag.in" > "$OUT/glitch$i.frag"
     done
-    # tres "fotogramas" distintos alternados, para que tiemble
+    # three different "frames" alternated, so it shakes
     local step; step=$(awk -v m="$ms" 'BEGIN{printf "%.3f", m/6000}')
     for i in 1 2 3 2 1 3; do shader "$OUT/glitch$i.frag"; sleep "$step" 9>&-; done
     shader ""
@@ -41,15 +41,15 @@ onebit() {
     sed -e "s/@INK@/$(vec3 "$ink")/" -e "s/@PAPER@/$(vec3 "$paper")/" "$SRC/onebit.frag.in" > "$OUT/onebit.frag"
     shader "$OUT/onebit.frag"
     notify-send -a "1-bit" -h boolean:suppress-sound:true -t 3000 "1-BIT MODE" "$secs seconds of 1984" 9>&- 2>/dev/null || true
-    sleep "$secs" 9>&- & nap=$!   # en segundo plano + wait: así un kill (TERM) quita el efecto al momento
+    sleep "$secs" 9>&- & nap=$!   # in the background + wait: that way a kill (TERM) removes the effect at once
     wait "$nap"
     shader ""
 }
 
 case "${1:-}" in
   glitch|onebit)
-    # uno cada vez: si ya hay uno en marcha, este no hace nada (y nunca deja el shader puesto).
-    # Los hijos (sleep, notify-send) no heredan el fd 9 del candado.
+    # one at a time: if one is already running, this one does nothing (and never leaves the shader on).
+    # Children (sleep, notify-send) don't inherit the lock's fd 9.
     exec 9>"$LOCK"
     flock -n 9 || exit 0
     nap=""

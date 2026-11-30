@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-# launcher-backend.py — fuentes "lentas" del lanzador (~/.config/quickshell/launcher), una línea JSON por llamada:
-#   launcher-backend.py files QUERY      / archivos y carpetas de $HOME (índice propio, sin plocate/fd)
-#   launcher-backend.py projects QUERY   ~ repos git (recientes primero)
-#   launcher-backend.py zen QUERY        @ pestañas abiertas, marcadores e historial de Zen
-#   launcher-backend.py glyphs QUERY     : emojis + glyphs Nerd Font (por nombre)
-#   launcher-backend.py event TEXT       + vista previa de "mañana 10 dentista" → {ok, date, time, title, human}
-#   launcher-backend.py event-add TEXT   + lo guarda como evento local (agenda-backend.py add)
-#   launcher-backend.py index            reconstruye el índice de archivos/repos si tiene > 15 min
-# Salida: {"q": QUERY, "items": [{type, glyph, title, sub, ...}]}; el lanzador descarta respuestas viejas por "q".
-# Índice: ~/.cache/hypr-launcher/files.idx (una ruta por línea, "/" final = carpeta) + repos.idx.
-# Solo lee: places.sqlite se abre en modo immutable (Zen puede tenerlo bloqueado) y las sesiones .jsonlz4 con
-# un descompresor LZ4 propio (no hay python-lz4).
+# launcher-backend.py — the launcher's "slow" sources (~/.config/quickshell/launcher), one JSON line per call:
+#   launcher-backend.py files QUERY      / files and folders in $HOME (own index, no plocate/fd)
+#   launcher-backend.py projects QUERY   ~ git repos (recent first)
+#   launcher-backend.py zen QUERY        @ Zen's open tabs, bookmarks and history
+#   launcher-backend.py glyphs QUERY     : emojis + Nerd Font glyphs (by name)
+#   launcher-backend.py event TEXT       + preview of "tomorrow 10 dentist" → {ok, date, time, title, human}
+#   launcher-backend.py event-add TEXT   + saves it as a local event (agenda-backend.py add)
+#   launcher-backend.py index            rebuilds the file/repo index if it's > 15 min old
+# Output: {"q": QUERY, "items": [{type, glyph, title, sub, ...}]}; the launcher drops stale answers by "q".
+# Index: ~/.cache/hypr-launcher/files.idx (one path per line, trailing "/" = folder) + repos.idx.
+# Read only: places.sqlite is opened in immutable mode (Zen may have it locked) and the .jsonlz4 sessions with
+# our own LZ4 decompressor (there's no python-lz4).
 import datetime as dt, json, os, re, sqlite3, subprocess, sys, time, unicodedata
 
 HOME = os.path.expanduser("~")
@@ -18,7 +18,7 @@ CACHE = os.path.join(HOME, ".cache/hypr-launcher")
 FIDX, RIDX, GIDX = (os.path.join(CACHE, n) for n in ("files.idx", "repos.idx", "glyphs.tsv"))
 SKIP = {"node_modules", "__pycache__", "venv", "target", "build", "dist", "Android", "snap", "go", "miniconda3",
         "micromamba", "anaconda3"}
-DOT_OK = {".config"}                  # carpetas ocultas que sí se indexan (para ~/.config/…)
+DOT_OK = {".config"}                  # hidden folders that are indexed anyway (for ~/.config/…)
 DOT_SKIP_IN_CONFIG = {"zen", "chromium", "Code", "Code - OSS", "discord", "vesktop", "spotify", "Electron",
                       "google-chrome", "BraveSoftware", "unity3d", "JetBrains", "pulse", "libreoffice", "obsidian"}
 AGENDA = os.path.join(HOME, ".config/waybar/scripts/agenda-backend.py")
@@ -28,7 +28,7 @@ def out(q, items):
     print(json.dumps({"q": q, "items": items}, ensure_ascii=False))
 
 
-# ---------- índice de archivos y repos ----------
+# ---------- file and repo index ----------
 def build_index():
     os.makedirs(CACHE, exist_ok=True)
     files, repos = [], []
@@ -82,7 +82,7 @@ def ensure_index():
 
 
 def score(q, s):
-    """Mayor = mejor; -1 = no encaja. q en minúsculas, palabras separadas por espacio (todas deben estar)."""
+    """Higher = better; -1 = no match. q in lower case, words split by spaces (all must be there)."""
     s = s.lower()
     tot = 0
     for w in q.split():
@@ -220,7 +220,7 @@ def mozlz4(path):
 
 
 def zen_tabs(prof):
-    # la sesión (~300 KB comprimidos) cuesta ~150 ms en Python puro: se cachea por mtime
+    # the session (~300 KB compressed) costs ~150 ms in pure Python: cached by mtime
     srcs = [os.path.join(prof, n) for n in ("sessionstore-backups/recovery.jsonlz4", "zen-sessions.jsonlz4")]
     key = [os.path.getmtime(p) if os.path.exists(p) else 0 for p in srcs]
     cache = os.path.join(CACHE, "zen-tabs.json")
@@ -374,7 +374,7 @@ def glyphs(q):
                     + "   U+%04X" % ord(ch), "emoji": kind == "emoji"} for _, ch, name, kind in res[:60]]
 
 
-# ---------- eventos en lenguaje natural ----------
+# ---------- natural-language events ----------
 DOW = {"lunes": 0, "martes": 1, "miercoles": 2, "miércoles": 2, "jueves": 3, "viernes": 4, "sabado": 5, "sábado": 5,
        "domingo": 6, "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6,
        "lun": 0, "mar": 1, "mie": 2, "mié": 2, "jue": 3, "vie": 4, "sab": 5, "sáb": 5, "dom": 6,
@@ -445,8 +445,8 @@ def parse_event(text, today=None):
             m = re.fullmatch(r"(\d{1,2})(?::|h|\.)?(\d{2})?(am|pm|h)?", w)
             prev = low[i - 1] if i > 0 else ""
             explicit = prev in ("a", "las", "at", "@") or (m and (m.group(2) or m.group(3)))
-            # un número suelto cuenta como hora si va tras la fecha o con "a las"/"at" (no "3 libros")
-            # …o al final del todo con fecha ya puesta ("hoy gym 19")
+            # a bare number counts as a time if it comes after the date or with "a las"/"at" (not "3 books")
+            # …or at the very end with a date already given ("today gym 19")
             if m and (explicit or (date is not None and ((i - 1) in used or i == len(low) - 1))):
                 h, mi_ = int(m.group(1)), int(m.group(2) or 0)
                 if m.group(3) == "pm" and h < 12:

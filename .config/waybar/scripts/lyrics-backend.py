@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# lyrics-backend.py TÍTULO ARTISTA ÁLBUM DURACIÓN_S URL — letra sincronizada para el menú de música
-# (~/.config/quickshell/music-menu). Imprime JSON: {"lines": [{"t": segundos, "text": "…"}], "source": "…"}
-# ("lines" vacío si no hay letra sincronizada).
-# Orden: un .lrc junto al archivo (si URL es file://), la caché y LRCLIB (lrclib.net, sin clave).
-# La caché (~/.cache/hypr-lyrics) guarda también las que no se encuentran, 3 días, para no repetir la búsqueda.
+# lyrics-backend.py TITLE ARTIST ALBUM DURATION_S URL — synced lyrics for the music menu
+# (~/.config/quickshell/music-menu). Prints JSON: {"lines": [{"t": seconds, "text": "…"}], "source": "…"}
+# ("lines" empty if there are no synced lyrics).
+# Order: an .lrc next to the file (if URL is file://), the cache and LRCLIB (lrclib.net, no key).
+# The cache (~/.cache/hypr-lyrics) also keeps misses, 3 days, so the search isn't repeated.
 import hashlib, json, os, re, sys, time, urllib.parse, urllib.request
 
 CACHE = os.path.expanduser("~/.cache/hypr-lyrics")
@@ -50,7 +50,7 @@ def lrclib(title, artist, album, length):
     hit = get("https://lrclib.net/api/get?" + urllib.parse.urlencode(q))
     if hit and hit.get("syncedLyrics"):
         return hit["syncedLyrics"]
-    # Búsqueda más laxa: sin álbum y con el título limpio; la de duración más parecida
+    # Looser search: no album and a cleaned title; the one with the closest duration
     res = get("https://lrclib.net/api/search?" + urllib.parse.urlencode({"track_name": clean(title), "artist_name": artist})) or []
     res = [r for r in res if r.get("syncedLyrics")]
     if length > 0:
@@ -86,7 +86,7 @@ def main():
     try:
         lrc = lrclib(title, artist, album, length)
     except Exception:
-        return out          # sin red: no se guarda, se reintenta la próxima vez
+        return out          # offline: not cached, retried next time
     out = {"lines": parse_lrc(lrc) if lrc else [], "source": "lrclib" if lrc else ""}
     with open(path + ".tmp", "w") as f:
         json.dump(out, f)

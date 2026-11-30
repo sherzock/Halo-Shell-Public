@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Grabación de pantalla con gpu-screen-recorder (audio del sistema incluido).
-# Codifica por GPU con VAAPI (intel-media-driver); si no está, cae a CPU.
-#   record.sh            → empieza a grabar el monitor activo, o para si ya graba
-#   record.sh region     → igual, pero eligiendo una zona con slurp
-#   record.sh stop       → solo para la grabación
+# Screen recording with gpu-screen-recorder (system audio included).
+# Encodes on the GPU with VAAPI (intel-media-driver); without it, falls back to the CPU.
+#   record.sh            → starts recording the active monitor, or stops if already recording
+#   record.sh region     → the same, but choosing an area with slurp
+#   record.sh stop       → only stops the recording
 set -uo pipefail
 source "$(dirname "$(readlink -f "$0")")/menu-lib.sh"
 
@@ -19,12 +19,12 @@ case "$(jq -r '.capture.rec_audio // "system"' "$S" 2>/dev/null)" in
   both) AUDIO=(-a "default_output|default_input") ;;
   *)    AUDIO=(-a default_output) ;;
 esac
-STATE="${XDG_RUNTIME_DIR:-/tmp}/waybar-recording"   # "inicio<TAB>fichero" mientras graba
+STATE="${XDG_RUNTIME_DIR:-/tmp}/waybar-recording"   # "start<TAB>file" while recording
 
 stop() {
   pkill -INT -f "^gpu-screen-recorder" || return 1
   local file=""; [[ -f "$STATE" ]] && file="$(cut -f2 "$STATE")"
-  # Espera a que termine de escribir el fichero
+  # Waits for it to finish writing the file
   while pgrep -f "^gpu-screen-recorder" >/dev/null; do sleep 0.2; done
   rm -f "$STATE"; refresh_waybar "$SIGNAL"
   "$HOME/.config/hypr/scripts/sound.sh" record-stop
@@ -51,5 +51,5 @@ if ! kill -0 "$pid" 2>/dev/null; then
   notify "$APP" "Couldn't start recording"; exit 1
 fi
 printf '%s\t%s\n' "$(date +%s)" "$file" > "$STATE"
-"$HOME/.config/hypr/scripts/sound.sh" record-start   # se graba también el audio del sistema: suena justo al empezar
+"$HOME/.config/hypr/scripts/sound.sh" record-start   # system audio is recorded too: it plays right at the start
 refresh_waybar "$SIGNAL"

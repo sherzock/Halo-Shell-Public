@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Guardián USB (root; copia de root en /usr/local/bin/hypr-usb-guard, la instala usb-guard-root-setup.sh).
-# Con la pantalla bloqueada, un dispositivo que se enchufa en un puerto USB EXTERNO (connect_type hotplug)
-# y no es conocido se desautoriza al momento (sin driver: un "USB" que se hace pasar por teclado no puede
-# escribir). Los internos (teclado del portátil, cámara, bluetooth: connect_type "not used") nunca se tocan:
-# si algo falla, el USB funciona como siempre (nunca te deja sin teclado para desbloquear).
-#   lock | unlock        lo llama hypr/scripts/lock.sh alrededor de hyprlock; unlock imprime lo bloqueado (JSON)
-#   allow BUSID          autorizar un dispositivo bloqueado (p. ej. 3-4.2) y recordarlo como conocido
-#   udev BUSID           regla de udev /etc/udev/rules.d/90-hypr-usb-guard.rules (al enchufar)
-#   remember-current     marca como conocidos los externos enchufados ahora
+# USB guard (root; root's copy in /usr/local/bin/hypr-usb-guard, installed by usb-guard-root-setup.sh).
+# With the screen locked, an unknown device plugged into an EXTERNAL USB port (connect_type hotplug)
+# is deauthorised at once (no driver: a "USB stick" posing as a keyboard can't
+# type). Internal ones (laptop keyboard, camera, bluetooth: connect_type "not used") are never touched:
+# if something fails, USB works as always (it never leaves you without a keyboard to unlock).
+#   lock | unlock        called by hypr/scripts/lock.sh around hyprlock; unlock prints what was blocked (JSON)
+#   allow BUSID          authorise a blocked device (e.g. 3-4.2) and remember it as known
+#   udev BUSID           udev rule /etc/udev/rules.d/90-hypr-usb-guard.rules (on plug)
+#   remember-current     marks the external devices plugged in now as known
 #   status               JSON {locked, blocked: [...]}
 set -uo pipefail
 export PATH=/usr/bin

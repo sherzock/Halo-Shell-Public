@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Radar del escritorio (~/.config/quickshell/desktop, RadarWidget): redes wifi y aparatos Bluetooth cercanos.
+"""Desktop radar (~/.config/quickshell/desktop, RadarWidget): nearby Wi-Fi networks and Bluetooth devices.
 
   radar-backend.py scan        → JSON {wifi: [{id, name, signal, active}], bt: [{id, name, signal, connected}]}
-                                 signal 0-100 (wifi: el de NetworkManager; bt: RSSI -100..-35 dBm → 0..100)
-  radar-backend.py btscan [s]  → busca aparatos Bluetooth s segundos (8) si el adaptador está encendido,
-                                 para que BlueZ tenga RSSI recientes. El widget lo lanza de vez en cuando.
+                                 signal 0-100 (wifi: NetworkManager's; bt: RSSI -100..-35 dBm → 0..100)
+  radar-backend.py btscan [s]  → scans for Bluetooth devices for s seconds (8) if the adapter is on,
+                                 so BlueZ has recent RSSI values. The widget runs it now and then.
 
-Wifi: solo la lista que NetworkManager ya tiene (--rescan no): no fuerza escaneos.
+Wi-Fi: only the list NetworkManager already has (no --rescan): it never forces scans.
 """
 import json
 import re
@@ -24,7 +24,7 @@ def wifi():
         return []
     nets = {}
     for line in out.splitlines():
-        # separador ":" sin escapar (los ":" del BSSID y del SSID vienen como "\:")
+        # unescaped ":" separator (the ":" in BSSID and SSID come as "\:")
         parts = [p.replace("\\:", ":").replace("\\\\", "\\") for p in re.split(r"(?<!\\):", line)]
         if len(parts) != 4:
             continue
@@ -35,7 +35,7 @@ def wifi():
             sig = int(sig)
         except ValueError:
             continue
-        # un punto por red (eduroam tiene decenas de antenas): la de mejor señal
+        # one point per network (eduroam has dozens of antennas): the one with the best signal
         cur = nets.get(ssid)
         active = inuse.strip() == "*"
         if cur is None or sig > cur["signal"] or active:
@@ -68,7 +68,7 @@ def bt():
         if rssi is None and not connected:
             continue
         name = str(d.get("Alias") or d.get("Name") or d.get("Address"))
-        # sin nombre de verdad (solo la MAC con guiones) no aporta nada en el radar
+        # no real name (only the MAC with dashes) adds nothing to the radar
         if re.fullmatch(r"([0-9A-F]{2}-){5}[0-9A-F]{2}", name):
             continue
         sig = 70 if rssi is None else max(0, min(100, int((int(rssi) + 100) * 100 / 65)))

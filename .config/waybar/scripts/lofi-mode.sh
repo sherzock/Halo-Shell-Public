@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Modo lofi (Super+Shift+D, "LOFI" de la barra): todo a la vez para concentrarse a gusto.
-#   - modo focus (ventanas sin foco oscurecidas + no molestar), si no estaba ya
-#   - luz cálida (luz nocturna), si no estaba ya
-#   - música: si ya suena algo (que no sea el navegador) se queda; si no, una radio lofi con mpv
-#     (settings.json → lofi.stream; por defecto laut.fm/lofi). La para al salir.
-#     2026-11-26: lofi.stream también puede ser un enlace de Spotify (álbum, playlist, canción o spotify:…):
-#     se lo pide a la app de Spotify por MPRIS (playerctl open), abriéndola si hace falta; al salir, pausa.
-#   - lluvia de píxeles en el escritorio (~/.config/quickshell/desktop)
-# Al salir deja focus y luz nocturna como estaban.
+# Lofi mode (Super+Shift+D, the bar's "LOFI"): everything at once to focus comfortably.
+#   - focus mode (unfocused windows dimmed + do-not-disturb), if it wasn't on already
+#   - warm light (night light), if it wasn't on already
+#   - music: if something (other than the browser) is already playing it stays; if not, a lofi radio with mpv
+#     (settings.json → lofi.stream; laut.fm/lofi by default). Stopped on leaving.
+#     2026-11-26: lofi.stream can also be a Spotify link (album, playlist, track or spotify:…):
+#     it's asked of the Spotify app over MPRIS (playerctl open), opening it if needed; on leaving, pause.
+#   - pixel rain on the desktop (~/.config/quickshell/desktop)
+# On leaving, focus and night light go back to how they were.
 #   lofi-mode.sh [toggle | on | off | status | title]
-# Estado: $XDG_RUNTIME_DIR/lofi-mode (JSON {since, focus_was, night_was, stream}); no sobrevive a un reinicio.
+# State: $XDG_RUNTIME_DIR/lofi-mode (JSON {since, focus_was, night_was, stream}); doesn't survive a reboot.
 set -uo pipefail
 STATE="${XDG_RUNTIME_DIR:-/tmp}/lofi-mode"
 SOCK="${XDG_RUNTIME_DIR:-/tmp}/hypr-lofi.sock"
@@ -20,7 +20,7 @@ DEFAULT_STREAM="https://stream.laut.fm/lofi"
 notify() { notify-send -a "Lofi" -h boolean:suppress-sound:true -h string:x-canonical-private-synchronous:lofi-mode "$@" || true; }
 bar()    { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 || true; }
 
-# ¿Suena ya algo que no sea el navegador?
+# Is something other than the browser already playing?
 music_playing() {
     local p
     while read -r p; do
@@ -30,20 +30,20 @@ music_playing() {
     return 1
 }
 
-# open.spotify.com/album/ID?si=… o spotify:album:ID → spotify:album:ID (vacío si no es de Spotify)
+# open.spotify.com/album/ID?si=… or spotify:album:ID → spotify:album:ID (empty if it isn't Spotify)
 spotify_uri() {
     if [[ "$1" =~ ^spotify:(album|playlist|track|artist):[A-Za-z0-9]+$ ]]; then echo "$1"
     elif [[ "$1" =~ open\.spotify\.com/(intl-[a-z]+/)?(album|playlist|track|artist)/([A-Za-z0-9]+) ]]; then
         echo "spotify:${BASH_REMATCH[2]}:${BASH_REMATCH[3]}"
     fi
 }
-# Spotify pone URI: si no está abierto lo abre y espera a que salga en MPRIS (hasta 20 s), en segundo plano
+# Spotify plays a URI: if it isn't open it opens it and waits for it to show in MPRIS (up to 20 s), in the background
 spotify_play() {
     (
         if ! playerctl -l 2>/dev/null | grep -qx spotify; then
             setsid -f spotify --uri="$1" >/dev/null 2>&1
             for _ in $(seq 40); do playerctl -l 2>/dev/null | grep -qx spotify && break; sleep 0.5; done
-            sleep 1.5   # recién abierto aún no atiende OpenUri
+            sleep 1.5   # freshly opened it doesn't take OpenUri yet
         fi
         playerctl -p spotify open "$1" 2>/dev/null
         sleep 1; [[ "$(playerctl -p spotify status 2>/dev/null)" == Playing ]] || playerctl -p spotify play 2>/dev/null
@@ -88,10 +88,10 @@ off() {
     bar
 }
 
-# Lo que suena en la radio (metadatos ICY de mpv), para el widget del escritorio
+# What's playing on the radio (mpv's ICY metadata), for the desktop widget
 title() {
     [[ -S "$SOCK" ]] || return 0
-    # la canción (icy-title); al conectar todavía no está y mpv daría el nombre de la emisora
+    # the song (icy-title); right after connecting it isn't there yet and mpv would give the station's name
     printf '%s\n' '{"command":["get_property","metadata/by-key/icy-title"]}' \
         | timeout 1 socat - "UNIX-CONNECT:$SOCK" 2>/dev/null | jq -r '.data // empty' 2>/dev/null | head -n1
 }

@@ -306,7 +306,7 @@ Scope {
                 }
 
                 // ================= setups =================
-                Text { x: win.px(64); y: win.py(412); text: Sys.key("Apps: Setups (code, gaming, study, chill)", "SUPER + U") + " · OR RIGHT-CLICK THE WORKSPACE NUMBERS"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: root.row === "setups" ? Theme.glow : Theme.soft2 }
+                Text { x: win.px(64); y: win.py(412); text: Sys.key("Apps: Setups (open a set of apps across workspaces)", "SUPER + U") + " · OR RIGHT-CLICK THE WORKSPACE NUMBERS"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: root.row === "setups" ? Theme.glow : Theme.soft2 }
                 Text { x: win.px(62); y: win.py(424); text: "Setups"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(52); font.letterSpacing: -win.px(52) * 0.05; color: Theme.glow; opacity: root.row === "setups" ? 1 : 0.55 }
                 Column {
                     anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(446)

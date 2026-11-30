@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Helper de privacidad que corre como root (sudo NOPASSWD solo para la copia de /usr/local/bin, que es de
-# root; la de ~/.config no tiene permisos especiales). La instala privacy-root-setup.sh.
-# Valida todos los argumentos: lo puede llamar cualquier proceso del usuario.
-#   dns on|off|status          escudo DNS: resolv.conf → dnscrypt-proxy (127.0.0.1, DoH + lista de bloqueo)
-#                              u "off" = DNS normal de NetworkManager (portales cautivos, redes raras)
-#   dns allow|unallow DOMINIO  lista blanca (allowed-names.txt; dnscrypt-proxy la recarga sola)
-#   dns list FICHERO           instala una lista de bloqueo nueva (solo líneas que sean dominios)
-#   hostname random|restore    nombre de equipo aleatorio tipo "DESKTOP-XXXXXXX" (modo ghost) / el de antes
-#   cam off|on|status          desconecta la webcam del bus USB (authorized=0) aunque una app la esté usando
+# Privacy helper that runs as root (sudo NOPASSWD only for the copy in /usr/local/bin, which belongs to
+# root; the one in ~/.config has no special rights). privacy-root-setup.sh installs it.
+# Validates every argument: any process of the user can call it.
+#   dns on|off|status          DNS shield: resolv.conf → dnscrypt-proxy (127.0.0.1, DoH + blocklist)
+#                              or "off" = NetworkManager's normal DNS (captive portals, odd networks)
+#   dns allow|unallow DOMAIN   allow-list (allowed-names.txt; dnscrypt-proxy reloads it by itself)
+#   dns list FILE              installs a new blocklist (only lines that are domains)
+#   hostname random|restore    random "DESKTOP-XXXXXXX"-style host name (ghost mode) / the previous one
+#   cam off|on|status          unplugs the webcam from the USB bus (authorized=0) even if an app is using it
 set -euo pipefail
 export PATH=/usr/bin:/usr/sbin
 
@@ -22,7 +22,7 @@ dns_on() {
     systemctl enable --now dnscrypt-proxy.service >/dev/null 2>&1
     printf '[main]\ndns=none\nrc-manager=unmanaged\n' > "$NMCONF"
     nmcli general reload conf >/dev/null 2>&1 || systemctl reload NetworkManager
-    # resolv.conf propio (NetworkManager ya no lo toca); symlink fuera por si era uno
+    # our own resolv.conf (NetworkManager no longer touches it); the symlink goes in case it was one
     [[ -L /etc/resolv.conf ]] && rm -f /etc/resolv.conf
     printf '# hypr DNS shield: dnscrypt-proxy (encrypted DNS + blocklist). Off: hypr-privacy-helper dns off\nnameserver 127.0.0.1\noptions edns0 trust-ad\n' > /etc/resolv.conf.hypr
     mv /etc/resolv.conf.hypr /etc/resolv.conf
@@ -30,7 +30,7 @@ dns_on() {
 dns_off() {
     rm -f "$NMCONF"
     nmcli general reload conf >/dev/null 2>&1 || systemctl reload NetworkManager
-    # NetworkManager vuelve a escribir resolv.conf con el DNS de la red
+    # NetworkManager writes resolv.conf with the network's DNS again
     nmcli general reload dns-rc >/dev/null 2>&1 || systemctl restart NetworkManager
 }
 dns_status() {
@@ -40,7 +40,7 @@ dns_status() {
     printf '{"on":%s,"service":"%s"}\n' "$on" "$svc"
 }
 
-# Cámara: interfaz(es) USB de vídeo (clase 0e) → su dispositivo USB
+# Camera: USB video interface(s) (class 0e) → their USB device
 cam_devices() {
     local d
     for d in /sys/bus/usb/devices/*; do
@@ -65,8 +65,13 @@ case "$cmd" in
         chmod 644 "$f.tmp"; mv "$f.tmp" "$f" ;;
       list)
         src="${2:-}"; [[ -f "$src" && ! -L "$src" ]] || { echo "no file" >&2; exit 2; }
-        # Solo dominios (una línea cada uno); comentarios y basura fuera
-        grep -E '^[a-z0-9_]([a-z0-9_.-]{0,251}[a-z0-9])?$' "$src" | grep -F . | head -n 2000000 > "$DC/blocked-names.txt.new" || true
+        # 2026-11-30 (security): only a file owned by the user who called sudo. Before, any path was read as
+        # root and its domain-looking lines landed in a world-readable list: a way to read root-only files.
+        # Opened once (fd 3) and checked through that fd, so the path can't be swapped in between.
+        exec 3< "$src" || { echo "no file" >&2; exit 2; }
+        [[ -n ${SUDO_UID:-} && "$(stat -L -c %u /proc/self/fd/3)" == "$SUDO_UID" ]] || { echo "not your file" >&2; exit 2; }
+        # Domains only (one per line); comments and junk out
+        grep -E '^[a-z0-9_]([a-z0-9_.-]{0,251}[a-z0-9])?$' <&3 | grep -F . | head -n 2000000 > "$DC/blocked-names.txt.new" || true
         n=$(wc -l < "$DC/blocked-names.txt.new")
         (( n > 1000 )) || { rm -f "$DC/blocked-names.txt.new"; echo "list too small ($n)" >&2; exit 3; }
         chmod 644 "$DC/blocked-names.txt.new"; mv "$DC/blocked-names.txt.new" "$DC/blocked-names.txt"
@@ -77,7 +82,7 @@ case "$cmd" in
     case "${1:-}" in
       random)
         [[ -f "$STATE/hostname.orig" ]] || hostnamectl hostname --static > "$STATE/hostname.orig"
-        # Se camufla entre los portátiles con Windows de cualquier wifi pública
+        # Blends in among the Windows laptops of any public Wi-Fi
         new="DESKTOP-$(tr -dc 'A-Z0-9' < /dev/urandom | head -c 7)"
         hostnamectl hostname "$new"
         echo "$new" ;;

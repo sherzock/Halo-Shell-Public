@@ -1,5 +1,5 @@
 
-/* --- Esquinas rectas (themes/zen-shape.css, lo añade apply-theme.sh a todos los temas) --- */
+/* --- Square corners (themes/zen-shape.css, apply-theme.sh adds it to every theme) --- */
 :root {
   --zen-border-radius: 0px !important;
   --zen-native-inner-radius: 0px !important;

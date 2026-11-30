@@ -1,6 +1,6 @@
-# Settings → Power → Lid (2026-11-14): mientras está activo, logind no hace nada al cerrar la tapa y lo
-# decide hypr/scripts/lid.sh (bind del interruptor en hyprland.lua). Lo arranca/para settings-backend.sh
-# (apply power): solo hace falta si alguna opción no es "suspend".
+# Settings → Power → Lid (2026-11-14): while it runs, logind does nothing when the lid closes and
+# hypr/scripts/lid.sh decides (the switch bind in hyprland.lua). settings-backend.sh starts/stops it
+# (apply power): only needed if some option isn't "suspend".
 [Unit]
 Description=Lid switch handled by Hyprland (Settings)
 PartOf=graphical-session.target

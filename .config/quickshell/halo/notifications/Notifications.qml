@@ -44,6 +44,13 @@ Scope {
     Connections { target: root; function onCenterOpenChanged() { if (root.centerOpen) root.centerScr = Sys.focusedScreen } }
     property bool privateMode: false
     property int offset: 0
+    // corner (2026-11-30, settings notifications.corner): the popups and the centre sit on that side and
+    // slide in from it; the overshoot room stays on the screen-edge side
+    readonly property string corner: ["top-left", "top-right", "bottom-left", "bottom-right"].indexOf(Sys.cfg("notifications").corner) >= 0
+                                     ? Sys.cfg("notifications").corner : "top-right"
+    readonly property bool onLeft: corner.endsWith("left")
+    readonly property bool onBottom: corner.startsWith("bottom")
+    readonly property real side: onLeft ? -1 : 1   // the direction cards come from and leave to
     property int replyTo: -1
     property var arrived: ({})
     property int held: 0
@@ -334,8 +341,8 @@ Scope {
         clip: collapse > 0
         opacity: 0
         transform: [
-            Translate { id: shift; x: card.popup ? Theme.s(56) : 0 },
-            Scale { id: zoom; origin.x: card.width; origin.y: 0; xScale: card.popup ? 0.96 : 1; yScale: xScale }
+            Translate { id: shift; x: card.popup ? root.side * Theme.s(56) : 0 },
+            Scale { id: zoom; origin.x: root.onLeft ? 0 : card.width; origin.y: 0; xScale: card.popup ? 0.96 : 1; yScale: xScale }
         ]
         Component.onCompleted: { if (liveImg !== "") lastImg = liveImg; enter.start() }
         onOutChanged: if (out) { enter.stop(); exit.start() }
@@ -349,7 +356,7 @@ Scope {
         SequentialAnimation {
             id: exit
             ParallelAnimation {
-                NumberAnimation { target: shift; property: "x"; to: Theme.s(72); duration: 260; easing.type: Easing.InCubic }
+                NumberAnimation { target: shift; property: "x"; to: root.side * Theme.s(72); duration: 260; easing.type: Easing.InCubic }
                 NumberAnimation { target: card; property: "opacity"; to: 0; duration: 240; easing.type: Easing.InQuad }
             }
             NumberAnimation { target: card; property: "collapse"; to: 1; duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
@@ -518,8 +525,11 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.replyTo >= 0 ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Normal
-        anchors { top: true; right: true }
-        margins { top: Theme.s(16) + root.offset; right: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen) }
+        anchors { top: !root.onBottom; bottom: root.onBottom; right: !root.onLeft; left: root.onLeft }
+        margins {
+            top: Theme.s(16) + root.offset; bottom: Theme.s(16) + root.offset
+            right: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen); left: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen)
+        }
         implicitWidth: Theme.s(Theme.notifWidth) + 2 * Theme.s(Theme.overshootLen)
         // sized by the cards' FULL heights, not the animated ones (2026-11-25): resizing the layer surface on
         // every frame of a card's collapse made the popups stutter ("como si les costara cargar"). The window
@@ -599,8 +609,11 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         exclusionMode: ExclusionMode.Normal
-        anchors { top: true; right: true; bottom: true }
-        margins { top: Theme.s(4); right: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen); bottom: Theme.s(64) }
+        anchors { top: true; bottom: true; right: !root.onLeft; left: root.onLeft }
+        margins {
+            top: root.onBottom ? Theme.s(64) : Theme.s(4); bottom: root.onBottom ? Theme.s(4) : Theme.s(64)
+            right: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen); left: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen)
+        }
         implicitWidth: Theme.s(420) + 2 * Theme.s(Theme.overshootLen)
         color: "transparent"
 

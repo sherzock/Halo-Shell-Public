@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# lid.sh close|open — tapa del portátil (2026-11-14, Settings → Power → Lid).
-# logind suspende al cerrar la tapa; si en Settings se elige otra cosa (power.lid_battery / power.lid_ac:
-# suspend | lock | nothing), settings-backend.sh arranca lid-inhibit.service (systemd-inhibit
-# handle-lid-switch) y lo hace este script, que llama Hyprland con el interruptor "Lid Switch".
-# Sin ese servicio no hace nada (lo hace logind). Con un monitor externo ("docked") tampoco.
+# lid.sh close|open — the laptop lid (2026-11-14, Settings → Power → Lid).
+# logind suspends when the lid closes; if Settings chooses something else (power.lid_battery / power.lid_ac:
+# suspend | lock | nothing), settings-backend.sh starts lid-inhibit.service (systemd-inhibit
+# handle-lid-switch), this script does it, called by Hyprland with the "Lid Switch" switch.
+# Without that service it does nothing (logind does it). With an external monitor ("docked") neither.
 S="$HOME/.config/hypr/settings.json"
 systemctl --user is-active -q lid-inhibit.service || exit 0
 case "${1:-}" in

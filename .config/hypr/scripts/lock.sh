@@ -18,7 +18,7 @@ pidof hyprlock >/dev/null && exit 0
 pgrep -f "[q]uickshell -n -c lock\$" >/dev/null && exit 0
 
 theme="$(cat "$HOME/.config/hypr/.current_theme" 2>/dev/null || echo dark)"
-theme="${theme#wall-}"   # los temas wall-* usan el fondo de su modo
+theme="${theme#wall-}"   # wall-* themes use their mode's wallpaper
 wall="$(cat "$HOME/.local/state/hypr-wallpaper/$theme" 2>/dev/null || true)"
 mkdir -p "$HOME/.cache/hyprlock"
 # hyprlock.conf sources this file for $wallpaper; "screenshot" is the fallback
@@ -26,9 +26,9 @@ mkdir -p "$HOME/.cache/hyprlock"
 echo "\$wallpaper = $wall" > "$HOME/.cache/hyprlock/wallpaper.conf"
 
 "$HOME/.config/hypr/scripts/sound.sh" lock
-# Settings → Apps → Clipboard: borrar el historial al bloquear
+# Settings → Apps → Clipboard: clear the history on lock
 [[ "$(jq -r '.clipboard.clear_on_lock // false' "$HOME/.config/hypr/settings.json" 2>/dev/null)" == true ]] && { cliphist wipe; wl-copy --clear; }
-# Guardián USB (usb-watch.py / hypr-usb-guard): mientras está bloqueada, los USB externos nuevos no tienen driver
+# USB guard (usb-watch.py / hypr-usb-guard): while locked, new external USB devices get no driver
 "$HOME/.config/hypr/scripts/usb-watch.py" locked
 rice_lock() {
     local mark="${XDG_RUNTIME_DIR:-/tmp}/rice-lock.locked" snap="${XDG_RUNTIME_DIR:-/tmp}/rice-lock-snap-" pid rc i o
@@ -65,5 +65,5 @@ engine="$(jq -r '.lock.engine // "rice"' "$HOME/.config/hypr/settings.json" 2>/d
 if [[ $engine != rice ]] || ! rice_lock; then
     hyprlock "$@"
 fi
-setsid -f "$HOME/.config/hypr/scripts/usb-watch.py" unlocked >/dev/null 2>&1   # avisa de lo bloqueado (botón Allow)
+setsid -f "$HOME/.config/hypr/scripts/usb-watch.py" unlocked >/dev/null 2>&1   # reports what was blocked (Allow button)
 "$HOME/.config/hypr/scripts/sound.sh" unlock

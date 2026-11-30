@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Luz nocturna con hyprsunset. El estado se guarda (hyprsunset no lo dice tras "identity").
-#   nightlight.sh toggle   → enciende/apaga
-#   nightlight.sh apply    → aplica el estado guardado (al iniciar Hyprland)
-#   nightlight.sh status   → imprime on/off
-#   nightlight.sh on|off   → fijarla (la automática, nightlight-auto.sh)
+# Night light with hyprsunset. The state is saved (hyprsunset doesn't tell it after "identity").
+#   nightlight.sh toggle   → turns on/off
+#   nightlight.sh apply    → applies the saved state (when Hyprland starts)
+#   nightlight.sh status   → prints on/off
+#   nightlight.sh on|off   → set it (the automatic one, nightlight-auto.sh)
 set -uo pipefail
-# Temperatura: la del panel de configuración (~/.config/hypr/settings.json), 4000 K por defecto
+# Temperature: the settings panel's (~/.config/hypr/settings.json), 4000 K by default
 TEMP="$(jq -r '.display.nightlight_temp // 4000' "$HOME/.config/hypr/settings.json" 2>/dev/null || echo 4000)"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/nightlight"
 state() { [[ "$(cat "$STATE" 2>/dev/null)" == on ]] && echo on || echo off; }

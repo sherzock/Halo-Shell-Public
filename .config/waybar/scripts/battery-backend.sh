@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Lógica del menú de batería (panel de Quickshell ~/.config/quickshell/battery-menu).
-#   state           → JSON: batería (carga, estado, tiempo, salud, ciclos, vatios), brillo,
-#                     luz nocturna y perfiles de energía
-#   bright N        → brillo al N% (brightness.sh, mínimo 10)
-#   night           → alterna la luz nocturna (nightlight.sh)
-#   profile PERFIL  → power-saver | balanced | performance
+# Battery menu logic (Quickshell panel ~/.config/quickshell/battery-menu).
+#   state           → JSON: battery (charge, status, time, health, cycles, watts), brightness,
+#                     night light and power profiles
+#   bright N        → brightness at N% (brightness.sh, minimum 10)
+#   night           → toggles the night light (nightlight.sh)
+#   profile PROFILE → power-saver | balanced | performance
 set -uo pipefail
 DIR="$(dirname "$(readlink -f "$0")")"
 
@@ -19,7 +19,7 @@ battery_json() {
   [[ -z "$BAT" ]] && { echo null; return; }
   local cap status now full design cur volt watts="" tl="" cycles health=""
   cap="$(rd capacity)"; status="$(rd status)"
-  # charge_* (µAh) + current_now (µA), o energy_* (µWh) + power_now (µW)
+  # charge_* (µAh) + current_now (µA), or energy_* (µWh) + power_now (µW)
   now="$(rd charge_now || rd energy_now)"
   full="$(rd charge_full || rd energy_full)"
   design="$(rd charge_full_design || rd energy_full_design)"

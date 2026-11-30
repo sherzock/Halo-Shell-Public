@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Brillo por software: gamma de hyprsunset (el mismo demonio que la luz nocturna; el gamma se
-# aplica encima de la temperatura y de "identity", así que no se pisan).
-# El OMEN 16 (BIOS F.22) no responde a ningún control de retroiluminación: intel_backlight,
-# nvidia_0, DPCD y los dos PWM de la gráfica aceptan los valores pero el panel no cambia.
-# Así que la retroiluminación sigue al máximo: no ahorra batería.
-#   brightness.sh get       → brillo guardado en %
-#   brightness.sh set N     → brillo al N% (mínimo MIN, para no dejar la pantalla negra)
-#   brightness.sh up|down N → sube/baja N puntos (5 por defecto)
-#   brightness.sh apply     → aplica el brillo guardado (al iniciar Hyprland)
-#   brightness.sh dim       → atenúa sin guardar (aviso de inactividad de hypridle)
-#   brightness.sh restore   → vuelve al brillo guardado (= apply)
+# Software brightness: hyprsunset gamma (the same daemon as the night light; the gamma is
+# applied on top of the temperature and of "identity", so they don't clash).
+# The OMEN 16 (BIOS F.22) doesn't respond to any backlight control: intel_backlight,
+# nvidia_0, DPCD and both of the GPU's PWMs accept the values but the panel doesn't change.
+# So the backlight stays at maximum: it doesn't save battery.
+#   brightness.sh get       → saved brightness in %
+#   brightness.sh set N     → brightness at N% (minimum MIN, so the screen isn't left black)
+#   brightness.sh up|down N → up/down N points (5 by default)
+#   brightness.sh apply     → applies the saved brightness (when Hyprland starts)
+#   brightness.sh dim       → dims without saving (hypridle's idle warning)
+#   brightness.sh restore   → back to the saved brightness (= apply)
 # Monitors (2026-11-26, as caelestia / DMS): external screens are dimmed for real over DDC/CI (ddcutil, VCP 10)
 # instead of with gamma. settings.json → display.brightness: "auto" (default: DDC on a desktop — no backlight in
 # /sys/class/backlight — when ddcutil finds a monitor; gamma otherwise), "software" (gamma, as before) or

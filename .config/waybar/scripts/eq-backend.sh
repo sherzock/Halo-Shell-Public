@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# Ecualizador de 10 bandas para todo el sistema (sección "Equalizer" del panel de audio,
-# ~/.config/quickshell/audio-menu). Es un filter-chain de PipeWire en modo "smart filter" de
-# WirePlumber: se mete solo delante de la salida por defecto, así que cambiar de salida sigue igual.
-#   state              → JSON: on, preset, gains[10], bands, presets {nombre: gains}, open
-#   on | off | toggle  → arranca/para hypr-eq.service (y lo deja habilitado o no al iniciar sesión)
-#   band I DB          → ganancia de la banda I (0-9) en dB, -12..12 (preset pasa a "Custom")
-#   preset NOMBRE      → aplica un preset (y enciende el ecualizador)
-#   open 0|1           → recuerda si la sección está desplegada en el panel
-# Estado en ~/.local/state/hypr-eq/state.json; ~/.config/pipewire/hypr-eq.conf se GENERA desde él
-# (así al arrancar el servicio ya tiene las ganancias guardadas). En vivo: pw-cli set-param.
-# 2026-11-25 (HALO): "off" ya no para el servicio — al desaparecer el sink del filtro las apps se quedaban sin
-# salida y Spotify se pausaba. Off = el filtro sigue, con todas las bandas y el previo a 0 dB (un biquad a 0 dB
-# deja pasar la señal tal cual); "on" se guarda en state.json. Y el previo es la MITAD de la mayor subida, no
-# toda: con +6 dB en agudos bajaba 6 dB todo lo demás y sonaba a la mitad de fuerte.
-# 2026-11-26 (HALO): limitador si está instalado (swh-plugins, fastLookaheadLimiter, LADSPA). Entonces el previo es
-# solo 1/4 de la mayor subida y el limitador frena los picos a -0,5 dB (apagado: límite 0 dB, no toca nada).
-# Ese plugin es estéreo, así que el grafo pasa a tener las bandas de cada canal explícitas (_l / _r) en vez del
-# grafo mono que filter-chain copia por canal. Qué forma tiene el filtro EN MARCHA se mira en sus mapas de
-# memoria (¿ha cargado el plugin?); si no coincide con la que toca, se reinicia una vez (la primera vez tras
-# instalar el plugin). Si con el limitador no arranca, se apunta en limiter-broken y vuelve al grafo mono.
+# System-wide 10-band equaliser ("Equalizer" section of the audio panel,
+# ~/.config/quickshell/audio-menu). It's a PipeWire filter-chain in WirePlumber's "smart filter"
+# mode: it puts itself in front of the default output, so switching outputs works the same.
+#   state              → JSON: on, preset, gains[10], bands, presets {name: gains}, open
+#   on | off | toggle  → starts/stops hypr-eq.service (and leaves it enabled at login or not)
+#   band I DB          → gain of band I (0-9) in dB, -12..12 (the preset becomes "Custom")
+#   preset NAME        → applies a preset (and turns the equaliser on)
+#   open 0|1           → remembers whether the section is expanded in the panel
+# State in ~/.local/state/hypr-eq/state.json; ~/.config/pipewire/hypr-eq.conf is GENERATED from it
+# (so the service already has the saved gains when it starts). Live: pw-cli set-param.
+# 2026-11-25 (HALO): "off" no longer stops the service — when the filter's sink went away apps were left without
+# output and Spotify paused. Off = the filter stays, with every band and the preamp at 0 dB (a biquad at 0 dB
+# passes the signal as it is); "on" is saved in state.json. And the preamp is HALF the biggest boost, not
+# all of it: with +6 dB on the treble everything else went down 6 dB and it sounded half as loud.
+# 2026-11-26 (HALO): a limiter if installed (swh-plugins, fastLookaheadLimiter, LADSPA). Then the preamp is
+# only 1/4 of the biggest boost and the limiter holds peaks at -0.5 dB (off: 0 dB limit, touches nothing).
+# That plugin is stereo, so the graph gets each channel's bands spelled out (_l / _r) instead of the
+# mono graph that filter-chain copies per channel. Which shape the RUNNING filter has is read from its memory
+# maps (has it loaded the plugin?); if it doesn't match the expected one, it restarts once (the first time after
+# installing the plugin). If it won't start with the limiter, that's noted in limiter-broken and it goes back to the mono graph.
 set -uo pipefail
 
 STATE_DIR="$HOME/.local/state/hypr-eq"
@@ -29,7 +29,7 @@ NODE="hypr_eq_input"
 
 FREQS=(31 63 125 250 500 1000 2000 4000 8000 16000)
 BANDS='["31","63","125","250","500","1k","2k","4k","8k","16k"]'
-# Ganancias en dB por banda (31 Hz … 16 kHz)
+# Gains in dB per band (31 Hz … 16 kHz)
 PRESETS='{
   "Flat":         [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   "Bass Boost":   [7, 6, 5, 3, 1, 0, 0, 0, 0, 0],
@@ -52,7 +52,7 @@ running() { systemctl --user is-active --quiet "$UNIT"; }
 
 LIMITER_SO=/usr/lib/ladspa/fast_lookahead_limiter_1913.so
 want_limiter() { [[ -r $LIMITER_SO && ! -e $STATE_DIR/limiter-broken ]]; }
-# la forma del filtro que está sonando: stereo si ha cargado el limitador, mono si no
+# the shape of the filter that's playing: stereo if it loaded the limiter, mono if not
 running_graph() {
   local pid; pid=$(systemctl --user show -p MainPID --value "$UNIT" 2>/dev/null)
   [[ $pid =~ ^[1-9][0-9]*$ ]] || { echo none; return; }
@@ -61,10 +61,10 @@ running_graph() {
 wanted_graph() { want_limiter && echo stereo || echo mono; }
 is_on() { running && [[ $(jq -r '.on // false' "$STATE") == true ]]; }
 
-# Las ganancias que suenan: las del preset si está encendido, 0 dB si no
+# The gains that play: the preset's if it's on, 0 dB if not
 EFFECTIVE='(if (.on // false) then .gains else [.gains[] | 0] end)'
-# Previo negativo = la mitad de la mayor subida (algo de margen sin hundir el volumen)
-# (con limitador, 1/4: el limitador se ocupa de los picos que queden)
+# Negative preamp = half the biggest boost (some headroom without sinking the volume)
+# (with the limiter, 1/4: the limiter takes care of the remaining peaks)
 preamp() {
   local div=2; want_limiter && div=4
   jq -r "[${EFFECTIVE}[] | select(. > 0)] | (max // 0) / $div | if . == 0 then 0 else -. end" "$STATE"
@@ -77,7 +77,7 @@ write_conf() {
   mkdir -p "${CONF%/*}"
   {
     cat <<'EOF'
-# GENERADO por ~/.config/waybar/scripts/eq-backend.sh (no editar: se reescribe al cambiar el ecualizador)
+# GENERATED by ~/.config/waybar/scripts/eq-backend.sh (don't edit: rewritten when the equaliser changes)
 context.properties = { log.level = 0 }
 context.spa-libs = {
     audio.convert.* = audioconvert/libspa-audioconvert
@@ -150,7 +150,7 @@ EOF
   } > "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
 }
 
-# Ganancias al filtro en marcha (si no está encendido, basta con el conf para la próxima vez)
+# Gains to the running filter (if it's off, the conf is enough for next time)
 apply_live() {
   running || return 0
   local g sufs=("") n params="" pre
@@ -187,7 +187,7 @@ turn_on() {
 turn_off() { save '.on = false'; }   # the filter stays, flat: the apps keep their output
 
 cmd="${1:-state}"; shift || true
-# Clics/rueda seguidos lanzan varios procesos a la vez: uno tras otro para no perder cambios
+# Quick clicks/scrolls start several processes at once: one after another so no change is lost
 [[ "$cmd" == state ]] || { exec 9>"$STATE_DIR/lock"; flock 9; }
 case "$cmd" in
   state)
