@@ -15,6 +15,7 @@
 // Keys: Ctrl+Tab / Ctrl+⇧Tab or Ctrl+PgDn/PgUp next/prev tab, Alt+1…N go to a tab, Ctrl+P the Privacy
 // screen, Ctrl+, Settings (tiles in Control, 2026-11-25), Esc closes (or
 // leaves a field first). Each view handles its own keys (see their headers); Tab walks the controls.
+// Tab order: settings.json hub.order (2026-12-02).
 // Data: shared sources live here and run only while the hub is open (and the tab that needs them shows).
 // IPC target "hub" keeps the old name: goto TAB (closed → open there; open elsewhere → switch; open there
 // → close), tab, close. Click outside the panel closes it.
@@ -29,7 +30,7 @@ import "../common"
 Scope {
     id: hub
 
-    readonly property var tabs: [
+    readonly property var allTabs: [
         { id: "today",   label: "Today" },
         { id: "control", label: "Control" },
         { id: "system",  label: "System" },
@@ -37,6 +38,13 @@ Scope {
         { id: "bt",      label: "Bluetooth" },
         { id: "sound",   label: "Sound" }
     ]
+    // in the order of settings.json hub.order (Settings → Bar & desktop → HUB, 2026-12-02): the ids it names,
+    // then any it leaves out, in the order above
+    readonly property var tabs: {
+        const raw = (Sys.cfg("hub") || {}).order
+        const want = Array.isArray(raw) ? raw.filter((id, i, a) => a.indexOf(id) === i && allTabs.some(t => t.id === id)) : []
+        return want.map(id => allTabs.find(t => t.id === id)).concat(allTabs.filter(t => want.indexOf(t.id) < 0))
+    }
     readonly property var aliases: ({ battery: "control", calendar: "today", sysmon: "system", audio: "sound" })
     property bool open: false
     // opens on the monitor with focus (2026-11-26), and stays there while open

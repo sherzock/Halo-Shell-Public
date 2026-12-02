@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Wallpapers per theme (awww). Each mode (light/dark) remembers its own wallpaper; the predefined
-# theme and the wallpaper one (wall-light / wall-dark) share their mode's. With a
-# wall-* theme, changing the wallpaper rebuilds the colours (apply-theme.sh → make-wall-theme.py).
+# Wallpapers per theme (awww). Each mode (light/dark) remembers its own wallpaper.
+# 2026-11-30: the old rice's wall-* themes and its boot chain (wallpaper copied to SDDM, GRUB and Plymouth
+# rebuilt) are gone; HALO's boot (halo/boot) doesn't use the wallpaper.
 #   wallpaper.sh restore   → sets the saved wallpaper of the current theme (login / theme change)
 #   wallpaper.sh set FILE  → sets FILE and saves it for the current theme
-#   wallpaper.sh sddm      → copies the current wallpaper to the SDDM theme and installs it ("set" does it by itself)
-#   wallpaper.sh sddm-copy → only the copy (apply-theme.sh installs the theme afterwards)
-#   wallpaper.sh sync-boot → rebuilds GRUB and Plymouth with the current wallpaper ("set" does it by itself)
 #   wallpaper.sh current [light|dark] → saved wallpaper of the current mode (or the given one)
 #   wallpaper.sh list      → one JSON per line (path, thumbnail, palette, favourite, current) for the
 #                            themes and wallpapers panel (quickshell theme-center, Super+Shift+T)
@@ -69,45 +66,6 @@ apply() {  # file transition
 set_wall() {
   [[ -f "$1" ]] || { echo "No existe: $1" >&2; return 1; }
   apply "$1" grow && printf '%s\n' "$(readlink -f "$1")" > "$STATE_DIR/$(mode)" || return 1
-  # HALO (2026-11-26): its boot chain (halo/boot/make-boot.py) is pure black and doesn't use the wallpaper, so
-  # with it installed nothing here touches GRUB / Plymouth / SDDM — the old chain below (Tamzen, the old
-  # themes) would even put the old GRUB theme back. It only runs where the HALO boot helper isn't installed.
-  [[ -x /usr/local/bin/halo-boot-root.sh ]] && return 0
-  if [[ "$(theme)" == wall-* ]]; then   # new colours (also copies the wallpaper to SDDM)
-    (setsid "$BASE/scripts/apply-theme.sh" "$(theme)" --keep-wallpaper &>/dev/null &)
-  else
-    (sync_sddm "$1" &>/dev/null &)
-    (setsid "$BASE/scripts/wallpaper.sh" sync-boot &>/dev/null &)   # GRUB + Plymouth (wall-* get it from apply-theme.sh)
-  fi
-}
-
-# Reduced copy of the wallpaper into this theme's SDDM theme (source + installed), so
-# the login uses the same wallpaper. The sddm user can't read ~/Backgrounds.
-sddm_name() {
-  case "$(theme)" in light) echo "silent light" ;; wall-*) echo "silent-wall wall" ;; *) echo "silent-dark dark" ;; esac
-}
-sddm_copy() {
-  local name dir src tmp
-  read -r name dir < <(sddm_name)
-  src="$BASE/themes/$dir/sddm/$name/backgrounds"
-  [[ -d "$src" ]] || return 1
-  tmp="$(mktemp --suffix=.jpg)"
-  magick "$1[0]" -auto-orient -resize '3840x3840>' -strip -quality 90 "$tmp" || { rm -f "$tmp"; return 1; }
-  install -m 644 "$tmp" "$src/wallpaper.jpg"
-  rm -f "$tmp"
-}
-sync_sddm() {
-  local name dir src dst
-  read -r name dir < <(sddm_name)
-  sddm_copy "$1" || return 1
-  src="$BASE/themes/$dir/sddm/$name/backgrounds"
-  dst="/usr/share/sddm/themes/$name/backgrounds"
-  # The installed theme belongs to root: it's reinstalled from the source with the helper (sudo NOPASSWD)
-  if [[ -w "$dst" ]]; then
-    install -m 644 "$src/wallpaper.jpg" "$dst/wallpaper.jpg"
-  elif [[ -x /usr/local/bin/sddm-theme-root.sh ]]; then
-    sudo -n /usr/local/bin/sddm-theme-root.sh "$name"
-  fi
 }
 
 list_walls() {
@@ -166,20 +124,9 @@ random_wall() {
 case "${1:-}" in
   restore) apply "$(current)" "${2:-fade}" ;;
   set)     set_wall "${2:?falta el archivo}" ;;
-  sddm)    sync_sddm "$(current)" ;;
-  sddm-copy) sddm_copy "$(current)" ;;
-  # boot screens with the current wallpaper (GRUB + Plymouth; Plymouth rebuilds the initramfs, ~20 s, low priority)
-  sync-boot)
-    [[ -x /usr/local/bin/halo-boot-root.sh ]] && exit 0   # HALO's boot doesn't use the wallpaper (see set_wall)
-    t="$(theme)"; d="${t#wall-}"; [[ $t == wall-* ]] && d=wall
-    [[ -x /usr/local/bin/grub-theme-root.sh ]] && "$BASE/scripts/make-grub-theme.sh" "$d" "$(current)" >/dev/null 2>&1 \
-      && sudo -n /usr/local/bin/grub-theme-root.sh "$d" >/dev/null 2>&1
-    [[ -x /usr/local/bin/plymouth-theme-root.sh ]] && "$BASE/scripts/make-plymouth-theme.sh" >/dev/null 2>&1 \
-      && sudo -n /usr/local/bin/plymouth-theme-root.sh >/dev/null 2>&1
-    true ;;
   list)    list_json ;;
   current) current "${2:-}" ;;
   fav)     toggle_fav "${2:?falta el archivo}" ;;
   random)  random_wall ;;
-  *)       echo "uso: $0 restore|set FILE|sddm|sddm-copy|list|current [MODO]|fav FILE|random" >&2; exit 1 ;;
+  *)       echo "uso: $0 restore|set FILE|list|current [MODO]|fav FILE|random" >&2; exit 1 ;;
 esac

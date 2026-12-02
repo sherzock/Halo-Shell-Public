@@ -16,6 +16,8 @@
 //   - private mode while the screen is shared (privacy-watch.py → setPrivate): "New notification" only
 //   - reply to the latest message (SUPER⇧N → IPC reply): the card grabs the keyboard, Enter sends,
 //     Esc cancels; "sent ✓" for a moment
+//   - every app that sends one is named in ~/.local/state/hypr-notifications/apps.json (2026-12-02): Settings →
+//     Notifications → APPS lists them for their mode, also once the history is cleared or for muted apps
 //   - history in ~/.local/state/hypr-notifications/history.json (archived = no actions) and the state
 //     file $XDG_RUNTIME_DIR/hypr-notifications.json for old scripts
 // Centre (not mocked; same language): a panel under the bar, grouped by app, keyboard first —
@@ -88,6 +90,15 @@ Scope {
     property var pendingClear: []
 
     FileView { id: dndFile; path: root.stateDir + "/dnd"; printErrors: false; blockLoading: true }
+    FileView { id: seenFile; path: root.stateDir + "/apps.json"; blockLoading: true; watchChanges: true; onFileChanged: reload(); printErrors: false }   // settings forgets names
+    function noteApp(name) {
+        if (!name || root.demo) return
+        let names = []
+        try { names = JSON.parse(seenFile.text() || "{}").names || [] } catch (e) {}
+        if (names.indexOf(name) >= 0) return
+        Quickshell.execDetached(["mkdir", "-p", root.stateDir])
+        seenFile.setText(JSON.stringify({ names: names.concat([name]).slice(-200) }) + "\n")
+    }
     FileView { id: histFile; path: root.stateDir + "/history.json"; blockLoading: true; printErrors: false }
     FileView { id: stateOut; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hypr-notifications.json"; printErrors: false }
 
@@ -243,6 +254,7 @@ Scope {
             if (sync !== undefined)
                 for (const o of root.list.slice())
                     if (o !== n && o.appName === n.appName && o.hints["x-canonical-private-synchronous"] === sync) { popups.drop(o.id); o.dismiss() }
+            root.noteApp(n.appName || "Other")
             const rule = (root.ncfg.apps || {})[n.appName || "Other"] || "normal"
             const critical = n.urgency === NotificationUrgency.Critical
             if (rule === "mute" && !critical) { n.dismiss(); return }

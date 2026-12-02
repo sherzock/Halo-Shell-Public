@@ -9,10 +9,10 @@
 #   halo logs [ARGS]       the shell's journal
 #   halo problems          what went wrong lately, in one place: problems the shell wrote down (Sys.problem,
 #                          Proc), failed services, and the shell's warnings of the last hour, grouped
+#   halo doctor [-q]       is everything HALO leans on in place? packages, login entries, services, crashes,
+#                          configs, links, themes, fonts, disk — each problem with what to do (tools/doctor.sh)
 #   halo safe [on|off]     safe mode: only wallpaper, bar, notifications, OSD, launcher
 #   halo rescue            restart even after systemd gave up; the rescue screen if it won't stay up
-#   halo try               stop the old shell and run halo.service (rice.service comes back with `halo back`)
-#   halo back              back to the old shell (rice.service), while it exists
 #   halo git ARGS          the ~/halo bare repo (git --git-dir=~/halo --work-tree=~), like `config` for ~/dotfiles
 # For people who installed HALO with install.sh (2026-11-30):
 #   halo version           HALO's version, where it was installed from, Hyprland and Quickshell
@@ -59,6 +59,7 @@ case "$cmd" in
              | grep -E '^\s*(WARN|ERROR|CRIT)' | sed -E 's/^\s+//; s|file://[^ ]*/halo/||' | sort | uniq -c | sort -rn | head -15 \
              | awk '{ $1 = sprintf("  %4d ", $1); print }' | cut -c1-200
            true ;;
+  doctor)  exec "$HERE/doctor.sh" "$@" ;;
   safe)    case "${1:-}" in
              on)  mkdir -p "$STATE"; touch "$STATE/safe-mode"; systemctl --user restart $UNIT; say "safe mode on (halo safe off to undo)" ;;
              off) rm -f "$STATE/safe-mode"; systemctl --user restart $UNIT; say "safe mode off: all parts" ;;
@@ -68,9 +69,6 @@ case "$cmd" in
            systemctl --user restart $UNIT; sleep 3
            if systemctl --user is-active -q $UNIT; then say "halo is running"
            else RESCUE_FORCE=1 "$HERE/rescue.sh" $UNIT; die "halo won't start: rescue screen shown"; fi ;;
-  try)     systemctl --user start $UNIT && say "halo.service started (rice.service stopped) · halo back to return" ;;
-  back)    systemctl --user cat rice.service >/dev/null 2>&1 || die "the old shell (rice.service) is gone"
-           systemctl --user start rice.service && say "rice.service started (halo.service stopped)" ;;
   git)     exec "$HERE/git-guard.sh" "$HOME/halo" "$@" ;;   # guarded: the work tree is all of ~ (git-guard.sh)
   version) say "HALO $(cat "$HERE/../VERSION" 2>/dev/null || echo '(no VERSION file)')"
            if [[ -s $STATE/install ]]; then
@@ -146,5 +144,5 @@ EOF
            echo
            say "saved: ${out/#$HOME/\~} — read it before you paste it (names, addresses and your home were taken out)"
            if [[ ${1:-} == --copy ]] && command -v wl-copy >/dev/null; then wl-copy < "$out"; say "in the clipboard"; fi ;;
-  *)       sed -n '2,25p' "$0"; exit 2 ;;
+  *)       sed -n '2,27p' "$0"; exit 2 ;;
 esac

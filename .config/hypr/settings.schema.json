@@ -818,13 +818,11 @@
       "desc": "Tab the clock opens",
       "enum": [
         "today",
+        "control",
+        "system",
         "wifi",
         "bt",
-        "sound",
-        "battery",
-        "privacy",
-        "system",
-        "settings"
+        "sound"
       ],
       "section": "Hub"
     },
@@ -837,7 +835,7 @@
     "hub.order": {
       "type": "list",
       "default": [],
-      "desc": "Tab order",
+      "desc": "Hub tab order (tab ids: today, control, system, wifi, bt, sound)",
       "section": "Hub"
     },
     "startpage.search": {

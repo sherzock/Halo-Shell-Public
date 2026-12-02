@@ -162,10 +162,8 @@ hl.on("hyprland.start", function()
     -- again every 2 min (scripts/session.py, session-save.timer)
     hl.exec_cmd("sh -c '~/.config/hypr/scripts/session.py rotate; systemctl --user start session-save.timer'")
     -- halo.service (2026-11-25, cut-over; was rice.service): the HALO shell, every always-on part in one
-    -- Quickshell process (~/.config/quickshell/halo). rice.service stays installed as the rescue fallback.
+    -- Quickshell process (~/.config/quickshell/halo). The old rice (rice.service) was removed on 2026-11-30.
     hl.exec_cmd("systemctl --user start halo.service hypridle.service screensaver-filter.service battery-alert.service power-mode.service")
-    -- Standalone resident panels (waybar/scripts/qs-residents.sh): only the ones the hub doesn't cover
-    hl.exec_cmd("sh -c 'sleep 6; ~/.config/waybar/scripts/qs-residents.sh sync'")
     hl.exec_cmd("awww-daemon")
     hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh restore")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
@@ -176,8 +174,6 @@ hl.on("hyprland.start", function()
     -- USB drives mount by themselves: scripts/usb-watch.py (usb-watch.service), not udiskie since 2026-11-27
     -- night light and brightness (both through hyprsunset) with the saved state
     hl.exec_cmd("sh -c '~/.config/waybar/scripts/nightlight.sh apply; ~/.config/waybar/scripts/brightness.sh apply'")
-    -- After restoring the system (arch-restore/install.sh): applies the theme once and deletes itself
-    hl.exec_cmd("sh -c '[ -x ~/.config/hypr/first-login.sh ] && ~/.config/hypr/first-login.sh'")
     -- Welcome (~/.config/quickshell/welcome-menu) and restoring the previous session, per Settings → Apps →
     -- Startup (scripts/startup.sh); also the clipboard with its limit and the automatic time zone
     hl.exec_cmd("~/.config/hypr/scripts/startup.sh")
@@ -749,7 +745,7 @@ hl.window_rule({
     center = true,
 })
 
--- Pinned screenshot (Pin button of the screenshot notice, quickshell/shot-pin): floating, on every
+-- Pinned screenshot (Pin button of the screenshot notice, halo/capture/Pin.qml): floating, on every
 -- workspace, opaque and bottom right
 hl.window_rule({
     name    = "shot-pin",

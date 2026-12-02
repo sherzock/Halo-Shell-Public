@@ -6,8 +6,7 @@
 // disturb) are read and changed through the same backend / the notifications IPC.
 // Nine sections, each a table of rows. A row is data: {k: "hypr.general.gaps_in", w: "slider"|"toggle"|"seg"|
 // "text"|"info"|"button", …}; label/range come from the schema unless the row overrides them.
-// Not here, on purpose: the living X and the radar (dropped from HALO), per-app notification modes, the
-// hub tab order (no hub tabs to order in HALO's hub yet) — they stay editable in settings.json.
+// Not here, on purpose: the living X and the radar (dropped from HALO).
 // Keys: ↑ ↓ sections (or 1–9) · Tab / → into the rows · in the rows: ↑ ↓ move, ← → change, ⏎ / space toggle or
 // press, ⏎ on a text row edits it (⏎ saves, Esc cancels) · Esc back to the sections, Esc again closes.
 // Anything hard to undo (restart the shell, reset everything) asks in a white bar at the bottom.
@@ -25,6 +24,12 @@
 // The bar (2026-11-30): position, style, and BAR MODULES — every module of the bar in its order (start zone,
 // the island, end zone): ⏎ / ← → shows or hides it, Shift + ↑ ↓ (or the arrows beside it) moves it within its
 // zone. Saved in bar.start / bar.end / bar.hidden (cava keeps bar.cava). Notifications: the corner.
+// 2026-12-02 (the last two that needed settings.json): Notifications → APPS, every app that has sent a
+// notification (notifications/Notifications.qml keeps their names in ~/.local/state/hypr-notifications/apps.json;
+// the history and the rules add theirs) with its mode normal / quiet / mute (← →), del forgets it; and
+// Bar & desktop → HUB, the tab the clock opens and the hub's tabs in their order (shift ↑ ↓ or the arrows move
+// one; saved in hub.order, hub/Hub.qml follows it). A row can carry its own val() / pick(v) (the app modes:
+// app names may hold dots, so they can't be a settings path).
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -183,6 +188,56 @@ Scope {
         if (i < 0 || j < 0 || j >= o.length) return false
         o.splice(i, 1); o.splice(j, 0, r.mod)
         set("bar." + r.zone, o)
+        return true
+    }
+    // ---------- notification apps ----------
+    FileView { id: seenFile; path: Sys.home + "/.local/state/hypr-notifications/apps.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
+    FileView { id: nhistFile; path: Sys.home + "/.local/state/hypr-notifications/history.json"; printErrors: false }
+    readonly property var appModes: { const a = get("notifications.apps"); return a && typeof a === "object" && !Array.isArray(a) ? a : {} }
+    readonly property var notifApps: {
+        const out = {}
+        try { for (const n of JSON.parse(seenFile.text() || "{}").names || []) out[n] = true } catch (e) {}
+        try { for (const it of JSON.parse(nhistFile.text() || "{}").items || []) if (it.appName) out[it.appName] = true } catch (e) {}
+        for (const n in appModes) out[n] = true
+        return Object.keys(out).filter(n => n).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))
+    }
+    function setAppMode(name, mode) {
+        const a = Object.assign({}, appModes)
+        if (mode === "normal") delete a[name]; else a[name] = mode
+        set("notifications.apps", a)
+    }
+    function forgetApp(name) {
+        if (appModes[name] !== undefined) setAppMode(name, "normal")
+        let names = []
+        try { names = JSON.parse(seenFile.text() || "{}").names || [] } catch (e) {}
+        seenFile.setText(JSON.stringify({ names: names.filter(n => n !== name) }) + "\n")
+        toast = "forgotten · it comes back with its next notification"
+    }
+    function appRows() {
+        if (!notifApps.length) return [{ w: "info", label: "No apps yet", value: () => "they appear after their first notification" }]
+        return notifApps.map(n => ({ w: "seg", id: "napp:" + n, app: n, label: n, values: ["normal", "quiet", "mute"],
+                                     val: () => root.appModes[n] || "normal", pick: v => root.setAppMode(n, v) }))
+    }
+    // ---------- hub tabs ----------
+    readonly property var hubTabs: ["today", "control", "system", "wifi", "bt", "sound"]
+    readonly property var hubLabels: ({ today: "Today", control: "Control", system: "System", wifi: "Wi-Fi", bt: "Bluetooth", sound: "Sound" })
+    function hubOrder() {   // the same rule as hub/Hub.qml: known ids in the saved order, then the rest
+        const raw = get("hub.order")
+        const want = Array.isArray(raw) ? raw.filter((id, i, a) => hubTabs.indexOf(id) >= 0 && a.indexOf(id) === i) : []
+        return want.concat(hubTabs.filter(id => want.indexOf(id) < 0))
+    }
+    function hubRows() {
+        const o = hubOrder()
+        return o.map((id, i) => ({ w: "order", id: "hub:" + id, tab: id, label: hubLabels[id], pos: i }))
+    }
+    function moveRow(r, dir) {   // shift ↑ ↓ / the arrows: true when it moved (the selection follows it)
+        if (!r) return false
+        if (r.w === "module") return moveMod(r, dir)
+        if (r.w !== "order") return false
+        const o = hubOrder(), i = o.indexOf(r.tab), j = i + dir
+        if (i < 0 || j < 0 || j >= o.length) return false
+        o.splice(i, 1); o.splice(j, 0, r.tab)
+        set("hub.order", o)
         return true
     }
     function gb(b) { return Math.round((b || 0) / 1073741824) }
@@ -379,7 +434,8 @@ Scope {
                 { k: "sounds.devices", w: "toggle", label: "Volume and devices" },
                 { k: "sounds.lock", w: "toggle", label: "Lock and unlock" },
                 { k: "sounds.welcome", w: "toggle", label: "Welcome screen" },
-                { k: "sounds.ui", w: "toggle", label: "Hover and select" } ] }] ] },
+                { k: "sounds.ui", w: "toggle", label: "Hover and select" } ] },
+             { label: "APPS", rows: root.appRows() }] ] },
         { title: "Bar & desktop", sub: "what is always there", cols: [
             [{ label: "BAR", rows: [
                 { k: "bar.position", w: "seg", label: "Position" },
@@ -398,7 +454,9 @@ Scope {
                 { k: "desktop.enabled", w: "toggle", label: "Desktop clock and widgets" },
                 { k: "desktop.notes", w: "toggle" },
                 { k: "desktop.commits", w: "toggle" },
-                { k: "shelf.downloads", w: "toggle" } ] }] ] },
+                { k: "shelf.downloads", w: "toggle" } ] },
+             { label: "HUB", rows: [
+                { k: "hub.default", w: "seg", values: root.hubTabs, labels: { today: "today", control: "control", system: "system", wifi: "wi-fi", bt: "bt", sound: "sound" }, label: "Clock opens" } ].concat(root.hubRows()) }] ] },
         { title: "Apps", sub: "defaults, capture, clipboard", cols: [
             [{ label: "DEFAULT APPS", rows: [
                 { k: "apps.terminal", w: "text", label: "Terminal" },
@@ -439,7 +497,7 @@ Scope {
                 { w: "info", label: "Disk", value: () => root.info.disk ? root.gb(root.info.disk.total - root.info.disk.used) + " G free" : "…" } ] },
              { label: "HEALTH", rows: [
                 { w: "info", label: "Services", value: () => !root.health ? "…" : root.health.failed.length ? root.health.failed.join(" · ") + " failed" : root.health.services + " running ✓" },
-                { w: "info", label: "Config", value: () => !root.health ? "…" : (root.health.settings_errors.length + root.health.qml_errors.length + root.health.hypr_errors.length) ? "errors · rice doctor" : "no errors" },
+                { w: "info", label: "Config", value: () => !root.health ? "…" : (root.health.settings_errors.length + root.health.qml_errors.length + root.health.hypr_errors.length) ? "errors · halo doctor" : "no errors" },
                 { k: "dev.live_reload", w: "toggle", label: "Reload on .qml save" },
                 { w: "button", label: "Shell", btn: "restart", act: () => root.ask("Restart the HALO shell? Open panels close.", () => Quickshell.execDetached(["quickshell", "ipc", "-c", "halo", "call", "halo", "reload"])) } ] }],
             [{ label: "SOFTWARE", rows: [
@@ -472,6 +530,8 @@ Scope {
                  step: r.step || s.step || (s.type === "number" ? 0.1 : 1), values: values }
     }
     function value(r) {
+        if (r.val) return r.val()
+        if (r.w === "order") return r.pos + 1
         if (r.w === "live") return brightness
         if (r.w === "livetoggle") return r.id === "night" ? night : dnd
         if (r.w === "liveseg") return profile
@@ -495,7 +555,8 @@ Scope {
         } else if (r.w === "toggle" || r.w === "livetoggle" || r.w === "cal" || r.w === "module") press(r)
     }
     function pickSeg(r, nv) {
-        if (r.w === "liveseg") { profile = nv; Quickshell.execDetached(["bash", backend, "profile", nv]) }
+        if (r.pick) r.pick(nv)
+        else if (r.w === "liveseg") { profile = nv; Quickshell.execDetached(["bash", backend, "profile", nv]) }
         else set(r.k, nv)
     }
     function press(r) {
@@ -637,6 +698,8 @@ Scope {
                         text: root.capture ? (root.toast ? root.toast + " · " : "") + "press the new keys · esc cancel · ⌫ default · del off"
                             : root.toast || (root.inRows ? (root.cur.keys ? "↑ ↓ rows · ⏎ new keys · esc back"
                                 : root.flat[root.row] && root.flat[root.row].w === "module" ? "↑ ↓ rows · ⏎ show / hide" + (root.flat[root.row].zone ? " · shift ↑ ↓ move" : "") + " · esc back"
+                                : root.flat[root.row] && root.flat[root.row].w === "order" ? "↑ ↓ rows · shift ↑ ↓ move · esc back"
+                                : root.flat[root.row] && root.flat[root.row].app !== undefined ? "↑ ↓ rows · ← → normal / quiet / mute · del forget · esc back"
                                 : root.flat[root.row] && root.flat[root.row].w === "cal" ? "↑ ↓ rows · ⏎ show / hide" + (root.flat[root.row].cid !== "local" ? " · del remove" : "") + " · esc back"
                                 : "↑ ↓ rows · ← → change · ⏎ toggle / edit · esc back") : "")
                         font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.muted
@@ -686,9 +749,9 @@ Scope {
                     else return
                 } else {
                     const r = root.flat[root.row]
-                    if ((e.modifiers & Qt.ShiftModifier) && r && r.w === "module" && (k === Qt.Key_Up || k === Qt.Key_Down)) {
+                    if ((e.modifiers & Qt.ShiftModifier) && r && (r.w === "module" || r.w === "order") && (k === Qt.Key_Up || k === Qt.Key_Down)) {
                         const d = k === Qt.Key_Up ? -1 : 1
-                        if (root.moveMod(r, d)) root.row += d
+                        if (root.moveRow(r, d)) root.row += d
                     }
                     else if (k === Qt.Key_Escape || k === Qt.Key_Backtab) root.inRows = false
                     else if (k === Qt.Key_Down || k === Qt.Key_Tab) root.row = Math.min(n - 1, root.row + 1)
@@ -696,6 +759,7 @@ Scope {
                     else if (k === Qt.Key_Right) root.change(r, 1)
                     else if (k === Qt.Key_Left) root.change(r, -1)
                     else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) root.press(r)
+                    else if (k === Qt.Key_Delete && r && r.app !== undefined) root.forgetApp(r.app)
                     else if (k === Qt.Key_Delete && r && r.w === "cal" && r.cid !== "local")
                         root.ask("Remove the calendar " + r.label + "?", () => root.calRun(["remove-url", r.cid], "removed"))
                     else return
@@ -762,8 +826,9 @@ Scope {
         }
         // a bar module: move it within its zone
         Row {
-            visible: ri.r.w === "module" && !!ri.r.zone
-            anchors.right: tgl.left; anchors.rightMargin: 12 * ri.u; anchors.verticalCenter: parent.verticalCenter
+            visible: (ri.r.w === "module" && !!ri.r.zone) || ri.r.w === "order"
+            anchors.right: ri.r.w === "order" ? parent.right : tgl.left; anchors.rightMargin: ri.r.w === "order" ? 0 : 12 * ri.u
+            anchors.verticalCenter: parent.verticalCenter
             spacing: 4 * ri.u
             Repeater {
                 model: [-1, 1]
@@ -773,7 +838,7 @@ Scope {
                     text: modelData < 0 ? "↑" : "↓"
                     font.family: Theme.mono; font.pixelSize: 12 * ri.u; color: mvm.containsMouse ? Theme.glow : Theme.muted
                     MouseArea { id: mvm; anchors.fill: parent; anchors.margins: -5 * ri.u; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: root.moveMod(ri.r, mvb.modelData) }
+                        onClicked: root.moveRow(ri.r, mvb.modelData) }
                 }
             }
         }

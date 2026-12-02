@@ -151,16 +151,17 @@ Scope {
     // ---------- system actions (lowercase, as in mockup 03b) ----------
     readonly property string ws: Sys.scripts + "/"
     readonly property string hs: Sys.hyprScripts + "/"
+    // HALO's own tools (2026-11-30: screenshot / repo viewer ran the old rice's hypr/scripts launchers)
+    readonly property string ht: Sys.home + "/.config/quickshell/halo/tools/"
     // fn: done inside HALO (no process); cmd: through Hyprland
     readonly property var actions: [
         { title: "wifi toggle", kw: "wireless network on off", cmd: ws + "wifi-toggle.sh" },
         { title: "bluetooth toggle", kw: "bt on off", cmd: ws + "bt-toggle.sh" },
         { title: "dark theme", kw: "mode night", fn: "dark" },
         { title: "light theme", kw: "mode paper day", fn: "light" },
-        { title: "wallpaper colors", kw: "wall theme", cmd: hs + "apply-theme.sh wall-dark" },
         { title: "random wallpaper", kw: "shuffle background next", cmd: hs + "wallpaper.sh random" },
         { title: "lock", kw: "lock screen", cmd: hs + "lock.sh" },
-        { title: "screenshot", kw: "capture print area", cmd: "sh -lc " + q(hs + "screenshot.sh") },
+        { title: "screenshot", kw: "capture print area", cmd: "sh -lc " + q(ht + "screenshot.sh") },
         { title: "record screen", kw: "video capture", cmd: ws + "record.sh" },
         { title: "record a region", kw: "video capture area", cmd: ws + "record.sh region" },
         { title: "game mode", kw: "gaming performance", cmd: ws + "game-mode.sh toggle" },
@@ -183,7 +184,7 @@ Scope {
         { title: "keyboard shortcuts", kw: "keys binds cheatsheet help", cmd: ws + "qs-menu.sh keys-menu" },
         { title: "overview", kw: "workspaces expose", cmd: ws + "qs-menu.sh overview" },
         { title: "system monitor", kw: "task manager cpu ram processes", cmd: ws + "qs-menu.sh sysmon-menu center" },
-        { title: "repo viewer", kw: "git branches merge conflicts graph commits", cmd: hs + "repo.sh" },
+        { title: "repo viewer", kw: "git branches merge conflicts graph commits", cmd: ht + "repo.sh" },
         { title: "setups", kw: "layouts workspaces code study gaming", cmd: ws + "setups-menu.sh" },
         { title: "privacy", kw: "camera mic dns shield", cmd: ws + "privacy-menu.sh" },
         { title: "restore last session", kw: "reopen apps previous", cmd: "python3 " + hs + "session.py restore" },
@@ -192,7 +193,7 @@ Scope {
         { title: "suspend", kw: "sleep", cmd: "systemctl suspend" }
     ]
     function doFn(fn) {
-        if (fn === "dark" || fn === "light") { Theme.setMode(fn); run(hs + "apply-theme.sh " + fn) }   // HALO + the apps
+        if (fn === "dark" || fn === "light") { Theme.setMode(fn); run(ht + "apply-theme.sh " + fn) }   // HALO + the apps (HALO's apply-theme; the old one is gone, 2026-11-30)
         else if (fn === "dnd") Shared.notifRequest("toggleDnd")
         else if (fn === "notifs") Shared.notifRequest("toggleCenter")
         else if (fn === "clip") { show("clip"); return false }
@@ -396,7 +397,7 @@ Scope {
         if (!r || r.type === "none") return
         let close = true
         if (r.type === "file") run(alt ? "xdg-open " + q(r.dir ? r.path : r.path.replace(/\/[^/]*$/, "")) : "xdg-open " + q(r.path))
-        else if (r.type === "project") run(alt ? hs + "repo.sh " + q(r.path) : hs + "app.sh run --cwd " + q(r.path) + " nvim .")
+        else if (r.type === "project") run(alt ? ht + "repo.sh " + q(r.path) : hs + "app.sh run --cwd " + q(r.path) + " nvim .")
         else if (r.type === "zen") {
             const addr = r.tab && !alt ? zenWindowFor(r.title) : ""
             if (addr) Hyprland.dispatch(`hl.dsp.focus({window="address:${addr}"})`)

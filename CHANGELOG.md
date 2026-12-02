@@ -4,6 +4,19 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- ci: open every panel and check it drew and closed
+- halo doctor: one pass over what HALO leans on
+- settings: per-app notification modes and the hub tab order
+- old rice leftovers removed (make-sea-gtk-theme, make-vesktop-theme, notif-menu, nm-applet autostart, stray images); configs of apps no longer installed or being removed (Dolphin, easyeffects, nwg-look)
+- before uninstalling the old rice's packages: hyprlock uses JetBrains Mono (not Tamzen), GTK settings name halo-dark (not catppuccin / sea-dark); launcher's dark / light run HALO's apply-theme (the old one is gone) and the broken 'wallpaper colors' entry is dropped (Themes panel does it)
+- old rice's test tools removed (rice shots / sheet / video / soak / motion: they drove the old panels and rice.service; HALO's are tools/readme-*), and the unused radar / wall-luma backends
+- old rice's boot chain and wall theme removed (GRUB / SDDM / Plymouth generators and root-helper installers, hypr/sddm, themes/*/grub|sddm|grub.env, themes/wall, Tamzen, x_spin.py, the old apply-theme.sh); wallpaper.sh keeps only the wallpaper (HALO's boot is halo/boot)
+- arch-restore removed (it restored the old dotfiles-sxe setup, which is kept on GitHub); hyprland.lua drops its first-login hook
+- app configs, wallpapers and the Arch restore kit move here from the retired ~/dotfiles repo (kitty, nvim, zsh, gtk / qt, btop, cava, mpv, Thunar…, ~/Backgrounds): private, excluded from the public repo except cava/music-menu.conf (the music panel's waveform)
+- the old rice is retired: no fallback to its panels or rice.service (switcher, qs-menu, rescue's B, halo try/back, dev.sh, rice-doctor, resident panels); hypr/scripts/lock.sh only hands over to HALO's lock or hyprlock; old launchers and units untracked
+- old boot-theme generators: TamzenBar moves to hypr/fonts (it lived in the old rice's quickshell/common, being retired)
+- launcher: 'screenshot' and 'repo viewer' (and Alt+Enter on a project) run HALO's tools; they ran the old rice's hypr/scripts launchers (old selector / old repo viewer)
+- capture: the pinned screenshot is HALO's now (capture/Pin.qml, own entry pin/shell.qml so it neither blocks nor gets closed by the next capture); was the old rice's quickshell/shot-pin
 - CI boot: drop sway's file capability in the container (exec failed: Operation not permitted); ci-boot.sh fails when the shell never wrote a log instead of passing the QML check, and starts from an empty log
 - hub comes out of the island wherever the bar is: under a top bar, over a bottom one, beside a side bar centred on the island; slides and grows from that side, goes back the same way
 - bar: content clipped at the bar's edge (the island's and cava's glow spilled past a floating / compact bar); only the overshoot lines go beyond

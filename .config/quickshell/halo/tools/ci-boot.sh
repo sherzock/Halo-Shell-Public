@@ -5,12 +5,18 @@
 #   2. a headless Wayland compositor (sway, pixman renderer: no GPU needed) stands in for Hyprland as the
 #      display, and the shell starts on it: quickshell -c halo, software rendering
 #   3. every part on demand is loaded too (halo load …), then `halo status`: no part may be "failed"
-#   4. the shell's log: no QML error (TypeError, ReferenceError, unknown type or property, binding loop…).
+#   4. every panel, opened over IPC the way the keybinds do (2026-12-02): launcher, hub (each tab), settings (each
+#      section), keys, themes, power, privacy, music, overview, setups, the notification centre and a popup, the
+#      shelf, welcome, the island's flashes. A screenshot each (grim): it must differ from the desktop before it
+#      (the panel drew something) and, once closed, the screen must be back (it really closed). The shots stay in
+#      $CI_BOOT_SHOTS (default /tmp/halo-ci-shots; the CI uploads them).
+#   5. the shell's log: no QML error (TypeError, ReferenceError, unknown type or property, binding loop…).
 #      What only works under Hyprland or with real hardware (Hyprland IPC, PipeWire, NetworkManager, UPower,
 #      BlueZ, logind) is expected to complain here and is ignored.
 # Exit 0 = all good; the log stays in $CI_BOOT_LOG (default /tmp/halo-ci-boot.log).
 set -uo pipefail
 LOG="${CI_BOOT_LOG:-/tmp/halo-ci-boot.log}"
+SHOTS="${CI_BOOT_SHOTS:-/tmp/halo-ci-shots}"
 : > "$LOG"   # a log left by an earlier run must not pass for this one
 fail=0
 bad() { echo "✗ $*"; fail=1; }
@@ -51,11 +57,67 @@ run() {
   local failed; failed="$(jq -r 'to_entries[] | select(.value == "failed") | .key' <<<"$status" | paste -sd' ')"
   local n; n="$(jq 'to_entries | map(select(.value == "ok")) | length' <<<"$status")"
   if [[ -n $failed ]]; then bad "parts failed: $failed"; else good "shell: $n parts loaded, none failed"; fi
+  panels
+  status="$(quickshell ipc -c halo call halo status 2>/dev/null)"
+  failed="$(jq -r 'to_entries[] | select(.value == "failed") | .key' <<<"$status" 2>/dev/null | paste -sd' ')"
+  if [[ $status != \{* ]]; then bad "the shell stopped answering after the panels"
+  elif [[ -n $failed ]]; then bad "parts failed after the panels: $failed"; fi
   kill $qs 2>/dev/null; wait $qs 2>/dev/null
   kill $sway 2>/dev/null; wait $sway 2>/dev/null
 }
+# ---- 4. the panels ----
+diffpx() { magick compare -metric AE -fuzz 4% "$1" "$2" null: 2>&1 | grep -oE '^[0-9.e+]+' | head -1 | awk '{printf "%d", $1}'; }
+ipcq() { quickshell ipc -c halo call "$@" >/dev/null 2>&1; }
+panels() {
+  if ! command -v grim >/dev/null || ! command -v magick >/dev/null; then bad "panels: grim or magick missing"; return; fi
+  rm -rf "$SHOTS"; mkdir -p "$SHOTS"
+  ipcq onboard close; ipcq welcome close; sleep 1.5   # a fresh user gets the first-run screens: out of the way
+  # NAME | how it opens | how it closes | the least it must change on screen (pixels)
+  # (measured 2026-12-02 on the VM: full panels change 100k+ px; the centre ~12k, a popup ~4.6k, an island flash
+  # ~800–1.5k; dark on dark, so a fuzz-4 % compare counts few. Half of what was measured, so a missing panel fails.)
+  local big=20000 card=6000 small=400
+  local list=(
+    "launcher|launcher open apps|launcher close|$big"
+    "launcher-clip|launcher open clip|launcher close|$big"
+    "keys|keys toggle x|keys close|$big"
+    "themes|themes toggle x|themes close|$big"
+    "power|power toggle x|power close|$big"
+    "privacy|privacy toggle x|privacy close|$big"
+    "music|music toggle x|music close|$big"
+    "overview|overview toggle x|overview close|$big"
+    "setups|setups toggle x|setups close|$big"
+    "notif-centre|notif toggleCenter|notif closeCenter|$card"
+    "shelf|shelf open|shelf close|$small"
+    "welcome|welcome toggle x|welcome close|$big"
+  )
+  for t in today control system wifi bt sound; do list+=("hub-$t|hub goto $t|hub close|$big"); done
+  for i in $(seq 1 10); do list+=("settings-$i|settings open $i|settings close|$big"); done
+  for d in volume charge mode rec timer; do list+=("island-$d|island demo $d|island demo off|$small"); done
+  local ok=0 n=0 e name open close min before after shut d1 d2
+  for e in "${list[@]}"; do
+    IFS='|' read -r name open close min <<<"$e"; n=$((n + 1))
+    before="$SHOTS/$name.0.png" after="$SHOTS/$name.png" shut="$SHOTS/$name.closed.png"
+    grim "$before" 2>/dev/null
+    # shellcheck disable=SC2086  # the IPC call's words
+    ipcq $open; sleep 1.3
+    grim "$after" 2>/dev/null
+    # shellcheck disable=SC2086
+    ipcq $close; sleep 1.2
+    grim "$shut" 2>/dev/null
+    d1="$(diffpx "$before" "$after")"; d2="$(diffpx "$before" "$shut")"
+    if [[ -z $d1 || ${d1:-0} -lt $min ]]; then bad "panel $name: nothing drew (${d1:-?} px changed, $min needed) → $after"
+    elif [[ ${d2:-0} -gt $((d1 / 2)) ]]; then bad "panel $name: still on screen after '$close' (${d2} px differ) → $shut"
+    else ok=$((ok + 1)); rm -f "$before" "$shut"; fi
+  done
+  # a notification popup (HALO is the notification server on this private bus)
+  grim "$SHOTS/notify.0.png"; notify-send -a "HALO CI" "Test" "a popup from the CI" 2>/dev/null; sleep 1.5; grim "$SHOTS/notify.png"
+  n=$((n + 1))
+  d1="$(diffpx "$SHOTS/notify.0.png" "$SHOTS/notify.png")"
+  if [[ ${d1:-0} -lt 2000 ]]; then bad "notification popup: nothing drew (${d1:-?} px)"; else ok=$((ok + 1)); rm -f "$SHOTS/notify.0.png"; fi
+  ((ok == n)) && good "panels: all $n opened, drew and closed (shots in $SHOTS)"
+}
 if command -v dbus-run-session >/dev/null && [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
-  export -f run bad good; export LOG; export fail
+  export -f run bad good panels diffpx ipcq; export LOG SHOTS; export fail
   # a session bus of its own (no user session in a container); the result comes back through a file
   dbus-run-session -- bash -c 'run; echo $fail > "$XDG_RUNTIME_DIR/ci-fail"'
   [[ "$(cat "$XDG_RUNTIME_DIR/ci-fail" 2>/dev/null)" == 0 ]] || fail=1
@@ -63,7 +125,7 @@ else
   run
 fi
 
-# ---- 3. the log ----
+# ---- 5. the log ----
 # no log = the shell never ran (no display): nothing to read, and saying "no errors" would be a false pass
 if [[ ! -s $LOG ]]; then bad "no shell log ($LOG): the shell never started"; exit 1; fi
 # expected without Hyprland / hardware / services: Hyprland IPC, PipeWire, NetworkManager, UPower, BlueZ, MPRIS,

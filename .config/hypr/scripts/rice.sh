@@ -38,10 +38,6 @@ ${B}rice${N} — manage the sxe rice
   ${B}rice safe${N} [on|off]                 safe mode: only bar, notifications, launcher, OSD
   ${B}rice rescue${N}                        restart the shell even after a crash loop (Super+Ctrl+Alt+R)
   ${B}rice docs${N}                        regenerate docs/keys.md from the live keybinds
-  ${B}rice shots${N} | ${B}sheet${N} | ${B}video${N}       README captures / panel contact sheet / demo video
-  ${B}rice sheet${N} --baseline|--compare  visual regression check of every panel
-  ${B}rice motion${N} [SCENARIOS] [--keep]  record the panels' animations, flag jumps/stalls/pops
-  ${B}rice soak${N} [HOURS] | --report | --stop   long-uptime test (memory, CPU, Hyprland desyncs)
 EOF
 }
 
@@ -116,7 +112,6 @@ update() {
   head_ "3/5  Restore point"
   mkdir -p "$dir"
   pacman -Q > "$dir/before.txt"
-  git --git-dir="$HOME/dotfiles" rev-parse --short HEAD > "$dir/dotfiles" 2>/dev/null
   printf '%s\n%s\n' "$repo" "$aur" | grep . > "$dir/pending.txt"
   say "  package list saved (${D}$dir${N})"
   if (( snap )) && command -v timeshift >/dev/null; then
@@ -149,24 +144,15 @@ update() {
   say "  $(wc -l < "$dir/changes.txt") packages changed"
   local pac; pac=$(find /etc -name '*.pacnew' -newermt "@$t0" 2>/dev/null)
   [[ -n $pac ]] && { warn "new .pacnew files (merge them: sudo pacdiff):"; printf '    %s\n' $pac; }
-  # the shell's own stack: Quickshell and Qt are used as soon as the shell restarts, so the animations are
-  # checked right away (rice motion, ~1 min, hands off). Hyprland/Mesa/NVIDIA only after a relog: there
-  # the warning below says to run it then.
+  # the shell's own stack: Quickshell and Qt are used as soon as the shell restarts. Hyprland/Mesa/NVIDIA only
+  # after a relog: the warning below says so. (2026-11-30: the old rice's animation check, rice motion, is gone.)
   local shellpk; shellpk=$(grep -oE '^(quickshell(-git)?|qt6-[a-z0-9-]+) ' "$dir/changes.txt" | tr -d ' ' | tr '\n' ' ')
   if [[ -n $shellpk ]]; then
     say "  shell stack changed ($shellpk): restarting the shell"
     systemctl --user restart halo.service; sleep 3
-    if ask "  Check the animations now? (rice motion, about a minute, hands off)"; then
-      "$HERE/rice-motion.py" 2>&1 | grep -v -e rawvideo -e '^recording' -e '^analysing' | sed 's/^/  /'
-      case ${PIPESTATUS[0]} in
-        0) ;;
-        3) warn "the motion check was disturbed; run ${B}rice motion${N} again" ;;
-        *) warn "animations changed after the update (strips above); ${B}rice rollback $id${N} undoes it" ;;
-      esac
-    fi
   fi
   local relog; relog=$(grep -oE '^(hyprland|aquamarine|hyprutils|hyprlang|mesa|nvidia[a-z0-9-]*|xdg-desktop-portal-hyprland|qt6-base|wayland) ' "$dir/changes.txt" | tr -d ' ' | tr '\n' ' ')
-  [[ -n $relog ]] && warn "log out and back in to use the new: $relog — then check the animations: ${B}rice motion${N}"
+  [[ -n $relog ]] && warn "log out and back in to use the new: $relog"
   [[ -d /usr/lib/modules/$(uname -r) ]] || warn "new kernel installed: reboot"
   "$HERE/rice-doctor.sh" | sed 's/^/  /' || {
     warn "health check failed after the update"
@@ -235,10 +221,7 @@ case "$cmd" in
   rollback)        rollback "$@" ;;
   history)         history_ ;;
   docs)            exec "$HERE/make-docs.sh" "$@" ;;
-  shots)           exec "$HERE/rice-shots.sh" "$@" ;;
-  sheet)           exec "$HERE/rice-sheet.sh" "$@" ;;
-  video)           exec "$HERE/rice-video.sh" "$@" ;;
-  soak)            exec "$HERE/rice-soak.sh" "$@" ;;
-  motion)          exec "$HERE/rice-motion.py" "$@" ;;
+  # shots / sheet / video / soak / motion: the old rice's test tools, removed 2026-11-30 (HALO's README captures:
+  # halo/tools/readme-shots.sh, readme-video.sh)
   *)               usage; exit 2 ;;
 esac

@@ -9,8 +9,6 @@
 set -uo pipefail
 # halo = the HALO shell, every always-on part in one process (quickshell/halo; was rice until 2026-11-25)
 UNITS=(halo hypr-eq battery-alert power-mode clip-guard privacy-watch screensaver-filter usb-watch)
-# standalone resident panels needed now (waybar/scripts/qs-residents.sh → qs-panel@NAME)
-while read -r p; do [[ -n $p ]] && UNITS+=("qs-panel@$p"); done < <("$HOME/.config/waybar/scripts/qs-residents.sh" list)
 DEPS=(quickshell hyprctl kitty jq nmcli bluetoothctl wpctl pactl playerctl cliphist wl-copy grim hyprsunset
       hypridle hyprlock fastfetch magick powerprofilesctl)
 
@@ -63,14 +61,6 @@ case "${1:-report}" in
     # OnFailure runs after every crash, also the ones systemd restarts on its own: only act once it gave
     # up (unit "failed"; while it retries it is "activating"). Own transient unit: anything started from
     # this oneshot's cgroup is killed when it ends. The unit name keeps it to one banner.
-    if [[ $u == rice ]]; then
-      sleep 0.5
-      systemctl --user is-failed -q rice.service || exit 0
-      systemctl --user is-active -q rice-rescue.service ||
-        systemd-run --user --quiet --collect --unit=rice-rescue --setenv=RESCUE_LOG="$log" \
-          /usr/bin/quickshell -n -c rescue
-      exit 0
-    fi
     # also in `halo problems` (2026-11-28)
     printf '%s\t%s\t%s\t%s\n' "$(date +%T)" "service" "$u stopped (crashed, not restarted)" "$log" >> "${XDG_RUNTIME_DIR:-/tmp}/halo-problems.log"
     act=$(timeout 120 notify-send -u critical -a "System" -A retry=Retry -A log=Log \
@@ -81,8 +71,8 @@ case "${1:-report}" in
     esac ;;
   fix)
     # alive but not answering over IPC (menus, OSD and launcher depend on it): restarted by exact name
-    if systemctl --user is-active -q rice.service && [[ -z $(rice_parts) ]]; then
-      systemctl --user restart rice.service && echo "restarted rice (IPC was not answering)"
+    if systemctl --user is-active -q halo.service && [[ -z $(rice_parts) ]]; then
+      systemctl --user restart halo.service && echo "restarted halo (IPC was not answering)"
     fi
     for u in $(failed_units); do
       systemctl --user reset-failed "$u.service" 2>/dev/null

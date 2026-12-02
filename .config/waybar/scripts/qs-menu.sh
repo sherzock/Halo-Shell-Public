@@ -58,30 +58,7 @@ if [[ -n $part ]] && systemctl --user is-active -q halo.service; then
     fi
 fi
 
-if grep -qx "$name" "$DIR/qs-resident.list" 2>/dev/null && systemctl --user is-active -q "qs-panel@$name.service"; then
-    # everything in parallel: close the others and toggle this one (a single IPC call)
-    quickshell ipc -c halo call launcher close >/dev/null 2>&1 &
-    quickshell ipc -c halo call notif closeCenter >/dev/null 2>&1 &
-    "$DIR/close-menus.sh" "$name" &
-    [[ "$(quickshell ipc -c "$name" call panel toggle "$side${MENU_ORIGIN:+@$MENU_ORIGIN}" 2>/dev/null)" == opened ]] \
-        && "$HOME/.config/hypr/scripts/sound.sh" open
-    wait
-    exit 0
-fi
-
-# Already open: it's asked to slide up under the bar and leave (common/DropPanel.qml); if it can't, pkill
-if pgrep -f "[q]uickshell -n -c $name\$" >/dev/null; then
-    timeout 1 quickshell ipc -c "$name" call panel close >/dev/null 2>&1 || pkill -f "[q]uickshell -n -c $name\$"
-    exit 0
-fi
-quickshell ipc -c halo call launcher close >/dev/null 2>&1 &   # the launcher (service) too
-"$DIR/close-menus.sh"
-quickshell ipc -c halo call notif closeCenter >/dev/null 2>&1 &   # the notification centre too
-"$HOME/.config/hypr/scripts/sound.sh" open
-MENU_ALIGN="$side" quickshell -n -c "$name"
-# When it closes (Esc, click outside or pkill): removes the notification gap that
-# common/DropPanel.qml sets, unless another panel has opened already (which sets its own).
-if ! pgrep -f '[q]uickshell -n -c ([a-z]+-menu|theme-center|overview)$' >/dev/null; then
-    quickshell ipc -c halo call notif setOffset 0 >/dev/null 2>&1
-    "$HOME/.config/hypr/scripts/sound.sh" close   # only if it closes without another panel replacing it
-fi
+# 2026-11-30: the old rice's standalone panels (~/.config/quickshell/NAME, qs-panel@) are gone with the dotfiles
+# repo: everything above is HALO; if it didn't answer (still starting at login), say so instead.
+notify-send -a HALO -u low "HALO is not answering" "$name could not be opened (halo status)" 2>/dev/null
+exit 1
