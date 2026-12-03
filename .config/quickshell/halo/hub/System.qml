@@ -62,7 +62,8 @@ FocusScope {
                     const netMax = Math.max(1, ...v.hist.net)
                     return [
                         { k: "CPU", val: s ? Math.round(s.cpu) + "%" : "…", h: v.hist.cpu, max: 100,
-                          sub: s ? s.cores.length + " threads · " + s.temp + "°C · " + s.freq.toFixed(1) + " GHz" : "" },
+                          // temperature / clock only when the machine has those sensors (2026-12-03: a VM showed "null°C · 0.0 GHz")
+                          sub: s ? [s.cores.length + " threads", s.temp != null ? s.temp + "°C" : "", s.freq > 0 ? s.freq.toFixed(1) + " GHz" : ""].filter(x => x).join(" · ") : "" },
                         { k: "MEMORY", val: s ? v.hub.bytes(s.memUsed) : "…", h: v.hist.mem, max: 100,
                           sub: s ? "of " + v.hub.bytes(s.memTotal) + " · swap " + (s.swapUsed > 0 ? v.hub.bytes(s.swapUsed) : "0") : "" },
                         { k: "GPU", val: g && g.awake && g.util !== undefined ? Math.round(g.util) + "%" : "—", h: v.hist.gpu, max: 100,
@@ -152,7 +153,7 @@ FocusScope {
                     return [
                         { k: "FANS", val: !s ? "…" : fans.length ? Math.max(...fans).toLocaleString(Qt.locale("fr_FR"), "f", 0) + " rpm" : "off",
                           sub: s ? (fans.length + " of " + s.fans.length + " spinning") : "" },
-                        { k: "DISK /", val: d ? d.pct + "% · " + v.hub.bytes(d.used) : "…", sub: d ? "of " + v.hub.bytes(d.size) + (s ? " · nvme " + s.nvmeTemp + "°C" : "") : "" },
+                        { k: "DISK /", val: d ? d.pct + "% · " + v.hub.bytes(d.used) : "…", sub: d ? "of " + v.hub.bytes(d.size) + (s && s.nvmeTemp != null ? " · nvme " + s.nvmeTemp + "°C" : "") : "" },
                         // the GPU's own row (2026-12-03: was always "NVIDIA"; AMD / Intel / none elsewhere)
                         { k: g && g.vendor ? (g.vendor === "nvidia" ? "NVIDIA" : g.vendor === "amd" ? "AMD GPU" : g.vendor === "intel" ? "INTEL GPU" : "GPU") : "GPU",
                           val: !s ? "…" : !g || !g.vendor ? "none" : g.util !== undefined ? "awake · " + Math.round(g.temp) + "°C" : g.awake ? (g.vendor === "intel" ? "integrated" : "—") : "asleep",
