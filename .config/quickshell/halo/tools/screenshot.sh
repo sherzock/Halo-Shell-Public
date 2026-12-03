@@ -4,14 +4,24 @@
 # the clipboard means a capture happened → shutter sound, a copy in ~/.cache/hypr-shots (last 30 kept),
 # capture.autosave → also to capture.dir, and the popup (edit / text / pin / save).
 #   screenshot.sh [copy|save|edit] [region|window]
+# 2026-12-03: one capture at a time by a lock, not by `pgrep` of the QML — the popup of the last capture runs the
+# same file, so Super+S did nothing while it was on screen. A new capture closes that popup (it would be in the
+# picture). The pointer is hidden while the screen is frozen (Hyprland draws it in software here, so it was in
+# the captures); Frame.qml shows it again to pick the region, this script makes sure it is back at the end.
 QML="$HOME/.config/quickshell/halo/capture/shell.qml"
-pgrep -f "^quickshell -n -p $QML" >/dev/null && exit 0
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/halo-shot.lock"
+flock -n 9 || exit 0
+pkill -f "^quickshell -n -p $QML" 2>/dev/null && sleep 0.2
+pointer() { hyprctl eval "hl.config({ cursor = { invisible = $1 } })" >/dev/null 2>&1; }
+trap 'pointer false' EXIT
+pointer true
 before="$(cliphist list 2>/dev/null | head -n1 | cut -f1)"
 SHOT_UI=frame SHOT_ACTION="${1:-copy}" SHOT_MODE="${2:-region}" quickshell -n -p "$QML" >/dev/null 2>&1
+pointer false
 sleep 0.3   # cliphist stores the new entry through wl-paste --watch
 top="$(cliphist list 2>/dev/null | head -n1)"
 if [[ "${top%%$'\t'*}" != "$before" && "$top" == *"binary data"* ]]; then
-    "$HOME/.config/hypr/scripts/sound.sh" screenshot
+    "$HOME/.config/hypr/scripts/sound.sh" screenshot 9>&-
     dir="${XDG_CACHE_HOME:-$HOME/.cache}/hypr-shots"
     mkdir -p "$dir"
     file="$dir/shot-$(date +%Y-%m-%d_%H-%M-%S).png"
@@ -22,8 +32,7 @@ if [[ "${top%%$'\t'*}" != "$before" && "$top" == *"binary data"* ]]; then
             out="$(jq -r '.capture.dir // "~/Pictures/Screenshots"' "$S")"; out="${out/#\~/$HOME}"
             mkdir -p "$out" && cp "$file" "$out/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png"
         fi
-        pkill -f "^quickshell -n -p $QML" 2>/dev/null
-        SHOT_UI=popup SHOT_FILE="$file" setsid -f quickshell -n -p "$QML" >/dev/null 2>&1
+        SHOT_UI=popup SHOT_FILE="$file" setsid -f quickshell -n -p "$QML" >/dev/null 2>&1 9>&-   # (not holding the lock)
     else
         rm -f "$file"
     fi

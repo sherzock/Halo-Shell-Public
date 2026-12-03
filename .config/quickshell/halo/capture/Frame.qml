@@ -62,14 +62,30 @@ Scope {
             // satty missing: no editor, so copy the shot and say so (notify-send) rather than lose it
             edit: 'if ! command -v satty >/dev/null; then f=$(mktemp --suffix=.png) && timeout 5 grim -l 1 -g "$1" "$f" && wl-copy --type image/png < "$f"; rm -f "$f"; '
                 + 'notify-send -a Capture "satty isn\'t installed" "The capture was copied instead. Install the satty package"; exit 0; fi; '
-                + 'mkdir -p "$2" && timeout 5 grim -l 1 -g "$1" - | satty --filename - --output-filename "$3" '
-                + '--early-exit --init-tool brush --copy-command "wl-copy --type image/png"'
+                // grim to a file first, so the pointer is back before satty opens (it stays open while you draw)
+                + 'mkdir -p "$2" && f=$(mktemp --suffix=.png) && timeout 5 grim -l 1 -g "$1" "$f"; '
+                + 'hyprctl eval "hl.config({ cursor = { invisible = false } })" >/dev/null 2>&1; '
+                + '[ -s "$f" ] && satty --filename "$f" --output-filename "$3" '
+                + '--early-exit --init-tool brush --copy-command "wl-copy --type image/png"; r=$?; rm -f "$f"; exit $r'
         }[action]
         shot.command = ["sh", "-c", cmd, "sh", geom, saveDir, out]
         capturing = true            // the UI goes; the frozen image stays under for one frame
+        pointer(false)              // and the pointer goes too, before grim looks
         delay.start()
     }
-    Timer { id: delay; interval: 120; onTriggered: { shot.running = true; if (root.action === "edit") hideT.start() } }
+    // the pointer (2026-12-03): Hyprland draws it in software here, so screencopy and grim both had it in the
+    // picture. screenshot.sh hides it before this starts (the frozen frame is taken without it) and shows it
+    // again when this ends; here it comes back once the screen is frozen (to pick a region) and goes again for
+    // the capture itself. cursor:invisible through hyprctl eval: no config reload.
+    function pointer(on) { Quickshell.execDetached(["hyprctl", "eval", "hl.config({ cursor = { invisible = " + !on + " } })"]) }
+    property bool frozen: false
+    function checkFrozen() {
+        if (frozen) return
+        for (const w of frames.instances) if (!w || !w.ready) return
+        frozen = true
+        pointer(true)
+    }
+    Timer { id: delay; interval: 220; onTriggered: { shot.running = true; if (root.action === "edit") hideT.start() } }
     Timer { id: hideT; interval: 300; onTriggered: root.hideAll = true }
     Timer {
         id: watchdog
@@ -89,6 +105,7 @@ Scope {
             id: win
             required property var modelData
             readonly property bool ready: freeze.hasContent
+            onReadyChanged: root.checkFrozen()
             readonly property bool focused: modelData.name === root.activeScreen
             readonly property var hmon: root.monitorOf(modelData.name)
             readonly property bool ui: ready && !root.capturing

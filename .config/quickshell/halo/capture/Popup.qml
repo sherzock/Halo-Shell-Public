@@ -3,7 +3,8 @@
 //   E edit (satty; saved to capture.dir and copied) · T text (OCR, tesseract eng+spa on a 3× grey copy;
 //   the text is copied) · P pin (the old shot-pin window, a floating image on top) · S save (to capture.dir;
 //   a second S opens the folder) · Esc. Closes by itself after 8 s — not while the pointer is on it or OCR
-//   runs; every result gives another 8 s. The lilac line on top is that countdown.
+//   runs; every result gives another 8 s. The lilac line on top is that countdown. □× top right closes it
+//   (2026-12-03); Super+S again closes it too and takes the new capture.
 // Bottom right, OnDemand keyboard (click it first, then the letters work) — it never steals focus.
 // 2026-11-27: text and marks in Theme.glow, not darkGlow — the ground here is Theme.ink, so in the light
 // theme the always-white darkGlow was white on white.
@@ -128,9 +129,18 @@ Scope {
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.pin() }
                     }
+                    // close (2026-12-03): Esc did it only after a click into the popup
+                    Rectangle {
+                        anchors.right: parent.right; anchors.rightMargin: win.px(12); y: win.px(12)
+                        width: win.px(24); height: width
+                        color: xm.containsMouse ? Qt.alpha(Theme.peri, 0.25) : "transparent"
+                        border.width: 1; border.color: Qt.alpha(Theme.glow, xm.containsMouse ? 0.7 : 0.4)
+                        Text { anchors.centerIn: parent; text: "×"; font.pixelSize: win.px(16); color: Theme.glow }
+                        MouseArea { id: xm; anchors.fill: parent; anchors.margins: -win.px(4); hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Qt.quit() }
+                    }
                     Column {
                         x: th.x + th.width + win.px(14); y: win.px(16)
-                        width: parent.width - x - win.px(14)
+                        width: parent.width - x - win.px(44)
                         spacing: win.px(4)
                         Text { width: parent.width; elide: Text.ElideRight; text: root.status; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(20); font.letterSpacing: -win.px(20) * 0.04; color: Theme.glow }
                         Text { text: "png · " + (img.status === Image.Ready ? img.sourceSize.width + " × " + img.sourceSize.height : "…"); font.family: Theme.mono; font.pixelSize: win.px(11); color: Theme.soft2 }

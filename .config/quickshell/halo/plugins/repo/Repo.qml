@@ -17,7 +17,7 @@
 // Keys: Tab / ⇧Tab move between panes (branches · graph · changes) · ↑ ↓ pick · f fetch · p pull · ⇧P push ·
 //   c the commit message (Ctrl+⏎ commits) · s stage / unstage the file · a stage all · d diff (file or
 //   commit) · / search the graph · in branches: ⏎ checkout · m merge into HEAD · on a stash: ⏎ apply,
-//   x drop · Esc closes whatever is open, then the window.
+//   x drop · O back to the repo list (Esc there returns) · Esc closes whatever is open, then the window.
 // Tools (2026-11-24, later the same day — what the old viewer had and this one lacked), all in the overlay
 // over graph + right pane, all from the same backend:
 //   diff: a line cursor; s stages (or unstages, in a staged diff) the hunk under it, or only the lines
@@ -111,9 +111,30 @@ Scope {
     Process {
         id: idxP
         command: ["sh", "-c", 'cat "$HOME/.cache/hypr-launcher/repos.idx" 2>/dev/null']
-        stdout: StdioCollector { onStreamFinished: app.known = text.split("\n").filter(l => l.trim()) }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.split("\n").filter(x => x.trim() && x !== app.prevRepo)
+                app.known = app.prevRepo ? [app.prevRepo].concat(l) : l
+            }
+        }
     }
-    function pick(i) { const r = known[i]; if (!r) return; repo = r; win.title = "Repo — " + r.split("/").pop(); reload() }
+    function pick(i) { const r = known[i]; if (!r) return; prevRepo = ""; repo = r; win.title = "Repo — " + r.split("/").pop(); reload() }
+    // back to the picker (2026-12-03: there was no way to change repo without closing the window): O or the
+    // "repos" button; Esc in the picker goes back to this one. The repo shown is first in the list if the
+    // launcher's index doesn't have it.
+    property string prevRepo: ""
+    function otherRepo() {
+        if (!repo || busy) return
+        tool = ""; diff = null; confirmQ = null; inputQ = null; back = null
+        prevRepo = repo
+        st = null; rows = []; br = ({ local: [], remote: [], tags: [], stashes: [] }); stashes = []; nums = ({}); scanRes = null; sim = null
+        query = ""; leftSel = 0; rowSel = 0; fileSel = 0; pane = "graph"
+        repo = ""; win.title = "Repo"
+        known = [prevRepo]; pickSel = 0
+        idxP.running = true
+        keys.forceActiveFocus()
+    }
+    function backToRepo() { const r = prevRepo; if (!r) return; prevRepo = ""; repo = r; win.title = "Repo — " + r.split("/").pop(); reload() }
     Timer { interval: 4000; running: !!app.repo && !app.busy; repeat: true; onTriggered: app.call(["status", app.repo], (d) => { if (d && !d.error && JSON.stringify(d) !== JSON.stringify(app.st)) app.reload() }) }
 
     Process {
@@ -615,6 +636,7 @@ Scope {
         Row {
             anchors.right: parent.right; anchors.rightMargin: win.px(25); y: win.px(104)
             spacing: win.px(6)
+            HBtn { k: "O"; label: "repos"; onClicked: app.otherRepo() }
             HBtn { visible: !app.opName; k: "F"; label: "fetch"; onClicked: app.fetch() }
             HBtn { visible: !app.opName; k: "P"; label: "pull"; onClicked: app.pull() }
             HBtn { visible: !app.opName; k: "⇧P"; label: "push" + (app.st && app.st.ahead ? " " + app.st.ahead : ""); on: !!app.st && app.st.ahead > 0; onClicked: app.push() }
@@ -752,7 +774,7 @@ Scope {
                     if (k === Qt.Key_Down) app.pickSel = Math.min(app.known.length - 1, app.pickSel + 1)
                     else if (k === Qt.Key_Up) app.pickSel = Math.max(0, app.pickSel - 1)
                     else if (k === Qt.Key_Return || k === Qt.Key_Enter) app.pick(app.pickSel)
-                    else if (k === Qt.Key_Escape) Qt.quit()
+                    else if (k === Qt.Key_Escape) { if (app.prevRepo) app.backToRepo(); else Qt.quit() }
                     e.accepted = true; return
                 }
                 if (app.confirmQ) {
@@ -823,6 +845,7 @@ Scope {
                 else if (k === Qt.Key_C && shift) app.opContinue()
                 else if (k === Qt.Key_A && shift) app.opAbort()
                 else if (k === Qt.Key_U) app.openReflog()
+                else if (k === Qt.Key_O) app.otherRepo()
                 else if (k === Qt.Key_Period) app.openMenu()
                 else if (app.pane === "changes" && k === Qt.Key_H && app.fileCur && app.fileCur.list !== "new") app.openFilelog(app.fileCur.path)
                 else if (k === Qt.Key_F) app.fetch()

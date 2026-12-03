@@ -4,6 +4,9 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- capture: Super+S works while the last popup is up, no pointer in the picture, a close button
+- notifications: 4 / 3 s, an app can only shorten it, a real close button
+- repo viewer: back to the repo list (O or the 'repos' button), Esc there returns
 - check-deps --plugins=A,B; cava out of HALO's own list
 - plugins: needs — what a plugin needs that HALO doesn't
 - system panel: no 'null°C · 0.0 GHz' on machines without those sensors

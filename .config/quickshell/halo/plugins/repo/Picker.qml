@@ -13,7 +13,7 @@ Rectangle {
     visible: !picker.viewer.repo
     anchors.fill: parent
     color: Theme.ink
-    Text { x: picker.wnd.px(25); y: picker.wnd.px(48); text: "[REPO] NOT IN ONE · PICK"; font.family: Theme.mono; font.pixelSize: picker.wnd.px(10.5); font.letterSpacing: picker.wnd.px(2); color: Theme.muted }
+    Text { x: picker.wnd.px(25); y: picker.wnd.px(48); text: picker.viewer.prevRepo ? "[REPO] PICK ANOTHER" : "[REPO] NOT IN ONE · PICK"; font.family: Theme.mono; font.pixelSize: picker.wnd.px(10.5); font.letterSpacing: picker.wnd.px(2); color: Theme.muted }
     Text { x: picker.wnd.px(23); y: picker.wnd.px(58); text: "open a repo"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: picker.wnd.px(52); font.letterSpacing: -picker.wnd.px(52) * 0.05; color: Theme.glow }
     Column {
         x: picker.wnd.px(25); y: picker.wnd.px(160); width: picker.wnd.px(700)
@@ -31,5 +31,5 @@ Rectangle {
             }
         }
     }
-    Text { x: picker.wnd.px(25); y: picker.wnd.px(796); text: "↑ ↓ pick · ⏎ open · esc close"; font.family: Theme.mono; font.pixelSize: picker.wnd.px(10.5); color: Theme.soft2 }
+    Text { x: picker.wnd.px(25); y: picker.wnd.px(796); text: picker.viewer.prevRepo ? "↑ ↓ pick · ⏎ open · esc back to " + picker.viewer.prevRepo.split("/").pop() : "↑ ↓ pick · ⏎ open · esc close"; font.family: Theme.mono; font.pixelSize: picker.wnd.px(10.5); color: Theme.soft2 }
 }

@@ -370,15 +370,15 @@
     },
     "notifications.timeout": {
       "type": "int",
-      "default": 6,
+      "default": 4,
       "desc": "Show for",
-      "min": 3,
+      "min": 2,
       "max": 30,
       "section": "Notifications"
     },
     "notifications.timeout_low": {
       "type": "int",
-      "default": 4,
+      "default": 3,
       "desc": "Low priority show for",
       "min": 2,
       "max": 30,

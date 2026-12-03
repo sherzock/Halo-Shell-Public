@@ -5,8 +5,9 @@
 // Kept from the old rice:
 //   - org.freedesktop.Notifications server: actions, inline reply, images, body markup, hint
 //     x-canonical-private-synchronous (replaces the previous one of the same app + value)
-//   - popups: 6 s, low 4 s (settings.json notifications.timeout / timeout_low; 10 / 5 until 2026-11-25,
-//     shortened at the user's request), critical until closed;
+//   - popups: 4 s, low 3 s (settings.json notifications.timeout / timeout_low; 10 / 5 until 2026-11-25, 6 / 4
+//     until 2026-12-03, shortened at the user's request; an app can ask for less, not more), critical until
+//     closed; the □× on each card closes it (a popup goes to the centre, in the centre it's dismissed);
 //     hover (or typing a reply) pauses the drain; click = default action
 //   - do not disturb (~/.local/state/hypr-notifications/dnd, shared with the old rice), quiet hours
 //     (notifications.quiet {enabled, from, to}) and fullscreen (notifications.dnd_fullscreen): only
@@ -198,11 +199,14 @@ Scope {
         const m = Math.floor((now - t) / 60000)
         return m < 1 ? "now" : m < 60 ? m + " min" : m < 1440 ? Qt.formatTime(new Date(t), "h:mm") : Qt.formatDate(new Date(t), "MMM d")
     }
+    // 2026-12-03 (they stayed too long): an app's own expire time (seconds in Quickshell) can only make it
+    // shorter than the setting, never longer; the defaults went 6 / 4 → 4 / 3 s
     function timeoutFor(n) {
         if (n.urgency === NotificationUrgency.Critical) return 0
-        if (n.expireTimeout > 0) return n.expireTimeout * 1000
-        return (n.urgency === NotificationUrgency.Low ? ncfg.timeout_low || 4 : ncfg.timeout || 6) * 1000
+        const mine = (n.urgency === NotificationUrgency.Low ? ncfg.timeout_low || 3 : ncfg.timeout || 4) * 1000
+        return n.expireTimeout > 0 ? Math.min(mine, n.expireTimeout * 1000) : mine
     }
+    function closePopup(id) { popups.drop(id) }
     function quickReply() {
         if (privateMode) return
         const n = list.slice().reverse().find(x => x.hasInlineReply === true)
@@ -429,17 +433,26 @@ Scope {
                     Label {
                         id: head
                         caps: false; size: 10; trackingEm: 0.02
-                        width: parent.width - Theme.s(20); elide: Text.ElideRight
+                        width: parent.width - Theme.s(30); elide: Text.ElideRight
                         text: (card.notif ? card.notif.appName || "notification" : card.snap.app || "notification").toLowerCase() + " · " + (card.notif ? root.ago(card.notif.id) : "now")
                     }
-                    Text {
+                    // close (2026-12-03: was a bare 13 px "×" nobody saw): a popup only leaves the screen — it stays
+                    // in the centre, like when its time runs out; in the centre it dismisses
+                    Rectangle {
                         anchors.right: parent.right
                         anchors.verticalCenter: head.verticalCenter
-                        text: "×"; font.pixelSize: Theme.s(13); color: Theme.glow
+                        width: Theme.s(22); height: width
+                        color: xm.containsMouse ? Qt.alpha(Theme.peri, 0.25) : "transparent"
+                        border.width: 1; border.color: Qt.alpha(Theme.glow, xm.containsMouse ? 0.7 : 0.35)
+                        Text { anchors.centerIn: parent; text: "×"; font.pixelSize: Theme.s(15); color: Theme.glow }
                         MouseArea {
-                            anchors.fill: parent; anchors.margins: -Theme.s(6)
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { if (card.notif) card.notif.dismiss() }
+                            id: xm
+                            anchors.fill: parent; anchors.margins: -Theme.s(4)
+                            hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (card.popup && card.notif) root.closePopup(card.notif.id)
+                                else if (card.notif) card.notif.dismiss()
+                            }
                         }
                     }
                 }
