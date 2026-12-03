@@ -16,7 +16,9 @@ pointer() { hyprctl eval "hl.config({ cursor = { invisible = $1 } })" >/dev/null
 trap 'pointer false' EXIT
 pointer true
 before="$(cliphist list 2>/dev/null | head -n1 | cut -f1)"
-SHOT_UI=frame SHOT_ACTION="${1:-copy}" SHOT_MODE="${2:-region}" quickshell -n -p "$QML" >/dev/null 2>&1
+# 9>&-: only this script holds the lock. The frame's children inherited it before (2026-12-03): wl-copy stays
+# alive as the clipboard's owner after the capture, and kept Super+S locked until something else was copied
+SHOT_UI=frame SHOT_ACTION="${1:-copy}" SHOT_MODE="${2:-region}" quickshell -n -p "$QML" >/dev/null 2>&1 9>&-
 pointer false
 sleep 0.3   # cliphist stores the new entry through wl-paste --watch
 top="$(cliphist list 2>/dev/null | head -n1)"

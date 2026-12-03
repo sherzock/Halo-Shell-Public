@@ -4,6 +4,7 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- capture: Super+S right after a capture works again
 - repo viewer: 'o repos' in the footer's key hints
 - capture: Super+S works while the last popup is up, no pointer in the picture, a close button
 - notifications: 4 / 3 s, an app can only shorten it, a real close button
