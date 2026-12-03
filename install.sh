@@ -52,7 +52,16 @@ backup() {   # backup PATH-FROM-HOME
   ((${#before[@]})) && echo "  your edited ~/$1 → backup (HALO's new one replaces it)"
   true
 }
-sum() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
+# a link counts by where it points (2026-12-03: waybar/scripts is a link to a folder, and sha256sum of a folder
+# failed and stopped the install)
+sum() { if [[ -L $1 ]]; then printf 'link:%s' "$(readlink "$1")" | sha256sum | cut -d' ' -f1; else sha256sum "$1" 2>/dev/null | cut -d' ' -f1; fi; }
+same() { if [[ -L $1 || -L $2 ]]; then [[ -L $1 && -L $2 && "$(readlink "$1")" == "$(readlink "$2")" ]]; else cmp -s "$1" "$2"; fi; }
+# PATH-FROM-HOME reached through a link (a folder that became a link): it isn't that file any more, it's the
+# file the link leads to, which this install owns under its own name — never remove or back it up by this one
+via_link() {
+  local rel; rel=$(dirname "$1"); [[ $rel == . || ! -d "$HOME/$rel" ]] && return 1
+  [[ "$(cd "$HOME/$rel" && pwd -P)" != "$(cd "$HOME" && pwd -P)/$rel" ]]
+}
 declare -A before=()                  # what the previous install put there (empty on a first install)
 if [[ -s $MANIFEST ]]; then
   while read -r h p; do before["$p"]="$h"; done < "$MANIFEST"
@@ -76,16 +85,19 @@ while IFS= read -r -d '' f; do
   now["$f"]=1
   manifest+="$(sum "$REPO/$f")  $f"$'\n'
   if [[ -e "$HOME/$f" || -L "$HOME/$f" ]]; then
-    cmp -s "$REPO/$f" "$HOME/$f" && continue
+    same "$REPO/$f" "$HOME/$f" && continue
     ((${#before[@]})) && userfile "$f" && continue      # an update: it's yours now
     if untouched "$f"; then updated=$((updated + 1)); else backup "$f"; fi
   else copied=$((copied + 1)); fi
   run mkdir -p "$HOME/$(dirname "$f")"
+  # a link replaces what is there (cp -a onto a link to a folder would put the copy inside that folder)
+  if [[ -L "$REPO/$f" ]]; then run ln -sfn "$(readlink "$REPO/$f")" "$HOME/$f"; continue; fi
   run cp -a "$REPO/$f" "$HOME/$f"
 done < <(git -C "$REPO" ls-files -z)
 # files the previous HALO had and this one doesn't (a stale .qml would still be loaded by its folder)
 for f in "${!before[@]}"; do
   [[ -n ${now[$f]:-} || ! -e "$HOME/$f" ]] && continue
+  via_link "$f" && continue
   if untouched "$f"; then run rm -f "$HOME/$f"; else backup "$f"; fi
   removed=$((removed + 1))
   ((DRY)) || rmdir -p --ignore-fail-on-non-empty "$(dirname "$HOME/$f")" 2>/dev/null || true

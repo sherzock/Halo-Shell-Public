@@ -33,7 +33,8 @@ STATE="$HOME/.local/state/halo"
 MANIFEST="$STATE/manifest"
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 OUT="$HOME/halo-uninstalled-$(date +%Y%m%d-%H%M%S)"
-sum() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
+# as install.sh: a link counts by where it points (2026-12-03)
+sum() { if [[ -L $1 ]]; then printf 'link:%s' "$(readlink "$1")" | sha256sum | cut -d' ' -f1; else sha256sum "$1" 2>/dev/null | cut -d' ' -f1; fi; }
 SRC="$(grep -s '^source=' "$STATE/install" | cut -d= -f2- || true)"   # the repo it was installed from
 [[ -f $HERE/install.sh ]] && SRC="$HERE"
 
