@@ -20,8 +20,8 @@
 // scrolls (Keys is longer than the screen) and follows the chosen row.
 // Plugins (2026-12-03, 11th section, key -): the installed plugins with their switch (Del uninstalls one HALO
 // ships, after asking), HALO's plugins not installed with an install button, broken folders with the reason.
-// Each enabled plugin with settings adds its own section after it (plugin.json "settings", saved as
-// plugins.ID.KEY); off or uninstalled, the section and its keys are gone. Bar modules of plugins move in BAR MODULES.
+// The second column holds the settings of every enabled plugin, a group each (plugin.json "settings", saved as
+// plugins.ID.KEY); off or uninstalled, its group and keys are gone. Bar modules of plugins move in BAR MODULES.
 // Calendars (2026-11-30): Region → CALENDARS lists every calendar (⏎ / ← → show or hide it, Del removes an .ics
 // one after asking) and "Add a calendar" takes an iCal link: agenda-backend.py add-url downloads it first and
 // only keeps it if it is a calendar. The links stay in ~/.config/hypr/calendars.txt (private, never tracked).
@@ -290,30 +290,19 @@ Scope {
             { w: "button", id: "plugscan", label: "Look again", btn: "rescan", act: () => root.plugRun(["sync"], "plugins read again") },
             { w: "info", id: "plugnew", label: "Start one", value: () => "halo plugin new NAME" } ] }
         const broken = Plugins.bad.length ? [{ label: "NOT LOADED", rows: Plugins.bad.map(b => ({ w: "info", id: "bad:" + b.id, label: b.id, value: () => b.error })) }] : []
-        return [[{ label: "INSTALLED · DEL UNINSTALLS", rows: inst }],
-                (avail.length ? [{ label: "FROM HALO", rows: avail }] : []).concat([tools]).concat(broken)]
+        // the settings of every enabled plugin, one group each, in the second column (2026-12-03, the user's call:
+        // all in this tab, not a section per plugin); off or uninstalled, its group and keys are gone
+        const sets = Plugins.list.filter(p => p.enabled && p.settings.length).map(p => ({ label: p.name.toUpperCase(),
+            rows: p.settings.map(st => ({ k: "plugins." + p.id + "." + st.key,
+                w: st.type === "bool" ? "toggle" : st.type, label: st.label || st.key, values: st.values, labels: st.labels,
+                step: st.step, fmt: st.unit ? (v => v + " " + st.unit) : undefined })) }))
+        return [[{ label: "INSTALLED · DEL UNINSTALLS", rows: inst }].concat(avail.length ? [{ label: "FROM HALO", rows: avail }] : []).concat([tools]).concat(broken),
+                sets.length ? sets : [{ label: "SETTINGS", rows: [{ w: "info", id: "noplugset", label: "No settings", value: () => "the plugins that are on have none" }] }]]
     }
     function uninstallPlug(r) {
         if (!r.bundled) { toast = "your own plugin: delete its folder to remove it"; return }
         ask("Uninstall " + r.label + "? Its settings go with it; you can install it again.", () => root.plugRun(["uninstall", r.plug], r.label + " uninstalled"))
     }
-    // a section for each enabled plugin that has settings, after Plugins: the settings come and go with it
-    readonly property var plugSections: Plugins.list.filter(p => p.enabled && p.settings.length).map(p => ({
-        title: p.name, sub: "plugin · " + (p.description || p.id), plugin: p.id,
-        cols: [[{ label: "SETTINGS", rows: p.settings.map(st => ({ k: "plugins." + p.id + "." + st.key,
-            w: st.type === "bool" ? "toggle" : st.type, label: st.label || st.key, values: st.values, labels: st.labels, step: st.step,
-            fmt: st.unit ? (v => v + " " + st.unit) : undefined })) }]] }))
-    function moveRow(r, dir) {   // shift ↑ ↓ / the arrows: true when it moved (the selection follows it)
-        if (!r) return false
-        if (r.w === "module") return moveMod(r, dir)
-        if (r.w !== "order") return false
-        const o = hubOrder(), i = o.indexOf(r.tab), j = i + dir
-        if (i < 0 || j < 0 || j >= o.length) return false
-        o.splice(i, 1); o.splice(j, 0, r.tab)
-        set("hub.order", o)
-        return true
-    }
-    function gb(b) { return Math.round((b || 0) / 1073741824) }
 
     // ---------- formats ----------
     function mins(v) { if (!v) return "off"; const m = v / 60; return (Number.isInteger(m) ? m : m.toFixed(1)) + " min" }
@@ -585,8 +574,8 @@ Scope {
                 { w: "button", label: "Import settings", btn: "import…", act: () => Quickshell.execDetached(["bash", root.backend, "import"]) },
                 { w: "button", label: "Reset everything", btn: "reset…", danger: true, act: () => root.ask("Reset every setting to the HALO defaults? Your export stays.", () => Quickshell.execDetached(["bash", root.backend, "reset-all"])) } ] }] ] },
         { title: "Keys", sub: "every shortcut, your way", keys: true, cols: root.keyCols },
-        { title: "Plugins", sub: "install, switch, uninstall", cols: root.plugCols() }
-    ].concat(plugSections)
+        { title: "Plugins", sub: "install, switch, set up", cols: root.plugCols() }
+    ]
     readonly property var cur: sections[sec]
     // the section list's row pitch (mockup px): 40, tighter once plugin sections would reach the footer (2026-12-03)
     readonly property real navStep: Math.min(40, 580 / Math.max(1, sections.length))

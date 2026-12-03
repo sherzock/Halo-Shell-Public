@@ -386,7 +386,7 @@ and one real image, nothing that runs.
 The clock, now playing with synced lyrics, the commit grid, the bar's audio visualizer (with the music screen it
 opens) and the repo viewer are plugins: installed by default, and Settings → Plugins switches each one off or
 uninstalls it (Del) — gone means gone: no code loaded, no key bound, no settings left. HALO also ships an
-autoclicker you can install from there. A plugin with settings gets its own section in Settings while it's on.
+autoclicker you can install from there. A plugin's settings show in that same tab while it's on.
 
 `halo plugin new "Load"` makes `~/.config/halo/plugins/load/` with a working bar module to start from
 (`--desktop` for a desktop widget). A plugin is a folder with `plugin.json` and its QML: a bar module, a desktop

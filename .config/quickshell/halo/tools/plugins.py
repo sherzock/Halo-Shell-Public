@@ -27,7 +27,7 @@ plugin adds lives there and goes when it is uninstalled or off: nothing of it st
    "rules":   [{"title": "^(Repo.*)$", "class": "^(org.quickshell)$", "float": true, "size": "1760 1060", "center": true}]  for its app's window
    "settings":[{"key": "lyrics", "type": "bool"|"seg"|"text"|"slider", "default": …, "label": "…",
                 "values": […], "labels": {…}, "min": 0, "max": 10, "step": 1}]
-              → a Settings section of its own while installed and on; saved as plugins.ID.KEY
+              → shown in Settings → Plugins while installed and on; saved as plugins.ID.KEY
    "handles": ["island-music"]}                                    jobs the shell hands to whoever has them
 A bar item may set `away: true` (nothing to show now): its slot takes no room.
 Old manifests ({"kind": "bar"|"desktop", "entry": "Main.qml"}) still load.
