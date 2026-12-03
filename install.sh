@@ -105,9 +105,11 @@ deps="$HALO_SRC/tools/check-deps.sh"
 # pm_install PKG… — through this distro's package manager (sudo); false if it stopped
 pm_install() {
   local pmcmd; read -ra pmcmd <<<"$PM_INSTALL"
-  ((YES)) && [[ -n $PM_YES ]] && pmcmd+=("$PM_YES")   # --yes: the package manager doesn't ask either
+  # it runs only after a yes (to the question, which shows the line, or --deps --yes): the package manager
+  # doesn't ask a second time
+  [[ -n $PM_YES ]] && pmcmd+=("$PM_YES")
   [[ $PM == apt ]] && run sudo apt update
-  run "${pmcmd[@]}" "$@" || { echo "  (the package manager stopped; what it did install stays — the check below says what's left)"; return 1; }
+  run "${pmcmd[@]}" "$@" || { echo "  (the package manager stopped; what it did install stays)"; return 1; }
 }
 depsok=1; bash "$deps" --cmd || depsok=0
 mapfile -t need < <(bash "$deps" --pkgs req)
