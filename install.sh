@@ -66,7 +66,8 @@ userfile() { case "$1" in .config/hypr/setups.json|.config/hypr/hypridle.conf) r
 # 2026-12-03: the backends moved to quickshell/halo/backends and waybar/scripts became a link to them. A HALO from
 # before has it as a folder: it goes to the backup (anything of yours in it stays there), the link takes its place
 if [[ -d "$HOME/.config/waybar/scripts" && ! -L "$HOME/.config/waybar/scripts" ]]; then
-  backup ".config/waybar/scripts"; echo "  ~/.config/waybar/scripts → the backup: the backends live in ~/.config/quickshell/halo/backends now"
+  run mkdir -p "$BACKUP/.config/waybar"; run mv "$HOME/.config/waybar/scripts" "$BACKUP/.config/waybar/scripts"; backed=$((backed + 1))
+  echo "  ~/.config/waybar/scripts → the backup: the backends live in ~/.config/quickshell/halo/backends now"
 fi
 declare -A now=()
 manifest=""
