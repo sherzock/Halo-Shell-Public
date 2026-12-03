@@ -117,6 +117,7 @@ if [[ -n $PM_INSTALL ]] && ((${#need[@]} + ${#extra[@]})); then
 fi
 if ((${#take[@]})); then
   read -ra pmcmd <<<"$PM_INSTALL"
+  ((YES)) && [[ -n $PM_YES ]] && pmcmd+=("$PM_YES")   # --yes: the package manager doesn't ask either
   [[ $PM == apt ]] && run sudo apt update
   run "${pmcmd[@]}" "${take[@]}" || echo "  (the package manager stopped; what it did install stays — the check below says what's left)"
   ((DRY)) || { echo; depsok=1; bash "$deps" || depsok=0; }

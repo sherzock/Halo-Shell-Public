@@ -4,6 +4,7 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- install.sh --yes --deps: the package manager doesn't ask either (--noconfirm, -y…)
 - system panel: an unknown GPU (a VM's) isn't 'integrated'
 - hints without pacman; privacy root setup installs through any distro's manager
 - updates and package count on any distro; rice update without yay

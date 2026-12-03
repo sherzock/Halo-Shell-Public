@@ -1,6 +1,7 @@
 # shellcheck shell=bash disable=SC2034  # sourced: the variables are for the scripts that source it
 # distro.sh — which Linux this is, its package manager and its GPUs (2026-12-03). Sourced, never run:
 #   . "$HALO/tools/distro.sh"; halo_distro     → DISTRO_ID DISTRO_NAME DISTRO_FAMILY PM PM_INSTALL PM_UPGRADE
+#                                                PM_YES (the manager's own "don't ask" flag, for install.sh --yes)
 #   halo_pkg CMD ARCHPKG                       → the package (or install token) for CMD on this family:
 #                                                "" = not in its repos, "-" = not needed here
 #   halo_family_notes                          → where this family gets what its repos lack (lines)
@@ -27,6 +28,7 @@ halo_distro() {
     *" alpine "*) DISTRO_FAMILY=alpine ;;
     *) DISTRO_FAMILY=other ;;
   esac
+  case $DISTRO_FAMILY in arch) PM_YES=--noconfirm ;; suse) PM_YES=--no-confirm ;; fedora|debian|void) PM_YES=-y ;; *) PM_YES="" ;; esac
   case $DISTRO_FAMILY in
     arch)   PM=pacman;      PM_INSTALL="sudo pacman -S --needed"; PM_UPGRADE="sudo pacman -Syu" ;;
     fedora) PM=dnf;         PM_INSTALL="sudo dnf install --skip-unavailable";      PM_UPGRADE="sudo dnf upgrade --refresh" ;;
