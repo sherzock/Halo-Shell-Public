@@ -86,5 +86,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # Pages has to be switched on once in the repo (Settings → Pages → Source: GitHub Actions); while it's off the
+      # deploy got a 404 and the whole run went red (2026-12-03) — now it says so and skips
+      - id: enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if curl -fsS -o /dev/null -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/pages"; then
+            echo "on=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Pages is off for this repo (Settings → Pages → Source: GitHub Actions): the gallery isn't published"
+          fi
       - id: deploy
+        if: steps.enabled.outputs.on == '1'
         uses: actions/deploy-pages@v4
