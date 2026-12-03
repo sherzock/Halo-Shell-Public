@@ -665,7 +665,7 @@ Scope {
         }
         Text {
             anchors.right: parent.right; anchors.rightMargin: win.px(25); y: win.px(796)
-            text: (app.undo ? "ctrl z undo " + app.undo.label + " · " : "") + ". actions · u recovery · c commit · tab panes · esc close"
+            text: (app.undo ? "ctrl z undo " + app.undo.label + " · " : "") + ". actions · u recovery · c commit · o repos · tab panes · esc close"
             font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.soft2
         }
 
