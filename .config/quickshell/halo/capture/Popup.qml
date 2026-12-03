@@ -35,7 +35,7 @@ Scope {
         onExited: (code) => { if (code === 127) root.status = "no editor: install satty"; else Qt.quit() }
     }
     function ocr() { if (busy) return; busy = true; status = "reading text…"; ocrText = ""; ocrP.running = true }
-    function pin() { Quickshell.execDetached(["sh", "-c", 'SHOT_FILE="$1" exec quickshell -n -p "$HOME/.config/quickshell/halo/capture/pin/shell.qml"', "sh", file]); Qt.quit() }
+    function pin() { Quickshell.execDetached(["sh", "-c", 'SHOT_FILE="$1" exec quickshell -n -p "$2"', "sh", file, Sys.halo + "/capture/pin/shell.qml"]); Qt.quit() }
     function save() {
         if (savedPath) { Quickshell.execDetached(["xdg-open", saveDir]); Qt.quit(); return }
         const dest = saveDir + "/screenshot-" + stamp + ".png"

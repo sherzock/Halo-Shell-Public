@@ -52,7 +52,7 @@ Scope {
                 Behavior on opacity { NumberAnimation { duration: root.leaving ? 500 : 1200; easing.type: Easing.InOutQuad } }
                 Binding on opacity { when: root.leaving; value: 0 }
 
-                Rectangle { anchors.fill: parent; color: "#000000" }
+                Rectangle { anchors.fill: parent; color: Theme.black }
                 Grain { anchors.fill: parent; t: amb.t; strength: 0.12 }
 
                 Item {
@@ -79,7 +79,7 @@ Scope {
                             color: Theme.darkGlow
                         }
                     }
-                    RingBubble { x: ecl.x + ecl.width + win.px(18); y: ecl.y + win.px(8) - win.px(8) * amb.wave(5); size: win.px(14); strokeAlpha: 1; tone: "#efeaff" }
+                    RingBubble { x: ecl.x + ecl.width + win.px(18); y: ecl.y + win.px(8) - win.px(8) * amb.wave(5); size: win.px(14); strokeAlpha: 1; tone: Theme.bubble }
                     Crescent { x: ecl.x - win.px(52); y: ecl.y + ecl.height * 0.62 - win.px(8) * amb.wave(6, 1); size: win.px(32) }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter

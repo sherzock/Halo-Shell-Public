@@ -64,7 +64,9 @@ power() {
   [[ "$(cat "$GPU_PCI/power/runtime_status" 2>/dev/null)" == active ]] && gpu=true
   if [[ "$gpu" == true ]]; then
     procs="$(for p in /proc/[0-9]*; do
-               ls -l "$p/fd" 2>/dev/null | grep -q '/dev/nvidia[0-9]' && cat "$p/comm" 2>/dev/null
+               for fd in "$p"/fd/*; do   # any open /dev/nvidiaN (was ls | grep)
+                 [[ $(readlink "$fd" 2>/dev/null) == /dev/nvidia[0-9]* ]] && { cat "$p/comm" 2>/dev/null; break; }
+               done
              done | sort -u | jq -R . | jq -cs .)"
   fi
   [[ -f "${XDG_RUNTIME_DIR:-/tmp}/game-mode" ]] && game=true

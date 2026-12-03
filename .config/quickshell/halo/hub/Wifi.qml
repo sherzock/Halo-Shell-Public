@@ -99,10 +99,10 @@ FocusScope {
         pvProc.command = ["bash", vpnBackend].concat(args)
         pvProc.running = true
     }
-    Process {
+    Proc { part: "hub";
         id: pvState
         command: ["bash", v.vpnBackend, "state"]
-        stdout: StdioCollector { onStreamFinished: { try { v.pv = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { v.pv = JSON.parse(text) } catch (e) { pvState.bad(e, text) } } }
     }
     Process {
         id: pvProc

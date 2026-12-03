@@ -205,6 +205,17 @@ Scope {
         if (i < 0) h.push(r.mod); else h.splice(i, 1)
         set("bar.hidden", h)
     }
+    function moveRow(r, dir) {   // shift ↑ ↓ / the arrows: true when it moved (the selection follows it)
+        if (!r) return false
+        if (r.w === "module") return moveMod(r, dir)
+        if (r.w !== "order") return false
+        const o = hubOrder(), i = o.indexOf(r.tab), j = i + dir
+        if (i < 0 || j < 0 || j >= o.length) return false
+        o.splice(i, 1); o.splice(j, 0, r.tab)
+        set("hub.order", o)
+        return true
+    }
+    function gb(b) { return Math.round((b || 0) / 1073741824) }
     function moveMod(r, dir) {   // true when it moved (the selection follows it)
         if (!r || !r.zone) return false
         const o = modOrder(r.zone), i = o.indexOf(r.mod), j = i + dir
@@ -273,7 +284,7 @@ Scope {
     function plugRun(args, done) {
         if (plugP.running) return
         plugP.done = done
-        plugP.command = ["python3", Sys.home + "/.config/quickshell/halo/tools/plugins.py"].concat(args)
+        plugP.command = ["python3", Sys.tools + "/plugins.py"].concat(args)
         plugP.running = true
     }
     function plugParts(p) { return ["bar", "desktop", "panel", "app"].filter(k => !!p[k]).join(" + ") }
@@ -344,7 +355,7 @@ Scope {
     }
     property string capture: ""     // the desc whose new keys we wait for
     property var hyprBinds: []      // hyprctl binds -j, for the "already in use" check
-    Process { id: hbP; command: ["hyprctl", "binds", "-j"]; stdout: StdioCollector { onStreamFinished: { try { root.hyprBinds = JSON.parse(text) } catch (e) { root.hyprBinds = [] } } } }
+    Proc { part: "settings"; id: hbP; command: ["hyprctl", "binds", "-j"]; stdout: StdioCollector { onStreamFinished: { try { root.hyprBinds = JSON.parse(text) } catch (e) { root.hyprBinds = [] } } } }
     function startCapture(r) {
         capture = r.desc; toast = ""
         hbP.running = false; hbP.running = true

@@ -149,7 +149,7 @@ Scope {
     }
     function loadHistory() {
         let h = []
-        try { h = JSON.parse(histFile.text()).items || [] } catch (e) {}
+        try { h = JSON.parse(histFile.text()).items || [] } catch (e) { Sys.unreadable("notifications", histFile.path, histFile.text(), e) }
         const arr = h.map((e, i) => mkArchived(e, i))
         const a = Object.assign({}, arrived)
         for (const n of arr) a[n.id] = n.archivedAt
@@ -379,7 +379,7 @@ Scope {
             anchors.fill: parent
             padding: 0
             fill: card.popup ? Qt.alpha(Theme.panelFill, 0.86) : card.selected ? Theme.hover : "transparent"
-            borderColor: card.critical ? "#ff8a80" : card.selected ? Theme.lilac : card.popup ? Qt.alpha(Theme.glow, 0.42) : Theme.hairline
+            borderColor: card.critical ? Theme.alarmMid : card.selected ? Theme.lilac : card.popup ? Qt.alpha(Theme.glow, 0.42) : Theme.hairline
             overshoot: card.popup
         }
         HoverHandler { id: hover }
@@ -406,7 +406,7 @@ Scope {
                         anchors.centerIn: parent
                         text: (card.notif && card.notif.appName ? card.notif.appName : card.snap.app || "?").charAt(0).toUpperCase()
                         font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: Theme.s(12)
-                        color: "#0b0a16"
+                        color: Theme.onOrb
                     }
                 }
                 Image {
@@ -454,7 +454,7 @@ Scope {
                     visible: text !== ""
                     width: parent.width
                     size: 18; lineHeight: 1.0
-                    color: Theme.light ? Theme.soft : "#e8e6fa"
+                    color: Theme.light ? Theme.soft : Theme.darkBright
                     text: card.masked ? "" : card.notif ? card.notif.body || "" : card.snap.body
                     textFormat: Text.StyledText
                     linkColor: Theme.lilac
@@ -523,7 +523,7 @@ Scope {
             Rectangle {
                 height: parent.height
                 width: parent.width * (card.timeout > 0 ? card.remaining : (card.critical ? 1 : 0))
-                color: card.critical ? "#ff8a80" : Theme.lilac
+                color: card.critical ? Theme.alarmMid : Theme.lilac
             }
         }
     }

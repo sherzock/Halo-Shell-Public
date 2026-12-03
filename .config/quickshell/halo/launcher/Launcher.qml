@@ -152,7 +152,7 @@ Scope {
     readonly property string ws: Sys.scripts + "/"
     readonly property string hs: Sys.hyprScripts + "/"
     // HALO's own tools (2026-11-30: screenshot / repo viewer ran the old rice's hypr/scripts launchers)
-    readonly property string ht: Sys.home + "/.config/quickshell/halo/tools/"
+    readonly property string ht: Sys.tools + "/"
     // fn: done inside HALO (no process); cmd: through Hyprland
     readonly property var actions: [
         { title: "wifi toggle", kw: "wireless network on off", cmd: ws + "wifi-toggle.sh" },
@@ -207,7 +207,7 @@ Scope {
 
     // ---------- open windows ----------
     property var windows: []
-    Process {
+    Proc { part: "launcher";
         id: winProc
         command: ["hyprctl", "clients", "-j"]
         stdout: StdioCollector {
@@ -225,7 +225,7 @@ Scope {
     // ---------- clipboard (cliphist) ----------
     property var clipItems: []
     property var clipGone: []
-    Process {
+    Proc { part: "launcher"; quietExit: true;
         id: clipProc
         command: ["cliphist", "list"]
         stdout: StdioCollector {
@@ -545,7 +545,7 @@ Scope {
                             text: root.cur && root.cur.type !== "none" ? root.tagOf(root.cur) : "NONE"
                             font.family: Theme.mono; font.pixelSize: win.px(10.5)
                             font.letterSpacing: Theme.tracking(0.3, win.px(10.5))
-                            color: "#c9c6e6"
+                            color: Theme.darkSoft2
                         }
                         Text {
                             visible: !!root.cur && root.cur.type === "calc"
@@ -579,7 +579,7 @@ Scope {
                             text: root.cur ? root.cur.sub || "" : ""
                             font.family: Theme.mono; font.pixelSize: win.px(10)
                             wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-                            color: "#a9a6c8"
+                            color: Theme.darkMuted
                         }
                     }
                 }
@@ -646,7 +646,7 @@ Scope {
                         visible: field.text === ""
                         text: root.mode === "clip" ? "search the clipboard" : "type, or a prefix"
                         font: field.font
-                        color: Theme.light ? Qt.alpha(Theme.glow, 0.35) : "#6f6c8f"
+                        color: Theme.light ? Qt.alpha(Theme.glow, 0.35) : Theme.darkDim
                     }
                     Keys.onPressed: (e) => {
                         if (root.konamiKey(e.key)) { e.accepted = true; return }
@@ -766,7 +766,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: root.boxOf(row.r)
                                 font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: win.px(13)
-                                color: row.on ? "#0b0a16" : Theme.glow
+                                color: row.on ? Theme.onOrb : Theme.glow
                             }
                         }
                         Column {
@@ -798,7 +798,7 @@ Scope {
                                 text: root.tagOf(row.r)
                                 font.family: Theme.mono; font.pixelSize: win.px(10)
                                 font.letterSpacing: Theme.tracking(0.14, win.px(10))
-                                color: Theme.light ? Theme.soft : "#e8e6fa"
+                                color: Theme.light ? Theme.soft : Theme.darkBright
                             }
                         }
                         MouseArea {

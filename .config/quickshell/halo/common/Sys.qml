@@ -22,6 +22,10 @@ Singleton {
     readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     readonly property string scripts: home + "/.config/waybar/scripts"     // historical name: the backends
     readonly property string hyprScripts: home + "/.config/hypr/scripts"
+    // HALO's own tools (2026-12-03): found from this file, so a HALO installed or tried elsewhere (quickshell -p,
+    // a copy) runs its own copy and not ~/.config/quickshell/halo's
+    readonly property string halo: String(Qt.resolvedUrl("..")).replace(/^file:\/\//, "").replace(/\/$/, "")
+    readonly property string tools: halo + "/tools"
 
     // ---- state files in $XDG_RUNTIME_DIR (2026-11-26): FileView.watchChanges misses a file that is created
     // later or replaced by rename (how the backends write them), so parts polled them every 2–3 s. One watch
@@ -43,7 +47,8 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { try { sys.settings = JSON.parse(text()) } catch (e) {} }
+        // a typo while editing by hand keeps the last good settings and says so
+        onLoaded: { try { sys.settings = JSON.parse(text()) } catch (e) { if (text().trim()) sys.problem("shell", "settings.json is not valid JSON: the last good settings stay", String(e)) } }
     }
     function cfg(section) { return settings[section] || {} }
 
@@ -100,6 +105,14 @@ Singleton {
         console.warn("[halo] " + part + ": " + what + (d ? " — " + d : ""))
         Quickshell.execDetached(["sh", "-c", 'f="$1/halo-problems.log"; printf "%s\t%s\t%s\t%s\n" "$(date +%T)" "$2" "$3" "$4" >> "$f"; tail -n 200 "$f" > "$f.t" && mv "$f.t" "$f"',
                                  "sh", run, String(part), String(what), d])
+    }
+    // a data file that doesn't parse (2026-12-03): the part starts empty and its next save would write over it, so
+    // a copy goes next to it (FILE.broken-DATE) before that can happen, and it shows in `halo problems`. A missing
+    // or empty file is just "nothing yet" and says nothing.
+    function unreadable(part, path, text, err) {
+        if (String(text || "").trim() === "") return
+        problem(part, path.replace(home, "~") + " is not valid JSON: a copy was kept as .broken-…", String(err))
+        Quickshell.execDetached(["sh", "-c", 'cp -n "$1" "$1.broken-$(date +%F-%H%M%S)"', "sh", path])
     }
     function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
     function script(name, ...args) { Quickshell.execDetached([scripts + "/" + name].concat(args)) }

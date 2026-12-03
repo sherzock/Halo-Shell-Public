@@ -4,6 +4,7 @@
 # workspace of its own (your windows are moved out of sight), no pointer; everything is put back at the end. ~2 min per mode — don't touch anything.
 # Play a song with synced lyrics first (desktop lyrics, the island, cava, the music screen).
 # The video: tools/readme-video.sh.
+# shellcheck disable=SC2034  # read by readme-lib.sh
 READ_ME_MAX=720   # both modes take ~5 min; past 12 the watchdog ends the run and puts everything back
 source "$(dirname "$(readlink -f "$0")")/readme-lib.sh"
 OUT="$HALO/docs/readme"

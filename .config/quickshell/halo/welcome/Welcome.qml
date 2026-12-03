@@ -236,7 +236,7 @@ Scope {
             anchors.fill: parent
             opacity: root.open ? root.enter : 1 - Math.min(1, Math.max(0, (root.leaveT - 0.45) / 0.3))
 
-            Rectangle { anchors.fill: parent; color: "#000000" }
+            Rectangle { anchors.fill: parent; color: Theme.black }
             Grain { anchors.fill: parent; t: amb.t; strength: 0.16 }
             MouseArea { anchors.fill: parent; onClicked: root.hide() }
 
@@ -250,13 +250,13 @@ Scope {
                     id: bloom
                     anchors.centerIn: parent
                     width: win.px(520) * 0.70 / 0.70
-                    color: "#8f8cff"
+                    color: Theme.peri2
                     strength: 0.9
                     falloff: 0.72
                     scale: 0.05
                     opacity: 0
-                    Glow { anchors.centerIn: parent; width: parent.width * 0.45; color: "#e4e1ff"; strength: 1; falloff: 1 }
-                    Glow { anchors.centerIn: parent; width: parent.width * 0.16; color: "#ffffff"; strength: 1; falloff: 1 }
+                    Glow { anchors.centerIn: parent; width: parent.width * 0.45; color: Theme.orbHalo; strength: 1; falloff: 1 }
+                    Glow { anchors.centerIn: parent; width: parent.width * 0.16; color: Theme.white; strength: 1; falloff: 1 }
                 }
                 Connections {
                     target: root
@@ -275,14 +275,14 @@ Scope {
                 RingBubble {
                     readonly property real a: 2 * Math.PI * amb.phase(16)
                     x: win.px(150) * Math.cos(a) - width / 2; y: win.px(150) * Math.sin(a) - height / 2
-                    size: win.px(30); strokeAlpha: 1; tone: "#efeaff"
+                    size: win.px(30); strokeAlpha: 1; tone: Theme.bubble
                     opacity: root.phase >= 1 ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 600 } }
                 }
                 RingBubble {
                     readonly property real a: (140 - 360 * amb.phase(10)) * Math.PI / 180
                     x: win.px(118) * Math.cos(a) - width / 2; y: win.px(118) * Math.sin(a) - height / 2
-                    size: win.px(14); strokeAlpha: 1; tone: "#efeaff"
+                    size: win.px(14); strokeAlpha: 1; tone: Theme.bubble
                     opacity: root.phase >= 1 ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 600 } }
                 }
@@ -358,7 +358,7 @@ Scope {
                         readonly property var p: arc.at(mid)
                         text: arc.s[index]
                         font: fm.font
-                        color: "#e8e6fa"
+                        color: Theme.darkBright
                         x: p.x - width / 2; y: p.y - fm.ascent
                         transformOrigin: Item.Bottom
                         rotation: p.ang

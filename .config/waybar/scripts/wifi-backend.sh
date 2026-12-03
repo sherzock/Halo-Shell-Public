@@ -10,7 +10,6 @@
 set -uo pipefail
 
 APP="Wi-Fi"
-SIG=8
 
 notify() { notify-send -a "$APP" -h boolean:suppress-sound:true -h "string:x-canonical-private-synchronous:$APP" "$1" "${2:-}" || true; }
 refresh_waybar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 & }   # the bar (Quickshell) re-reads wifi/bt

@@ -143,7 +143,7 @@ Scope {
         Quickshell.execDetached(["sh", "-c", 'for s in hypr keys apps weather; do bash "$1" apply "$s"; done', "sh", b])
         const mode = steps[2].options[pick.look].v
         if ((mode === "light") !== Theme.light)
-            Quickshell.execDetached([Sys.home + "/.config/quickshell/halo/tools/theme-apply.sh", mode, "halo", "horizon", "{}"])
+            Quickshell.execDetached([Sys.tools + "/theme-apply.sh", mode, "halo", "horizon", "{}"])
         done(true)
     }
     function done(welcome) {

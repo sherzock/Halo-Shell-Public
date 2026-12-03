@@ -10,7 +10,6 @@ set -uo pipefail
 bluetoothctl() { local t=5; [[ ${1:-} == --timeout ]] && t=$(( ${2:-30} + 5 )); timeout "$t" "$(type -P bluetoothctl)" "$@"; }
 
 APP="Bluetooth"
-SIG=9
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
 LAST_FILE="$CACHE_DIR/waybar_last_bt"
 SCAN_PID_FILE="$CACHE_DIR/waybar_bt_scan.pid"
@@ -72,7 +71,7 @@ set_default_sink() {
 
 state() {
   if ! bt_powered; then jq -cn '{powered:false}'; return; fi
-  local mac rank devs=() prof
+  local mac devs=() prof
   while read -r _ mac _; do
     [[ "$mac" =~ ^([0-9A-F]{2}:){5}[0-9A-F]{2}$ ]] || continue
     read_dev "$mac"

@@ -23,7 +23,6 @@ BASE=$UHOME/.config/hypr
 HELPER=/usr/local/bin/hypr-privacy-helper
 SUDOERS=/etc/sudoers.d/hypr-privacy
 DC=/etc/dnscrypt-proxy
-stamp=$(date +%Y%m%d-%H%M%S)
 
 if [[ ${1:-} == --remove ]]; then
   if [[ -x $HELPER ]]; then

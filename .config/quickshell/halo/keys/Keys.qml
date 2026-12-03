@@ -40,10 +40,10 @@ Scope {
         function toggle(arg: string): string { if (root.open) { root.hide(); return "closed" } root.show(); return "opened" }
         function close(): void { root.hide() }
     }
-    Process {
+    Proc { part: "keys";
         id: bindsP
         command: ["hyprctl", "binds", "-j"]
-        stdout: StdioCollector { onStreamFinished: { try { root.binds = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { root.binds = JSON.parse(text) } catch (e) { bindsP.bad(e, text) } } }
     }
 
     readonly property var keyNames: ({

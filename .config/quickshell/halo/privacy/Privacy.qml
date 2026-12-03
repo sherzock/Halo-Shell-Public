@@ -76,7 +76,7 @@ Scope {
         stdout: StdioCollector { onStreamFinished: root.hours = text.trim() ? text.trim().split(/\s+/).map(Number) : [] }
     }
     Proc { part: "privacy"; id: usbP; command: ["python3", Sys.hyprScripts + "/usb-watch.py", "state"]; stdout: StdioCollector { onStreamFinished: { try { root.usb = JSON.parse(text) } catch (e) { usbP.bad(e, text) } } } }
-    Process { id: actP; onExited: { root.busy = ""; root.refresh() } }
+    Proc { part: "privacy"; id: actP; onExited: { root.busy = ""; root.refresh() } }
     Timer { interval: 2000; repeat: true; running: root.open; onTriggered: root.refresh() }
     readonly property var top: (dns.top || []).slice(0, 5)
 
@@ -204,7 +204,7 @@ Scope {
                                 required property string modelData
                                 text: (root.ghost.on ? "✓  " : "○  ") + modelData
                                 font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeightMode: Text.FixedHeight; lineHeight: win.px(20)
-                                color: root.ghost.on ? (Theme.light ? Theme.glow : "#e8e6fa") : Theme.muted
+                                color: root.ghost.on ? (Theme.light ? Theme.glow : Theme.darkBright) : Theme.muted
                             }
                         }
                     }
@@ -254,7 +254,7 @@ Scope {
                                     anchors.bottom: parent.bottom
                                     width: (chart.width - 23 * win.px(3)) / 24
                                     height: Math.max(win.px(2), chart.height * v / chart.mx)
-                                    color: index === chart.hourNow ? Theme.glow : Qt.alpha("#8f8cff", index > chart.hourNow ? 0.18 : 0.6)
+                                    color: index === chart.hourNow ? Theme.glow : Qt.alpha(Theme.peri2, index > chart.hourNow ? 0.18 : 0.6)
                                 }
                             }
                         }
@@ -392,7 +392,7 @@ Scope {
                             "desktop notes hidden",
                             "locked · " + root.ago(root.panic.t)
                         ] : []
-                        Text { required property string modelData; text: "✓ " + modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.5; color: Theme.light ? Theme.alarm : "#ffd9d6" }
+                        Text { required property string modelData; text: "✓ " + modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.5; color: Theme.light ? Theme.alarm : Theme.alarmPale }
                     }
                 }
 
@@ -403,14 +403,14 @@ Scope {
                         readonly property real k: amb.phase(2.4)
                         anchors.centerIn: parent
                         width: win.px(170) * (1 + 0.75 * (1 - Math.pow(1 - k, 2))); height: width; radius: width / 2
-                        color: "transparent"; border.width: 1; border.color: Qt.alpha("#ff8a80", 0.6 * (1 - k))
+                        color: "transparent"; border.width: 1; border.color: Qt.alpha(Theme.alarmMid, 0.6 * (1 - k))
                     }
                     Eclipse {
                         x: -width / 2; y: -height / 2
                         size: win.px(170)
                         red: true
                         breath: amb.wave(2.4)
-                        discColor: "#14060a"
+                        discColor: Theme.alarmDeep
                         Pressable {
                             id: panicBtn
                             anchors.fill: parent
@@ -420,7 +420,7 @@ Scope {
                                 anchors.centerIn: parent
                                 spacing: win.px(4)
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.panic ? "ALL CLEAR" : "PANIC"; font.family: Theme.display; font.weight: Font.ExtraBold
-                                       font.pixelSize: win.px(root.panic ? 24 : 34); font.letterSpacing: -win.px(34) * 0.05; color: panicBtn.hovered ? Theme.white : "#ffd9d6" }
+                                       font.pixelSize: win.px(root.panic ? 24 : 34); font.letterSpacing: -win.px(34) * 0.05; color: panicBtn.hovered ? Theme.white : Theme.alarmPale }
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.panic ? "restore mic, cam, notes" : "SUPER + ESC"; font.family: Theme.mono
                                        font.pixelSize: win.px(9); font.letterSpacing: win.px(1.8); color: Theme.alarmSoft }
                             }

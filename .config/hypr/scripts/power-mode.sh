@@ -14,8 +14,7 @@ notify() { notify-send -a Battery -h "string:x-canonical-private-synchronous:pow
 
 # On resume from suspend polkit can deny the change for a moment (AccessDenied)
 set_profile() {
-  local i
-  for i in {1..10}; do
+  for _ in {1..10}; do
     powerprofilesctl set "$1" 2>/dev/null && return 0
     sleep "${RETRY_DELAY:-3}"
   done

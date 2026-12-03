@@ -39,7 +39,7 @@ Scope {
     readonly property var actions: canHibernate ? all.slice(0, 2).concat([hibernate], all.slice(2)) : all
     readonly property var all: [
         { id: "lock",     label: "Lock",      word: "LOCK",      meta: "the □ love? box, at once", ask: false,
-          cmd: [Sys.home + "/.config/quickshell/halo/tools/lock.sh"] },
+          cmd: [Sys.tools + "/lock.sh"] },
         { id: "suspend",  label: "Suspend",   word: "SUSPEND",   meta: "music pauses first", ask: true,
           cmd: ["sh", "-c", "playerctl -a pause 2>/dev/null; systemctl suspend"] },
         { id: "logout",   label: "Log out",   word: "LOG OUT",   meta: "closes every app", ask: true,
@@ -149,9 +149,9 @@ Scope {
                     x: -width / 2; y: -height / 2
                     size: win.px(156)
                     breath: amb.wave(root.asking ? Theme.breathe / 2 : Theme.breathe)
-                    discColor: win.l ? Theme.glow : "#000000"
+                    discColor: win.l ? Theme.glow : Theme.black
                     ringColor: win.l ? Theme.peri : (breath > 0.5 ? Theme.white : Theme.darkGlow)
-                    nearColor: win.l ? Theme.lilac : "#ebe8ff"
+                    nearColor: win.l ? Theme.lilac : Theme.eclipseNear
                     scale: root.asking ? 1.08 : 1
                     Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
                     Label {   // the chosen number inside the disc

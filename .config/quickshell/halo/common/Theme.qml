@@ -112,6 +112,17 @@ Singleton {
     readonly property color alarmSoft: "#ffb4ae"
     readonly property color warm:   "#ffcf9e"                             // lofi only
     readonly property color white:  "#ffffff"
+    // fixed tones (2026-12-03, gathered from the parts that had them inline): the same in both modes
+    readonly property color black:     "#000000"     // the island, the eclipse disc, screens that stay dark
+    readonly property color onOrb:     "#0b0a16"     // text on the orb gradient / an accent bubble
+    readonly property color darkBright: "#e8e6fa"    // bright text on the dark side (one step under darkGlow)
+    readonly property color darkDim:   "#6f6c8f"     // a dim line on the dark side (under darkMuted)
+    readonly property color bubble:    "#efeaff"     // the ring bubbles' stroke
+    readonly property color eclipseNear: "#ebe8ff"   // the eclipse's lit rim
+    readonly property color orbHalo:   "#e4e1ff"     // the welcome orb's outer glow
+    readonly property color alarmMid:  "#ff8a80"     // critical borders, PANIC rings
+    readonly property color alarmPale: "#ffd9d6"     // PANIC's word
+    readonly property color alarmDeep: "#14060a"     // PANIC's disc
 
     // orb gradient (stays blue/white in light mode)
     readonly property color orbMid:  "#d9d5ff"

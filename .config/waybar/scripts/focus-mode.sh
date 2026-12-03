@@ -48,7 +48,8 @@ off() {   # off [pomodoro]: from the pomodoro it only turns off if the pomodoro 
     rm -f "$STATE"
     apply
     set_dnd "${prev:-0}"
-    local body="$(dur "$worked") focused"
+    local body
+    body="$(dur "$worked") focused"
     (( rounds > 0 )) && body+=" · $rounds pomodoro$( (( rounds > 1 )) && echo s)"
     (( total - worked > 60 )) && body+=" · $(dur $(( total - worked ))) on breaks"
     notify "Focus session done" "$body"

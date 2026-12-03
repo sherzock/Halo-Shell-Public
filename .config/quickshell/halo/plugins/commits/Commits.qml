@@ -52,7 +52,7 @@ Item {
         }
         return { cols: out, total: total, months: months.filter((m, i, a) => i === 0 || m.c - a[i - 1].c > 2) }
     }
-    readonly property var colors: [Qt.alpha(Theme.glow, 0.08), "#3a3680", "#5b5ee8", "#a29fff", Theme.darkGlow]
+    readonly property var colors: [Qt.alpha(Theme.glow, 0.08), Qt.lighter(Theme.haze, 1.25), Theme.peri, Theme.peri2, Theme.darkGlow]
     Label { size: 10.5 * (commits.halo ? commits.halo.u : 1) / Theme.scale; trackingEm: 0.1
             text: "[03] COMMITS · " + (commits.nWeeks === 27 ? 6 : 12) + " MONTHS · ALL LOCAL REPOS" }
     Label { anchors.right: parent.right; size: 10.5 * (commits.halo ? commits.halo.u : 1) / Theme.scale; caps: false; color: Theme.glow

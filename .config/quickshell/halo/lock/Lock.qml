@@ -172,12 +172,12 @@ Scope {
     }
     property string weather: ""
     property string next: ""
-    Process {
+    Proc { part: "lock"; quietExit: true;
         id: weatherProc
         command: [Sys.hyprScripts + "/lock-info.sh", "weather"]
         stdout: StdioCollector { onStreamFinished: { const v = root.infoValue(text); root.weather = v ? "WEATHER " + v.toLowerCase() : "" } }
     }
-    Process {
+    Proc { part: "lock"; quietExit: true;
         id: nextProc
         command: [Sys.hyprScripts + "/lock-info.sh", "next"]
         stdout: StdioCollector { onStreamFinished: root.next = root.infoValue(text) }
@@ -236,18 +236,20 @@ Scope {
     }
 
     // ================= one screen =================
-    // the lock's colours per mode (see the header)
+    // the lock's colours per mode (see the header). The dark side's own tones (mockup 09) live only here, on purpose:
+    // they are the lock's, not the theme's (2026-12-03)
     readonly property QtObject pal: QtObject {
         readonly property bool l: Theme.light
-        readonly property color ground: l ? Theme.inkLock : "#000000"
+        readonly property color ground: l ? Theme.inkLock : Theme.black
         readonly property color fg: l ? Theme.glow : Theme.darkGlow
-        readonly property color date: l ? Theme.soft : "#d6d3f0"
+        readonly property color date: l ? Theme.soft : Theme.darkSoft
         readonly property color hint: l ? Qt.alpha(Theme.glow, 0.42) : "#8e8ba8"   // "love?", the safety line
         readonly property color meta: l ? Theme.muted : "#a8a6c4"       // status line, ⏎ unlock
         readonly property color caret: l ? Theme.peri : "#b9b4ff"
         readonly property color dotA: l ? Theme.peri : Theme.white
         readonly property color dotB: l ? Theme.haze : "#9a95ff"
-        readonly property color bubble: l ? Theme.peri : "#efeaff"
+        readonly property color bubble: l ? Theme.peri : Theme.bubble
+        readonly property color orbDeep: "#2a2650"    // the "welcome back" orb's outer edge
     }
     component Face: Item {
         id: face
@@ -434,9 +436,9 @@ Scope {
                 }
                 Eclipse {
                     x: -width / 2; y: -height / 2
-                    discColor: root.pal.l ? Theme.glow : "#000000"
+                    discColor: root.pal.l ? Theme.glow : Theme.black
                     ringColor: root.pal.l ? Theme.peri : (breath > 0.5 ? Theme.white : Theme.darkGlow)
-                    nearColor: root.pal.l ? Theme.lilac : "#ebe8ff"
+                    nearColor: root.pal.l ? Theme.lilac : Theme.eclipseNear
                     size: face.px(168)
                     breath: amb.wave(Theme.breathe)
                     scale: 1 + 13 * root.open
@@ -456,10 +458,10 @@ Scope {
                         fillGradient: RadialGradient {
                             centerX: face.width / 2; centerY: face.height / 2; focalX: centerX; focalY: centerY
                             centerRadius: Math.hypot(face.width, face.height) / 2; focalRadius: 0
-                            GradientStop { position: 0; color: "#ffffff" }
-                            GradientStop { position: 0.3; color: "#d4d0ff" }
-                            GradientStop { position: 0.7; color: "#6b6ef5" }
-                            GradientStop { position: 1; color: "#2a2650" }
+                            GradientStop { position: 0; color: Theme.white }
+                            GradientStop { position: 0.3; color: Theme.orbMid }
+                            GradientStop { position: 0.7; color: Theme.orbEdge }
+                            GradientStop { position: 1; color: root.pal.orbDeep }
                         }
                         PathRectangle { width: face.width; height: face.height }
                     }
@@ -469,7 +471,7 @@ Scope {
                     text: "welcome back."
                     font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: face.px(72)
                     font.letterSpacing: -face.px(72) * 0.05
-                    color: "#0d0c1a"
+                    color: Theme.onOrb
                 }
             }
         }

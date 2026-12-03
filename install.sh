@@ -138,6 +138,7 @@ EOF
 # the optional root steps that apply to this machine, as commands to copy (2026-11-28; the installer itself
 # never uses sudo — read each script first, they say what they do at the top)
 echo "Optional root steps for this machine (each once, with sudo; README.md → Optional root steps):"
+# shellcheck disable=SC2088  # the ~ is for showing, on purpose
 H="~/.config"   # shown with ~ so it is short to copy; the shell expands it
 echo "  sudo $H/quickshell/halo/boot/install-root.sh            # boot screens and login in HALO's look"
 echo "  sudo $H/hypr/scripts/privacy-root-setup.sh              # privacy: DNS shield, camera unplug, ghost hostname"

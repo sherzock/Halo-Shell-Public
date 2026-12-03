@@ -21,7 +21,6 @@ import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
-import Quickshell.Services.Mpris
 import "../common"
 
 FocusScope {
@@ -78,15 +77,7 @@ FocusScope {
     Timer { id: brightSet; interval: 120; onTriggered: Quickshell.execDetached([v.ws + "brightness.sh", "set", String(v.brightWant)]) }
 
     // ---------- player ----------
-    readonly property var browserRe: /firefox|zen|chrom|brave|vivaldi|opera|plasma-browser|edge/i
-    readonly property var player: {
-        let best = null, br = -1
-        for (const p of Mpris.players.values) {
-            const r = (browserRe.test(p.identity + " " + p.dbusName + " " + p.desktopEntry) ? 0 : 2) + (p.isPlaying ? 1 : 0)
-            if (r > br) { best = p; br = r }
-        }
-        return best
-    }
+    readonly property var player: Media.player   // common/Media.qml picks it
 
     // ---------- battery ----------
     readonly property var batt: UPower.displayDevice
@@ -116,7 +107,7 @@ FocusScope {
 
     // ---------- the last 24 h (tools/power-log.py json) ----------
     property var plog: null
-    Proc { part: "hub"; id: plogP; command: ["python3", Sys.home + "/.config/quickshell/halo/tools/power-log.py", "json"]
+    Proc { part: "hub"; id: plogP; command: ["python3", Sys.tools + "/power-log.py", "json"]
         stdout: StdioCollector { onStreamFinished: { try { v.plog = JSON.parse(text) } catch (e) { plogP.bad(e, text) } } } }
     Timer { interval: 120000; repeat: true; running: v.hasBatt && v.visible && !!v.hub && v.hub.open; onTriggered: plogP.running = true }
     readonly property string plogApps: {

@@ -31,7 +31,7 @@ echo "\$wallpaper = $wall" > "$HOME/.cache/hyprlock/wallpaper.conf"
 "$S/usb-watch.py" locked 2>/dev/null
 
 halo_lock() {
-    local mark="$RUN/halo-lock.locked" snap="$RUN/halo-lock-snap-" pid rc i o
+    local mark="$RUN/halo-lock.locked" snap="$RUN/halo-lock-snap-" pid rc o
     rm -f "$mark"
     # the desktop as it is now, per output: what "welcome back." fades into. tmpfs, 0600, removed after.
     trap 'rm -f "$snap"*.jpg' RETURN
@@ -52,7 +52,7 @@ halo_lock() {
     )
     quickshell -n -p "$QML" &>/dev/null &
     pid=$!
-    for i in {1..40}; do
+    for _ in {1..40}; do
         [[ -e $mark ]] && break
         kill -0 "$pid" 2>/dev/null || break
         sleep 0.1

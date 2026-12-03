@@ -4,6 +4,12 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- scripts: shellcheck clean (warnings)
+- colours: the inline hex values move to Theme
+- Proc for the backends; broken data files are kept, not overwritten
+- common/Media: one rule for which player HALO shows
+- Sys.tools: HALO's tools found from common/, not a fixed path
+- settings: bring back moveRow() and gb()
 - plugins: uninstalling one also forgets the keys you gave it
 - settings: every plugin's settings in the Plugins tab
 - plugins: the autoclicker, as a plugin HALO ships

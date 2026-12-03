@@ -61,11 +61,11 @@ Scope {
     FileView { id: stateWall; path: Theme.stateDir + "/wallpaper"; printErrors: false; watchChanges: true; onFileChanged: reload() }
     readonly property string curWall: stateWall.loaded ? stateWall.text().trim() || "horizon" : "horizon"
     function loadWalls() { if (!lister.running) { lister.buf = []; lister.running = true } }
-    Process {
+    Proc { part: "themes";
         id: lister
         property var buf: []
         command: ["bash", root.wallScript, "list"]
-        stdout: SplitParser { onRead: (line) => { try { lister.buf.push(JSON.parse(line)) } catch (e) {} } }
+        stdout: SplitParser { onRead: (line) => { try { lister.buf.push(JSON.parse(line)) } catch (e) { lister.bad(e, line) } } }
         onExited: {
             root.walls = buf
             const i = root.shown.findIndex(w => w.path === root.curWall)
@@ -117,12 +117,12 @@ Scope {
     function apply() {
         if (step >= 0 && step < 4) return
         step = 0
-        applier.command = [Sys.home + "/.config/quickshell/halo/tools/theme-apply.sh", light ? "light" : "dark",
+        applier.command = [Sys.tools + "/theme-apply.sh", light ? "light" : "dark",
                            wall && wallUsable ? "wall" : "halo", cur.path, JSON.stringify(palOf(cur))]
         applier.running = true
         Sys.sound("select")
     }
-    Process {
+    Proc { part: "themes";
         id: applier
         stdout: SplitParser { onRead: (l) => { const m = /^step (\d)/.exec(l); if (m) root.step = Number(m[1]); else if (l === "done") root.step = 4 } }
         onExited: (code) => { root.step = code === 0 ? 4 : -1 }

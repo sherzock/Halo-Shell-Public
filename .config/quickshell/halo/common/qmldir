@@ -25,4 +25,5 @@ singleton Sys 1.0 Sys.qml
 Proc 1.0 Proc.qml
 singleton Shared 1.0 Shared.qml
 singleton Plugins 1.0 Plugins.qml
+singleton Media 1.0 Media.qml
 PluginCtx 1.0 PluginCtx.qml

@@ -30,7 +30,7 @@ Scope {
         try {
             for (const n of JSON.parse(store.text()).notes || [])
                 notes.append({ uid: root.nextUid++, nx: n.x, ny: n.y, nw: n.w, nh: n.h, body: n.text || "" })
-        } catch (e) {}
+        } catch (e) { Sys.unreadable("notes", store.path, store.text(), e) }
     }
     Timer { id: saveTimer; interval: 400; onTriggered: root.save() }
     function save() {

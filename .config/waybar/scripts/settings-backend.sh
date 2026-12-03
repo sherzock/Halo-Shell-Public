@@ -104,7 +104,8 @@ apply_power() {
 }
 apply_all() { apply_hypr; hyprctl eval 'apply_binds()' >/dev/null; apply_idle; apply_apps; apply_power; "$HOME/.config/hypr/scripts/startup.sh" clip; }
 export_cfg() {
-  local out="$HOME/Documents/hypr-settings-$(date +%Y-%m-%d_%H%M).json"
+  local out
+  out="$HOME/Documents/hypr-settings-$(date +%Y-%m-%d_%H%M).json"
   mkdir -p "$HOME/Documents"; cp "$JSON" "$out" && echo "$out"
 }
 

@@ -50,7 +50,7 @@ mkdir -p "$VM" "$OUT"; rm -f "$OUT"/*
 
 say "image"
 if [[ ! -f $BASE ]]; then
-  curl -fL $([[ -t 2 ]] && echo --progress-bar || echo -sS) -o "$BASE.part" "$IMG_URL"
+  curl -fL "$([[ -t 2 ]] && echo --progress-bar || echo -sS)" -o "$BASE.part" "$IMG_URL"
   want="$(curl -fsL "$IMG_URL.SHA256" | cut -d' ' -f1)"
   [[ "$(sha256sum "$BASE.part" | cut -d' ' -f1)" == "$want" ]] || { rm -f "$BASE.part"; die "image checksum mismatch"; }
   mv "$BASE.part" "$BASE"
@@ -85,7 +85,7 @@ qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6G -name halo-vm \
 trap '((KEEP)) || { running && kill "$(cat "$VM/qemu.pid")"; rm -f "$VM/qemu.pid"; }' EXIT
 # the first login: the image's password (arch), through SSH_ASKPASS, only to put our key in
 ask="$VM/askpass"; printf '#!/bin/sh\necho arch\n' > "$ask"; chmod 700 "$ask"
-for i in $(seq 1 90); do
+for _ in $(seq 1 90); do
   SSH_ASKPASS="$ask" SSH_ASKPASS_REQUIRE=force DISPLAY=none setsid -w ssh -q -p "$PORT" -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 -o PreferredAuthentications=password arch@127.0.0.1 \
     "mkdir -p ~/.ssh && cat > ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys" < "$KEY.pub" 2>/dev/null && break
@@ -119,7 +119,7 @@ printf '[[ -z $WAYLAND_DISPLAY && $(tty) == /dev/tty1 ]] && exec start-hyprland 
 vm 'sudo systemctl daemon-reload && sudo systemctl restart getty@tty1'
 RUN='export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 LANG=C.UTF-8; export HYPRLAND_INSTANCE_SIGNATURE=$(ls -t $XDG_RUNTIME_DIR/hypr 2>/dev/null | head -1)'
 ok=0
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   vm "$RUN; timeout 10 quickshell ipc -c halo call halo status 2>/dev/null | grep '^{'" > "$OUT/status.json" 2>/dev/null \
     && [[ -s $OUT/status.json ]] && { ok=1; break; }
   sleep 3

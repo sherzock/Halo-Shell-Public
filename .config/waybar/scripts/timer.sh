@@ -33,7 +33,7 @@ unschedule() {   # separately: if one doesn't exist, systemctl stops none
 schedule() {   # schedule EPOCH
     unschedule
     systemd-run --user --quiet --unit="$UNIT-$1" --collect --timer-property=AccuracySec=1s \
-        --on-calendar="$(date -d "@$1" '+%Y-%m-%d %H:%M:%S')" "$SELF" done
+        --on-calendar="$(date -d "@$1" '+%Y-%m-%d %H:%M:%S')" "$SELF" "done"
 }
 # start_phase SECONDS LABEL MODE ROUND
 start_phase() {

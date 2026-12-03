@@ -27,7 +27,7 @@ Scope {
     // ---------- data: {kind: file|text, path, name, text, src, t} ----------
     ListModel { id: items }
     FileView { id: store; path: root.dir + "/shelf.json"; blockLoading: true; printErrors: false }
-    Component.onCompleted: { try { for (const it of JSON.parse(store.text()).items || []) items.append(root.norm(it)) } catch (e) {} }
+    Component.onCompleted: { try { for (const it of JSON.parse(store.text()).items || []) items.append(root.norm(it)) } catch (e) { Sys.unreadable("shelf", store.path, store.text(), e) } }
     function norm(it) { return { kind: it.kind || "text", path: it.path || "", name: it.name || "", text: it.text || "", src: it.src || "", t: it.t || 0 } }
     Timer { id: saveTimer; interval: 300; onTriggered: root.save() }
     function save() {

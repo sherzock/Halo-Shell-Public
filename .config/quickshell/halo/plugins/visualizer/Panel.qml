@@ -24,7 +24,6 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Services.Mpris
 import "../../common"
 
 Scope {
@@ -45,14 +44,7 @@ Scope {
     Ambient { id: amb; running: root.open }
 
     // ---------- player ----------
-    readonly property var browserRe: /firefox|zen|chrom|brave|vivaldi|opera|plasma-browser|edge/i
-    function isBrowser(p) { return browserRe.test(p.identity + " " + p.dbusName + " " + p.desktopEntry) }
-    function rank(p) { return (isBrowser(p) ? 0 : 2) + (p.isPlaying ? 1 : 0) }
-    readonly property var player: {
-        let best = null
-        for (const p of Mpris.players.values) if (!best || rank(p) > rank(best)) best = p
-        return best
-    }
+    readonly property var player: Media.player   // common/Media.qml picks it
     readonly property bool playing: !!player && player.isPlaying
     property real pos: 0
     Timer {
@@ -103,7 +95,7 @@ Scope {
         const names = eq.presets ? Object.keys(eq.presets) : []
         if (names.length) setPreset(names[(names.indexOf(eq.preset) + 1) % names.length])
     }
-    Process { id: eqP; command: ["bash", root.eqBackend, "state"]; stdout: StdioCollector { onStreamFinished: { try { root.eq = JSON.parse(text) } catch (e) {} } } }
+    Proc { part: "visualizer"; id: eqP; command: ["bash", root.eqBackend, "state"]; stdout: StdioCollector { onStreamFinished: { try { root.eq = JSON.parse(text) } catch (e) { eqP.bad(e, text) } } } }
     Timer { id: eqWait; interval: 700; onTriggered: if (!eqP.running) eqP.running = true; else restart() }
     FileView { path: Sys.home + "/.local/state/hypr-eq/state.json"; watchChanges: true; printErrors: false; onFileChanged: if (root.open) eqWait.restart() }
     readonly property var shortPresets: [["Flat", "flat"], ["Bass Boost", "bass"], ["Vocal", "vocal"], ["Loudness", "loud"], ["Treble Boost", "treble"]]
@@ -112,7 +104,7 @@ Scope {
     property var lyrics: []
     readonly property string trackKey: player ? player.trackArtist + "\n" + player.trackTitle : ""
     readonly property bool lyricsAllowed: !!player && player.trackTitle !== ""
-        && (!isBrowser(player) || /music\.youtube\.com/.test(String(player.metadata["xesam:url"] || "")))
+        && (!Media.isBrowser(player) || /music\.youtube\.com/.test(String(player.metadata["xesam:url"] || "")))
     onTrackKeyChanged: { lyrics = []; lyricsWait.restart() }
     Timer { id: lyricsWait; interval: 400; onTriggered: root.fetchLyrics() }
     function fetchLyrics() {

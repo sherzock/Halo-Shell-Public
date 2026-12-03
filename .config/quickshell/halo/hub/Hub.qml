@@ -144,7 +144,7 @@ Scope {
         }
     }
     property var disk: null      // {pct, used, size} of /
-    Process {
+    Proc { part: "hub";
         id: diskProc
         running: false
         command: ["df", "-B1", "--output=pcent,used,size", "/"]

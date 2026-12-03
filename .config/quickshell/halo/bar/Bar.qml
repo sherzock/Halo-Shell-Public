@@ -41,7 +41,6 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
-import Quickshell.Services.Mpris
 import "../common"
 
 Scope {
@@ -155,17 +154,8 @@ Scope {
     }
 
     // --- music: like the music menu, prefer a player that is not the browser, then one that plays ---
-    readonly property var browserRe: /firefox|zen|chrom|brave|vivaldi|opera|plasma-browser|edge/i
-    function isBrowser(p) { return browserRe.test(p.identity + " " + p.dbusName + " " + p.desktopEntry) }
-    readonly property var player: {
-        let best = null, br = -1
-        for (const p of Mpris.players.values) {
-            const r = (isBrowser(p) ? 0 : 2) + (p.isPlaying ? 1 : 0)
-            if (r > br) { best = p; br = r }
-        }
-        return best
-    }
-    readonly property bool playing: player !== null && player.isPlaying
+    readonly property var player: Media.player   // common/Media.qml picks it
+    readonly property bool playing: Media.playing
     readonly property string trackKey: player ? player.trackTitle + "\n" + player.trackArtist : ""
     onTrackKeyChanged: if (playing && player.trackTitle) flash("music", {}, 4500)
     onPlayingChanged: if (player && player.trackTitle) flash("music", {}, 1500)
@@ -214,7 +204,7 @@ Scope {
     // from `hyprctl devices`. The layout comes from Hyprland's activelayout event (once per change, not per device).
     property string capsWas: ""
     Timer { id: capsDelay; interval: 120; onTriggered: capsProc.running = true }
-    Process {
+    Proc { part: "bar";
         id: capsProc
         command: ["hyprctl", "devices", "-j"]
         stdout: StdioCollector {
@@ -456,7 +446,7 @@ Scope {
         property bool bright: false
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         font.family: Theme.mono; font.pixelSize: Theme.s(size)
-        color: bright ? Theme.darkGlow : "#d6d3f0"
+        color: bright ? Theme.darkGlow : Theme.darkSoft
         elide: Text.ElideRight
     }
     component ModeChip: Rectangle {
@@ -902,7 +892,7 @@ Scope {
             id: pill
             anchors.fill: parent
             radius: height / 2
-            color: "#000000"     // the island is always black, also on paper (mockup 06)
+            color: Theme.black     // the island is always black, also on paper (mockup 06)
             clip: true
             Item {
                 id: content
@@ -954,12 +944,12 @@ Scope {
                             Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: "#6b6ef5" }
-                                GradientStop { position: 1; color: "#f4f2ff" }
+                                GradientStop { position: 0; color: Theme.peri }
+                                GradientStop { position: 1; color: Theme.darkGlow }
                             }
                         }
                     }
-                    IT { text: levelF.d.label || ""; color: levelF.d.muted ? Theme.alarmSoft : "#d6d3f0" }
+                    IT { text: levelF.d.label || ""; color: levelF.d.muted ? Theme.alarmSoft : Theme.darkSoft }
                 }
                 Face {
                     id: chargeF
@@ -972,7 +962,7 @@ Scope {
                         ShapePath {
                             scale: Qt.size(Theme.scale, Theme.scale)
                             strokeWidth: -1; strokeColor: "transparent"
-                            fillColor: root.plugged ? "#c9c4ff" : "#a9a6c8"
+                            fillColor: root.plugged ? Theme.lilac : Theme.darkMuted
                             PathSvg { path: "M6 0L0 8h4l-1 6l7-9H6z" }
                         }
                     }
@@ -1022,7 +1012,7 @@ Scope {
                             PathAngleArc { centerX: Theme.s(8); centerY: Theme.s(8); radiusX: Theme.s(6.5); radiusY: Theme.s(6.5); startAngle: 0; sweepAngle: 360 }
                         }
                         ShapePath {
-                            strokeColor: "#c9c4ff"; strokeWidth: Theme.stroke(1.5); fillColor: "transparent"; capStyle: ShapePath.FlatCap
+                            strokeColor: Theme.lilac; strokeWidth: Theme.stroke(1.5); fillColor: "transparent"; capStyle: ShapePath.FlatCap
                             PathAngleArc {
                                 centerX: Theme.s(8); centerY: Theme.s(8); radiusX: Theme.s(6.5); radiusY: Theme.s(6.5)
                                 startAngle: -90; sweepAngle: 360 * Math.max(0, Math.min(1, timerF.remain / timerF.total))
@@ -1075,7 +1065,7 @@ Scope {
         font.weight: big ? Font.ExtraBold : Font.Normal
         font.pixelSize: Theme.s(big ? 15 : size)
         font.letterSpacing: big ? Theme.tracking(-0.02, Theme.s(15)) : 0
-        color: big || bright ? Theme.darkGlow : "#d6d3f0"
+        color: big || bright ? Theme.darkGlow : Theme.darkSoft
     }
     component VFace: Column {
         anchors.centerIn: parent
@@ -1092,7 +1082,7 @@ Scope {
             width: Math.min(implicitWidth, Theme.s(170)); elide: Text.ElideRight
             font.family: Theme.mono; font.pixelSize: Theme.s(Theme.fsMeta)
             font.weight: vw.bold ? Font.Bold : Font.Normal
-            color: vw.bright ? Theme.darkGlow : "#d6d3f0"
+            color: vw.bright ? Theme.darkGlow : Theme.darkSoft
         }
     }
     component VIsland: Item {
@@ -1124,7 +1114,7 @@ Scope {
             id: vpill
             anchors.fill: parent
             radius: width / 2
-            color: "#000000"     // always black, also on paper (mockup 06)
+            color: Theme.black     // always black, also on paper (mockup 06)
             clip: true
             Item {
                 id: vcontent
@@ -1163,12 +1153,12 @@ Scope {
                             height: parent.height * Math.max(0, Math.min(1, (vLevel.d.value || 0) / 100))
                             Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                             gradient: Gradient {
-                                GradientStop { position: 0; color: "#f4f2ff" }
-                                GradientStop { position: 1; color: "#6b6ef5" }
+                                GradientStop { position: 0; color: Theme.darkGlow }
+                                GradientStop { position: 1; color: Theme.peri }
                             }
                         }
                     }
-                    VT { size: 9; text: vLevel.d.label || ""; color: vLevel.d.muted ? Theme.alarmSoft : "#d6d3f0" }
+                    VT { size: 9; text: vLevel.d.label || ""; color: vLevel.d.muted ? Theme.alarmSoft : Theme.darkSoft }
                 }
                 VFace {
                     id: vCharge
@@ -1180,7 +1170,7 @@ Scope {
                         ShapePath {
                             scale: Qt.size(Theme.scale, Theme.scale)
                             strokeWidth: -1; strokeColor: "transparent"
-                            fillColor: root.plugged ? "#c9c4ff" : "#a9a6c8"
+                            fillColor: root.plugged ? Theme.lilac : Theme.darkMuted
                             PathSvg { path: "M6 0L0 8h4l-1 6l7-9H6z" }
                         }
                     }
@@ -1226,7 +1216,7 @@ Scope {
                             PathAngleArc { centerX: Theme.s(8); centerY: Theme.s(8); radiusX: Theme.s(6.5); radiusY: Theme.s(6.5); startAngle: 0; sweepAngle: 360 }
                         }
                         ShapePath {
-                            strokeColor: "#c9c4ff"; strokeWidth: Theme.stroke(1.5); fillColor: "transparent"; capStyle: ShapePath.FlatCap
+                            strokeColor: Theme.lilac; strokeWidth: Theme.stroke(1.5); fillColor: "transparent"; capStyle: ShapePath.FlatCap
                             PathAngleArc {
                                 centerX: Theme.s(8); centerY: Theme.s(8); radiusX: Theme.s(6.5); radiusY: Theme.s(6.5)
                                 startAngle: -90; sweepAngle: 360 * Math.max(0, Math.min(1, vTimer.remain / vTimer.total))

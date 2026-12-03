@@ -39,8 +39,7 @@ current() {
 
 # Waits for awww-daemon to be ready (they start at the same time at login)
 wait_daemon() {
-  local i
-  for i in {1..50}; do awww query &>/dev/null && return 0; sleep 0.1; done
+  for _ in {1..50}; do awww query &>/dev/null && return 0; sleep 0.1; done
   return 1
 }
 
@@ -74,7 +73,8 @@ list_walls() {
 }
 
 thumb() {  # creates the thumbnail if it doesn't exist or the image changed
-  local src="$1" out="$THUMB_DIR/$(basename "$1").png"
+  local src="$1" out
+  out="$THUMB_DIR/$(basename "$1").png"
   if [[ ! -f "$out" || "$src" -nt "$out" ]]; then
     magick "${src}[0]" -thumbnail 480x300^ -gravity center -extent 480x300 "$out" &>/dev/null
   fi

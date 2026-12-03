@@ -9,6 +9,7 @@
 # processes, no Wi-Fi tab. Pause other players (a YouTube tab): the lock's "Playing" shows the active one.
 # Out: ~/Videos/HALO/DATE/demo.mp4 (full, with sound) and, for the README, docs/readme/demo.mp4 (1280 px)
 # and docs/readme/demo.webp (the first 40 s, 800 px, animated).
+# shellcheck disable=SC2034  # read by readme-lib.sh
 READ_ME_MAX=300   # the tour takes ~2.5 min; past 5 the watchdog ends it and puts everything back
 source "$(dirname "$(readlink -f "$0")")/readme-lib.sh"
 VID="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")/HALO/$(date +%F)"

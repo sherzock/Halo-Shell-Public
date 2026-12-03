@@ -8,7 +8,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Mpris
 import "../../common"
 
 Item {
@@ -23,18 +22,11 @@ Item {
     readonly property bool lofiOnly: !music
 
     // ---------- player + lyrics ----------
-    readonly property var browserRe: /firefox|zen|chrom|brave|vivaldi|opera|plasma-browser|edge/i
-    function isBrowser(p) { return browserRe.test(p.identity + " " + p.dbusName + " " + p.desktopEntry) }
-    function rank(p) { return (isBrowser(p) ? 0 : 2) + (p.isPlaying ? 1 : 0) }
-    readonly property var player: {
-        let best = null
-        for (const p of Mpris.players.values) if (!best || rank(p) > rank(best)) best = p
-        return best
-    }
+    readonly property var player: Media.player   // common/Media.qml picks it
     readonly property bool playing: player !== null && player.isPlaying
     // a browser counts only on YouTube Music: a video is not a song
     readonly property bool allowed: player !== null && player.trackTitle !== ""
-        && (!isBrowser(player) || (cfg.browsers !== false && /music\.youtube\.com/.test(String(player.metadata["xesam:url"] || ""))))
+        && (!Media.isBrowser(player) || (cfg.browsers !== false && /music\.youtube\.com/.test(String(player.metadata["xesam:url"] || ""))))
     readonly property bool music: playing && allowed
     property var lyrics: []
     readonly property string trackKey: player ? player.trackArtist + "\n" + player.trackTitle : ""

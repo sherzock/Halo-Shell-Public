@@ -52,16 +52,16 @@ Scope {
     // ---------- data ----------
     property var clients: []
     property var monitor: ({ width: 1920, height: 1080, scale: 1 })
-    Process {
+    Proc { part: "overview";
         id: clientsP
         command: ["hyprctl", "clients", "-j"]
-        stdout: StdioCollector { onStreamFinished: { try { root.clients = JSON.parse(text).filter(c => c.mapped && !c.hidden) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { root.clients = JSON.parse(text).filter(c => c.mapped && !c.hidden) } catch (e) { clientsP.bad(e, text) } } }
     }
     function refresh() { clientsP.running = false; clientsP.running = true }
-    Process {
+    Proc { part: "overview";
         id: monP
         command: ["hyprctl", "monitors", "-j"]
-        stdout: StdioCollector { onStreamFinished: { try { const ms = JSON.parse(text); root.monitor = ms.find(m => m.focused) || ms[0] || root.monitor } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { const ms = JSON.parse(text); root.monitor = ms.find(m => m.focused) || ms[0] || root.monitor } catch (e) { monP.bad(e, text) } } }
     }
     Connections {   // windows that open / close / move while it is up
         target: Hyprland
@@ -101,7 +101,7 @@ Scope {
     // setups
     readonly property string setupScript: Sys.hyprScripts + "/setup.py"
     property var setups: []
-    Process { id: listP; command: [root.setupScript, "list"]; stdout: StdioCollector { onStreamFinished: { try { root.setups = JSON.parse(text) } catch (e) { root.setups = [] } } } }
+    Proc { part: "overview"; id: listP; command: [root.setupScript, "list"]; stdout: StdioCollector { onStreamFinished: { try { root.setups = JSON.parse(text) } catch (e) { root.setups = [] } } } }
     function launch(i) { const s = setups[i]; if (!s) return; Quickshell.execDetached([setupScript, s.id]); hide() }
     function modesText(m) {
         m = m || []
