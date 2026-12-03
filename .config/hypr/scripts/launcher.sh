@@ -2,7 +2,7 @@
 # launcher.sh [apps|clip] — opens/closes the launcher (Quickshell, launcher part of halo.service).
 # Like qs-menu.sh: only one panel at a time, so it closes the others first.
 mode="${1:-apps}"
-"$HOME/.config/waybar/scripts/close-menus.sh"
+"$HOME/.config/quickshell/halo/backends/close-menus.sh"
 quickshell ipc -c halo call notif closeCenter >/dev/null 2>&1 &
 if ! quickshell ipc -c halo call launcher toggle "$mode" >/dev/null 2>&1; then
     systemctl --user start halo.service

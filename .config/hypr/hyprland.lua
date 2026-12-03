@@ -22,13 +22,13 @@ hl.config({
 ---- MONITORS ----
 ------------------
 -- Settings from the settings panel (Super+I, ~/.config/quickshell/settings-menu):
--- waybar/scripts/settings-backend.sh builds settings.lua from settings.json. Without it, the values here.
+-- halo/backends/settings-backend.sh builds settings.lua from settings.json. Without it, the values here.
 local function user_settings()
     local ok, s = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/settings.lua")
     return ok and type(s) == "table" and s or {}
 end
 
--- Game mode (Super+G, waybar/scripts/game-mode.sh): while this file exists, no animations,
+-- Game mode (Super+G, halo/backends/game-mode.sh): while this file exists, no animations,
 -- blur, shadows or transparency, and the screen at 240 Hz even on battery.
 -- game-mode.sh creates/deletes the file and reloads the config.
 local function game_mode()
@@ -37,7 +37,7 @@ local function game_mode()
     return f ~= nil
 end
 
--- Focus mode (Super+D, waybar/scripts/focus-mode.sh, also the pomodoro): while the file exists
+-- Focus mode (Super+D, halo/backends/focus-mode.sh, also the pomodoro): while the file exists
 -- and it isn't a pomodoro break, unfocused windows are dimmed. focus-mode.sh
 -- calls apply_settings() with hyprctl eval (no reload, which would wake the NVIDIA GPU).
 local function focus_mode()
@@ -175,11 +175,11 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("~/.config/hypr/scripts/sound.sh startup")   -- Y2K chime on login
     -- USB drives mount by themselves: scripts/usb-watch.py (usb-watch.service), not udiskie since 2026-11-27
     -- night light and brightness (both through hyprsunset) with the saved state
-    hl.exec_cmd("sh -c '~/.config/waybar/scripts/nightlight.sh apply; ~/.config/waybar/scripts/brightness.sh apply'")
+    hl.exec_cmd("sh -c '~/.config/quickshell/halo/backends/nightlight.sh apply; ~/.config/quickshell/halo/backends/brightness.sh apply'")
     -- Welcome (~/.config/quickshell/welcome-menu) and restoring the previous session, per Settings → Apps →
     -- Startup (scripts/startup.sh); also the clipboard with its limit and the automatic time zone
     hl.exec_cmd("~/.config/hypr/scripts/startup.sh")
-    hl.exec_cmd("~/.config/waybar/scripts/settings-backend.sh apply power")   -- lid (lid-inhibit if needed)
+    hl.exec_cmd("~/.config/quickshell/halo/backends/settings-backend.sh apply power")   -- lid (lid-inhibit if needed)
 end)
 
 -------------------------------
@@ -520,13 +520,13 @@ end
 bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal), { desc = "Apps: Terminal" })
 bind(mainMod .. " + C", hl.dsp.window.close(), { desc = "Windows: Close" })
 -- Super+M opens the power menu (log out with confirmation); Shift logs out directly
-bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.config/waybar/scripts/power-menu.sh"), { desc = "System: Power menu" })
+bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/power-menu.sh"), { desc = "System: Power menu" })
 bind(mainMod .. " + SHIFT + M", hl.dsp.exit(), { desc = "System: Log out (no confirmation)" })
 bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager), { desc = "Apps: File manager" })
 bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }), { desc = "Windows: Toggle floating" })
 bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu), { desc = "Apps: Launcher" })
 bind(mainMod .. " + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/app.sh browser"), { desc = "Apps: Browser" })
-bind(mainMod .. " + U", hl.dsp.exec_cmd("~/.config/waybar/scripts/setups-menu.sh"), { desc = "Apps: Setups (open a set of apps across workspaces)" })
+bind(mainMod .. " + U", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/setups-menu.sh"), { desc = "Apps: Setups (open a set of apps across workspaces)" })
 bind(mainMod .. " + F", hl.dsp.window.fullscreen(), { desc = "Windows: Fullscreen" })
 bind(mainMod .. " + B", hl.dsp.exec_cmd("hyprpicker -a"), { desc = "Tools: Color picker" })
 -- Clipboard history (cliphist, in the Quickshell launcher)
@@ -604,7 +604,7 @@ bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK
 bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true, desc = "Media: Mute microphone" })
 -- Software brightness (hyprsunset gamma, see brightness.sh: the OMEN's backlight doesn't respond)
 -- The OSD (quickshell/osd) only sees volume changes; brightness is asked for over IPC
-local brightness = "~/.config/waybar/scripts/brightness.sh"
+local brightness = "~/.config/quickshell/halo/backends/brightness.sh"
 local osd_brightness = " && quickshell ipc -c halo call osd brightness"
 bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd(brightness .. " up 5" .. osd_brightness),   { locked = true, repeating = true, desc = "Media: Brightness up / down" })
 bind("XF86MonBrightnessDown",hl.dsp.exec_cmd(brightness .. " down 5" .. osd_brightness), { locked = true, repeating = true, desc = "Media: Brightness up / down" })
@@ -620,40 +620,40 @@ bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true,
 -- Themes and wallpapers centre (quickshell theme-center): light/dark + wallpapers
 bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("~/.config/hypr/scripts/theme-center.sh"), { desc = "System: Themes and wallpapers" })
 -- System settings panel (screen, windows, input, power, notifications, bar)
-bind(mainMod .. " + I", hl.dsp.exec_cmd("~/.config/waybar/scripts/settings-menu.sh"), { desc = "System: Settings" })
+bind(mainMod .. " + I", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/settings-menu.sh"), { desc = "System: Settings" })
 -- Control centre: toggles, volume, brightness, music and battery in one panel (quickshell/control-menu)
-bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.config/waybar/scripts/control-menu.sh"), { desc = "System: Control center" })
+bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/control-menu.sh"), { desc = "System: Control center" })
 bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("quickshell ipc -c halo call notif reply"), { desc = "Notifications: Reply to latest message" })
 
 -- Record the screen (again to stop; also click "REC" in the bar)
-bind(mainMod .. " + R",         hl.dsp.exec_cmd("~/.config/waybar/scripts/record.sh"),        { desc = "Tools: Record screen (again to stop)" })
-bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("~/.config/waybar/scripts/record.sh region"), { desc = "Tools: Record a region" })
+bind(mainMod .. " + R",         hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/record.sh"),        { desc = "Tools: Record screen (again to stop)" })
+bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/record.sh region"), { desc = "Tools: Record a region" })
 
 -- Overview: every workspace with its windows as thumbnails (click to go, drag to move)
-bind(mainMod .. " + TAB", hl.dsp.exec_cmd("~/.config/waybar/scripts/qs-menu.sh overview"), { desc = "Workspaces: Overview" })
+bind(mainMod .. " + TAB", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/qs-menu.sh overview"), { desc = "Workspaces: Overview" })
 -- Keybinding sheet: reads the descriptions (desc) of these binds with hyprctl binds
-bind(mainMod .. " + H", hl.dsp.exec_cmd("~/.config/waybar/scripts/qs-menu.sh keys-menu"), { desc = "System: Keyboard shortcuts" })
+bind(mainMod .. " + H", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/qs-menu.sh keys-menu"), { desc = "System: Keyboard shortcuts" })
 -- Game mode (see game_mode() above): again to leave
-bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.config/waybar/scripts/game-mode.sh"), { desc = "System: Game mode" })
+bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/game-mode.sh"), { desc = "System: Game mode" })
 -- Focus mode (see focus_mode() above) and awake mode (no dimming, locking or screen off)
-bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.config/waybar/scripts/focus-mode.sh"), { desc = "System: Focus mode" })
-bind(mainMod .. " + A", hl.dsp.exec_cmd("~/.config/waybar/scripts/awake-mode.sh"), { desc = "System: Awake mode (screen stays on)" })
--- Lofi mode: focus + warm light + lofi radio + rain on the desktop (waybar/scripts/lofi-mode.sh)
-bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd("~/.config/waybar/scripts/lofi-mode.sh"), { desc = "System: Lofi mode (focus, warm light, lofi radio, rain)" })
+bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/focus-mode.sh"), { desc = "System: Focus mode" })
+bind(mainMod .. " + A", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/awake-mode.sh"), { desc = "System: Awake mode (screen stays on)" })
+-- Lofi mode: focus + warm light + lofi radio + rain on the desktop (halo/backends/lofi-mode.sh)
+bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/lofi-mode.sh"), { desc = "System: Lofi mode (focus, warm light, lofi radio, rain)" })
 -- Shelf on the left edge (~/.config/quickshell/shelf): also opens by dragging something to the edge
 bind(mainMod .. " + Y", hl.dsp.exec_cmd("quickshell ipc -c halo call shelf toggle"), { desc = "Tools: Shelf (drag files to the left edge)" })
 bind(mainMod .. " + SHIFT + Y", hl.dsp.exec_cmd("quickshell ipc -c halo call shelf paste"), { desc = "Tools: Add clipboard to shelf" })
 bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd("~/.config/quickshell/halo/tools/screensaver.sh preview"), { desc = "System: Screensaver" })
-bind(mainMod .. " + O", hl.dsp.exec_cmd("~/.config/waybar/scripts/privacy-menu.sh"), { desc = "Privacy: Menu (mic, camera, DNS shield)" })
+bind(mainMod .. " + O", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/privacy-menu.sh"), { desc = "Privacy: Menu (mic, camera, DNS shield)" })
 bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd("~/.config/hypr/scripts/ghost-mode.sh"), { desc = "Privacy: Ghost mode (VPN, encrypted DNS, new MAC/hostname)" })
 bind(mainMod .. " + Escape", hl.dsp.exec_cmd("~/.config/hypr/scripts/panic.sh"), { desc = "Privacy: Panic (mute mic, unplug camera, wipe clipboard, lock)" })
-bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("~/.config/waybar/scripts/qs-menu.sh sysmon-menu center"), { desc = "System: System monitor" })
+bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/qs-menu.sh sysmon-menu center"), { desc = "System: System monitor" })
 
 -- Window switcher with thumbnails: Alt+Tab opens/advances, Alt+Shift+Tab goes back,
 -- releasing Alt jumps to the chosen one (also Enter / click)
-bind("ALT + TAB",         hl.dsp.exec_cmd("~/.config/waybar/scripts/window-switcher.sh"),      { desc = "Windows: Switch window" })
-bind("ALT + SHIFT + TAB", hl.dsp.exec_cmd("~/.config/waybar/scripts/window-switcher.sh prev"), { desc = "Windows: Switch window (back)" })
-bind("ALT + ALT_L",       hl.dsp.exec_cmd("~/.config/waybar/scripts/window-switcher.sh confirm"), { release = true, transparent = true })
+bind("ALT + TAB",         hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/window-switcher.sh"),      { desc = "Windows: Switch window" })
+bind("ALT + SHIFT + TAB", hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/window-switcher.sh prev"), { desc = "Windows: Switch window (back)" })
+bind("ALT + ALT_L",       hl.dsp.exec_cmd("~/.config/quickshell/halo/backends/window-switcher.sh confirm"), { release = true, transparent = true })
 
 apply_binds()
 

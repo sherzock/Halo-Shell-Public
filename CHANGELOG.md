@@ -4,6 +4,11 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- git-backend: split into the gitbackend package
+- repo: split the viewer's Repo.qml into its panes
+- settings: split Settings.qml into the model, the rows and two tabs' logic
+- bar: split Bar.qml into BarState, Island, IslandV
+- backends: from ~/.config/waybar/scripts into HALO (quickshell/halo/backends)
 - scripts: shellcheck clean (warnings)
 - colours: the inline hex values move to Theme
 - Proc for the backends; broken data files are kept, not overwritten

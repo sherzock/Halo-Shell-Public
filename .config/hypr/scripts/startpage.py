@@ -26,7 +26,7 @@ import datetime, html, json, os, re, shutil, sqlite3, subprocess, sys, tempfile
 HOME = os.path.expanduser("~")
 BASE = f"{HOME}/.config/hypr"
 OUT = f"{HOME}/.cache/startpage"
-W = f"{HOME}/.config/waybar/scripts"
+W = f"{HOME}/.config/quickshell/halo/backends"
 HF = f"{HOME}/.local/share/fonts/halo"
 FONTS = {
     "InterTight": f"{HF}/InterTight[wght].ttf",

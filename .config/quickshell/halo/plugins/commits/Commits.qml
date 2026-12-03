@@ -1,5 +1,5 @@
 // [03] COMMITS, the "commits" plugin (2026-12-03: was a widget of desktop/Desktop.qml). 12 (or 6, setting
-// "months") months of your commits in every local repo (waybar/scripts/git-backend.py contrib, read every 10 min
+// "months") months of your commits in every local repo (halo/backends/git-backend.py contrib, read every 10 min
 // while the desktop shows), levels by quartiles of your own busy days; today framed; the weeks light up left →
 // right (22 ms apart) each time the desktop shows (halo.gen). Placed by plugin.json (mockup px 900, 660).
 pragma ComponentBehavior: Bound
@@ -21,7 +21,7 @@ Item {
     property date now: new Date()
     Proc { part: "commits";
         id: contribProc
-        command: ["python3", Sys.scripts + "/git-backend.py", "contrib"]
+        command: ["python3", Sys.backends + "/git-backend.py", "contrib"]
         stdout: StdioCollector { onStreamFinished: { try { commits.contrib = JSON.parse(text).days || {} } catch (e) { contribProc.bad(e, text) } } }
     }
     Timer { interval: 600000; repeat: true; running: !!commits.halo && commits.halo.shown; triggeredOnStart: true

@@ -3,7 +3,7 @@
 //   - apps by fuzzy match + usage (~/.local/state/hypr-launcher/usage.json, shared with the old one)
 //   - prefixes  = calc  > run  ? web  / files  ~ repos  @ zen  : glyphs  ! actions  # windows  (+ event)
 //     without a prefix: apps, plus actions / windows that match well, plus the calculator for maths
-//   - / ~ @ : + come from waybar/scripts/launcher-backend.py (debounced, stale answers dropped)
+//   - / ~ @ : + come from halo/backends/launcher-backend.py (debounced, stale answers dropped)
 //   - Ctrl+Enter = the secondary action (open the folder, only copy the glyph, repo viewer…)
 //   - clipboard history (cliphist) in the same window: Shift+Del removes (undo 5 s, Ctrl+Z)
 //   - everything runs through Hyprland (hl.dsp.exec_cmd), outside this process' cgroup
@@ -149,7 +149,7 @@ Scope {
     function looksLikeMath(s) { return /\d/.test(s) && /[+\-*/^%()]|sqrt|sin|cos|tan|log|ln/.test(s) && !/^[a-z]+$/i.test(s) }
 
     // ---------- system actions (lowercase, as in mockup 03b) ----------
-    readonly property string ws: Sys.scripts + "/"
+    readonly property string ws: Sys.backends + "/"
     readonly property string hs: Sys.hyprScripts + "/"
     // HALO's own tools (2026-11-30: screenshot / repo viewer ran the old rice's hypr/scripts launchers)
     readonly property string ht: Sys.tools + "/"
@@ -261,7 +261,7 @@ Scope {
     }
 
     // ---------- async sources (launcher-backend.py) ----------
-    readonly property string backend: Sys.scripts + "/launcher-backend.py"
+    readonly property string backend: Sys.backends + "/launcher-backend.py"
     readonly property var asyncKinds: ({ files: "files", projects: "projects", zen: "zen", glyphs: "glyphs", event: "event" })
     readonly property bool isAsync: kind in asyncKinds
     readonly property string asyncArg: isAsync ? query.slice(1).trim() : ""

@@ -3,4 +3,4 @@ OnFailure=halo-unit-failed@%n.service
 Description=Automatic night light (Settings → Display)
 [Service]
 Type=oneshot
-ExecStart=%h/.config/waybar/scripts/nightlight-auto.sh
+ExecStart=%h/.config/quickshell/halo/backends/nightlight-auto.sh

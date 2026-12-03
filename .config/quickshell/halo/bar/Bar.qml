@@ -12,7 +12,7 @@
 //   A. network (click: wifi menu)  B. volume (scroll ±5, middle mute, click audio menu)
 //   C. battery (click battery menu) D. privacy: mic / cam / screen in use, red (middle: mute mic)
 //   N. notifications count or DND (click centre, right-click DND)
-// The old menus are still the old rice's scripts (waybar/scripts/*-menu.sh) until the hub (phase 4).
+// The old menus are still the old rice's scripts (halo/backends/*-menu.sh) until the hub (phase 4).
 //
 // Island: idle = clock + date; a running REC, timer or lofi replaces the clock while it lasts. Events
 // flash it for a moment: track change / play-pause, volume · mic · brightness · charger (from the OSD
@@ -27,6 +27,10 @@
 // Layout (2026-11-30, Settings → Bar & desktop): top / bottom / left / right, edge / floating / compact, the
 // modules of each end in any order or hidden, workspaces as orbs / numbers / both — see "layout" below. On a side
 // bar the island stands up (VIsland), volume / battery get a level line, the workspace number stays upright.
+//
+// Files (2026-12-03: this one was 1256 lines): BarState.qml holds the state (audio, battery, modes, privacy,
+// timer, rec, player) and the island's logic (`st` here); Island.qml / IslandV.qml draw the island on a top / bottom
+// bar and on a side bar; this file is the layout, the modules and IPC `bar`.
 //
 // IPC (same names as the old rice, so scripts only change `-c rice` → `-c halo` at cut-over):
 //   bar setHidden BOOL | refresh          island demo music|volume|charge|mode|rec|timer|lofi|off
@@ -50,214 +54,15 @@ Scope {
     Binding { target: Shared; property: "barEdge"; value: root.pos }
     Binding { target: Shared; property: "barReach"; value: root.gapOut + root.ov + root.thick }
 
-    // ================= state =================
-    property bool ipcHidden: false
-    readonly property bool fsFocused: !!Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen
-    onFsFocusedChanged: Shared.barHidden = ipcHidden || fsFocused
-    onIpcHiddenChanged: Shared.barHidden = ipcHidden || fsFocused
-
-    SystemClock { id: clock; precision: SystemClock.Minutes }
+    // ================= state (BarState.qml) =================
+    BarState { id: st }
     FileView { id: safeFile; path: Theme.stateDir + "/safe-mode"; printErrors: false; blockLoading: true }
 
-    // --- audio ---
-    readonly property var sink: Pipewire.defaultAudioSink
-    PwObjectTracker { objects: [root.sink] }
-    readonly property int vol: sink && sink.audio ? Math.round(sink.audio.volume * 100) : 0
-    readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
-
-    // --- battery ---
-    readonly property var batt: UPower.displayDevice
-    readonly property int battPct: batt && batt.ready ? Math.round(batt.percentage * 100) : 0
-    readonly property bool plugged: !UPower.onBattery
-    readonly property bool hasBattery: batt && batt.ready && batt.isLaptopBattery
-
-    // --- modes (2026-11-27: in-process, was bar-state.py — one Python process, ~15 MB, for six flags) ---
-    // The mode scripts keep one flag file each in $XDG_RUNTIME_DIR (awake-until lives as long as the awake unit,
-    // awake-mode.sh's ExecStopPost); a FolderListModel watches them (inotify, no process). Ghost mode: ghost.json.
-    FolderListModel {
-        id: modeWatch
-        folder: "file://" + Sys.run
-        nameFilters: ["game-mode", "focus-mode", "lofi-mode", "hypr-panic", "awake-until"]
-        showDirs: false
-        property var names: []
-        function scan() { const n = []; for (let i = 0; i < count; i++) n.push(get(i, "fileName")); names = n; lofiFile.reload() }
-        onCountChanged: scan()
-        onStatusChanged: if (status === FolderListModel.Ready) scan()
-    }
-    FileView { id: lofiFile; path: Sys.run + "/lofi-mode"; printErrors: false }
-    FileView { id: ghostFile; path: Sys.home + "/.local/state/hypr-privacy/ghost.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
-    function has(n) { return modeWatch.names.indexOf(n) !== -1 }
-    readonly property bool gameOn: has("game-mode")
-    readonly property bool focusOn: has("focus-mode")
-    readonly property bool lofiOn: has("lofi-mode")
-    readonly property bool lofiRadio: { if (!lofiOn) return false; try { return !!JSON.parse(lofiFile.text()).stream } catch (e) { return false } }
-    readonly property bool awakeOn: has("awake-until")
-    readonly property bool ghostOn: { try { return JSON.parse(ghostFile.text()).on === true } catch (e) { return false } }
-    readonly property bool panicOn: has("hypr-panic")
-
-    // --- privacy (privacy-watch.py writes who uses mic / cam / screen) ---
-    FileView {
-        id: privFile
-        path: Sys.run + "/hypr-privacy.json"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-    }
-    Connections { target: Sys; function onRunFilesChanged() { privFile.reload(); timerFile.reload() } }   // rewritten by rename (Sys.runFilesChanged, 2026-11-26)
-    readonly property var priv: { try { return JSON.parse(privFile.text()) } catch (e) { return {} } }
-    readonly property var micApps: priv.mic || []
-    readonly property var camApps: priv.cam || []
-    readonly property var screenApps: priv.screen || []
-    readonly property string privWord: screenApps.length ? "SCREEN" : camApps.length ? "CAM" : micApps.length ? "MIC" : ""
-
-    // --- timer (timer.sh: the file exists while one runs) ---
-    property var timerState: null
-    FileView {
-        id: timerFile
-        path: Sys.run + "/hypr-timer.json"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: { try { root.timerState = JSON.parse(text()) } catch (e) { root.timerState = null } }
-        onLoadFailed: root.timerState = null
-    }
-    property real nowS: Date.now() / 1000
-    Timer {
-        interval: 1000; repeat: true; triggeredOnStart: true
-        running: root.timerState !== null || root.recStart > 0
-        onTriggered: root.nowS = Date.now() / 1000
-    }
-    readonly property real timerLeft: !timerState ? 0 : timerState.paused !== null && timerState.paused !== undefined ? timerState.paused
-                                      : Math.max(0, timerState.end - nowS)
-
-    // --- recording (record.sh writes "start<TAB>file" while recording) ---
-    property real recStart: 0
-    property bool recRegion: false
-    FileView {
-        id: recFile
-        path: Sys.run + "/waybar-recording"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: recCheck.poll()
-        onLoadFailed: root.recStart = 0
-    }
-    Process {
-        id: recCheck
-        function poll() { if (!running) running = true }
-        command: ["pgrep", "-f", "^gpu-screen-recorder"]
-        onExited: (code) => {
-            const parts = (recFile.text() || "").split("\t"), start = parseInt(parts[0])
-            root.recStart = code === 0 && start > 0 ? start : 0
-            root.recRegion = /region/.test(parts.slice(1).join(" "))
-        }
-    }
-
-    // --- music: like the music menu, prefer a player that is not the browser, then one that plays ---
-    readonly property var player: Media.player   // common/Media.qml picks it
-    readonly property bool playing: Media.playing
-    readonly property string trackKey: player ? player.trackTitle + "\n" + player.trackArtist : ""
-    onTrackKeyChanged: if (playing && player.trackTitle) flash("music", {}, 4500)
-    onPlayingChanged: if (player && player.trackTitle) flash("music", {}, 1500)
-
-    // ================= island state =================
-    property string flashMode: ""
-    property var flashData: ({})
-    property bool armed: false            // at start every value arrives at once: no flashes
-    Timer { interval: 2500; running: true; onTriggered: root.armed = true }
-    property bool islandHovered: false
-    Timer { id: flashTimer; onTriggered: if (root.islandHovered) restart(); else root.flashMode = "" }
-    function flash(mode, data, ms) {
-        if (!armed) return
-        flashData = data || {}
-        flashMode = mode
-        flashTimer.interval = ms || 2500
-        flashTimer.restart()
-    }
-    Connections {
-        target: Shared
-        function onFlash(kind, data) {
-            root.flash(kind === "charge" ? "charge" : "level", Object.assign({ kind: kind }, data), kind === "charge" ? 3000 : 1500)
-        }
-    }
-    // each mode has its sound (2026-11-26, tools/make-sounds.py build P): "off" is the same gesture backwards.
-    // Only once `armed` (at start every state arrives at once: no flashes, no sounds).
-    function modeFlash(title, sub, alarm, snd) {
-        if (armed && snd) Sys.sound(snd)
-        flash("mode", { title: title, sub: sub, alarm: !!alarm }, 2600)
-    }
-    onGameOnChanged: modeFlash(gameOn ? "GAME MODE ON" : "GAME MODE OFF", gameOn ? "performance · notifications held" : "back to normal", false, gameOn ? "game-on" : "game-off")
-    onFocusOnChanged: if (!lofiOn) modeFlash(focusOn ? "FOCUS ON" : "FOCUS OFF", focusOn ? "dimmed windows · do not disturb" : "back to normal", false, focusOn ? "focus-on" : "focus-off")
-    onAwakeOnChanged: modeFlash(awakeOn ? "AWAKE ON" : "AWAKE OFF", awakeOn ? "screen stays on" : "idle timers back", false, awakeOn ? "awake-on" : "awake-off")
-    onGhostOnChanged: modeFlash(ghostOn ? "GHOST ON" : "GHOST OFF", ghostOn ? "vpn · dns · new mac · hostname" : "back to normal", false, ghostOn ? "ghost-on" : "ghost-off")
-    onLofiOnChanged: { if (!lofiOn) modeFlash("LOFI OFF", "back to normal", false, "lofi-off"); else if (armed) Sys.sound("lofi-on") }
-    onRecStartChanged: if (armed) Sys.sound(recStart > 0 ? "rec-on" : "rec-off")
-    readonly property string micKey: micApps.join(",")
-    readonly property string camKey: camApps.join(",")
-    readonly property string screenKey: screenApps.join(",")
-    onMicKeyChanged: if (micApps.length) modeFlash("MIC IN USE", micApps.join(", "), true, "privacy-alert")
-    onCamKeyChanged: if (camApps.length) modeFlash("CAMERA ON", camApps.join(", "), true, "privacy-alert")
-    onScreenKeyChanged: if (screenApps.length) modeFlash("SCREEN SHARED", screenApps.join(", ") + (priv.share_mode ? " · private" : ""), true, "privacy-alert")
-
-    // Caps Lock and keyboard layout (2026-11-26, as caelestia): a short flash in the island. Caps Lock has no
-    // Hyprland event: hyprland.lua binds Caps_Lock (non-consuming) to `bar caps`, which reads the state back
-    // from `hyprctl devices`. The layout comes from Hyprland's activelayout event (once per change, not per device).
-    property string capsWas: ""
-    Timer { id: capsDelay; interval: 120; onTriggered: capsProc.running = true }
-    Proc { part: "bar";
-        id: capsProc
-        command: ["hyprctl", "devices", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let on = false
-                try { const ks = JSON.parse(text).keyboards || []; const m = ks.find(k => k.main) ; on = m ? m.capsLock : ks.some(k => k.capsLock) } catch (e) { return }
-                root.modeFlash(on ? "CAPS LOCK ON" : "CAPS LOCK OFF", on ? "typing in capitals" : "back to normal", false, "")
-            }
-        }
-    }
-    property string layoutWas: ""
-    Connections {
-        target: Hyprland
-        function onRawEvent(ev) {
-            if (ev.name !== "activelayout") return
-            const name = ev.data.slice(ev.data.indexOf(",") + 1)
-            if (!name || name === root.layoutWas) return
-            const first = root.layoutWas === ""
-            root.layoutWas = name
-            if (!first && root.armed) root.modeFlash("KEYBOARD", name.toLowerCase(), false, "")
-        }
-    }
-
-    // demo (island demo …) — to show it off without waiting for events
-    property bool demoRec: false
-    property bool demoTimer: false
-    property bool demoLofi: false
-    readonly property string baseMode: recStart > 0 || demoRec ? "rec" : timerState || demoTimer ? "timer"
-                                     : lofiOn || demoLofi ? "lofi" : "clock"
-    readonly property string islandMode: flashMode || baseMode
-
-    IpcHandler {
-        target: "island"
-        function demo(what: string): void {
-            const was = root.armed; root.armed = true
-            if (what === "rec") root.demoRec = !root.demoRec
-            else if (what === "timer") root.demoTimer = !root.demoTimer
-            else if (what === "lofi") root.demoLofi = !root.demoLofi
-            else if (what === "off") { root.demoRec = root.demoTimer = root.demoLofi = false; root.flashMode = "" }
-            else if (what === "volume") root.flash("level", { kind: "volume", value: 64, label: "64" }, 6000)
-            else if (what === "charge") root.flash("charge", { value: 84, label: "84%", plugged: true }, 6000)
-            else if (what === "mode") root.modeFlash("FOCUS ON", "dimmed windows · do not disturb")
-            else root.flash(what, {}, 6000)
-            root.armed = was
-        }
-        // a short notice from a script (2026-12-03: halo doctor --notify at login): the mode flash, 8 s
-        function notice(title: string, sub: string, alarm: bool): void { root.flash("mode", { title: title, sub: sub, alarm: alarm }, 8000) }
-    }
     IpcHandler {
         target: "bar"
-        function setHidden(h: bool): void { root.ipcHidden = h }
-        function refresh(): void { recCheck.poll(); modeWatch.scan(); ghostFile.reload(); timerFile.reload() }
-        function caps(): void { capsDelay.restart() }
+        function setHidden(h: bool): void { st.ipcHidden = h }
+        function refresh(): void { st.refresh() }
+        function caps(): void { st.caps() }
         // what each bar holds right now (2026-11-30, for debugging the layout): zones, their size, each module
         function layout(): string {
             return JSON.stringify({ pos: root.pos, style: root.barStyle, start: root.startMods, end: root.endMods,
@@ -304,8 +109,8 @@ Scope {
         return want.concat(known[z].filter(id => want.indexOf(id) < 0)).concat(fresh).filter(id => shown(id))
     }
     // a module with nothing to show right now takes no room (no battery on a desktop, no mode on)
-    readonly property bool anyMode: recStart > 0 || panicOn || lofiOn || gameOn || focusOn || awakeOn || ghostOn || privWord !== ""
-    function present(id) { return id === "battery" ? !!hasBattery : id === "modes" ? anyMode : true }
+    readonly property bool anyMode: st.recStart > 0 || st.panicOn || st.lofiOn || st.gameOn || st.focusOn || st.awakeOn || st.ghostOn || st.privWord !== ""
+    function present(id) { return id === "battery" ? !!st.hasBattery : id === "modes" ? anyMode : true }
     // what a plugin sees of the bar (live: it follows the position / style), on top of PluginCtx (cfg, theme, sys)
     component BarCtx: PluginCtx {
         readonly property bool vertical: root.vert
@@ -314,8 +119,6 @@ Scope {
         readonly property bool compact: root.compact
         function s(n) { return Theme.s(n) }
     }
-    // the island's music face hands its click to a plugin that handles "island-music" (the visualizer's panel)
-    function openMusic() { const h = Plugins.handler("island-music"); if (h) Sys.script("qs-menu.sh", "plugin:" + h, "center") }
     readonly property var startMods: zone("start")
     readonly property var endMods: zone("end")
 
@@ -355,7 +158,7 @@ Scope {
             anchors.centerIn: parent
             width: Theme.s(7); height: width; radius: width / 2
             color: Theme.alarm
-            opacity: pulse.on ? 1 : 0.25
+            opacity: st.pulse.on ? 1 : 0.25
             Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }
         }
     }
@@ -424,31 +227,6 @@ Scope {
             onWheel: (w) => sl.scrolled(w.angleDelta.y > 0 ? 1 : -1)
         }
     }
-    // slow pulse for the red dots (2 changes/s, not an animation at the refresh rate)
-    QtObject {
-        id: pulse
-        property bool on: true
-        property Timer t: Timer {
-            interval: 800; repeat: true
-            running: root.micApps.length + root.camApps.length + root.screenApps.length > 0 || root.recStart > 0 || root.demoRec
-            onTriggered: pulse.on = !pulse.on
-            onRunningChanged: pulse.on = true
-        }
-    }
-    // island faces: only one visible; each is a Row centred in the pill
-    component Face: Row {
-        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-        height: parent ? parent.height : 0
-        spacing: Theme.s(10)
-    }
-    component IT: Text {   // island text: soft mono on black (the island stays black on paper too)
-        property real size: Theme.fsMeta
-        property bool bright: false
-        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        font.family: Theme.mono; font.pixelSize: Theme.s(size)
-        color: bright ? Theme.darkGlow : Theme.darkSoft
-        elide: Text.ElideRight
-    }
     component ModeChip: Rectangle {
         property string text: ""
         property bool alarm: false
@@ -470,7 +248,7 @@ Scope {
             screen: modelData
             readonly property var mon: Hyprland.monitorFor(modelData)
             readonly property var ws: mon ? mon.activeWorkspace : null
-            visible: !root.ipcHidden && !(ws && ws.hasFullscreen)
+            visible: !st.ipcHidden && !(ws && ws.hasFullscreen)
 
             WlrLayershell.namespace: "bar"
             WlrLayershell.layer: WlrLayer.Top
@@ -702,22 +480,22 @@ Scope {
                 id: modesC
                 Zone {
                     spacing: Theme.s(6)
-                    ModeChip { text: "REC"; alarm: true; visible: root.recStart > 0; onClicked: Sys.script("record.sh") }
-                    ModeChip { text: "PANIC"; alarm: true; visible: root.panicOn; onClicked: Sys.script("privacy-menu.sh") }
-                    ModeChip { text: "LOFI"; visible: root.lofiOn; onClicked: Sys.script("lofi-mode.sh") }
-                    ModeChip { text: "GAME"; visible: root.gameOn; onClicked: Sys.script("game-mode.sh") }
-                    ModeChip { text: "FOCUS"; visible: root.focusOn && !root.lofiOn; onClicked: Sys.script("focus-mode.sh") }
-                    ModeChip { text: "AWAKE"; visible: root.awakeOn; onClicked: Sys.script("awake-mode.sh") }
-                    ModeChip { text: "GHOST"; visible: root.ghostOn; onClicked: Sys.script("privacy-menu.sh") }
+                    ModeChip { text: "REC"; alarm: true; visible: st.recStart > 0; onClicked: Sys.script("record.sh") }
+                    ModeChip { text: "PANIC"; alarm: true; visible: st.panicOn; onClicked: Sys.script("privacy-menu.sh") }
+                    ModeChip { text: "LOFI"; visible: st.lofiOn; onClicked: Sys.script("lofi-mode.sh") }
+                    ModeChip { text: "GAME"; visible: st.gameOn; onClicked: Sys.script("game-mode.sh") }
+                    ModeChip { text: "FOCUS"; visible: st.focusOn && !st.lofiOn; onClicked: Sys.script("focus-mode.sh") }
+                    ModeChip { text: "AWAKE"; visible: st.awakeOn; onClicked: Sys.script("awake-mode.sh") }
+                    ModeChip { text: "GHOST"; visible: st.ghostOn; onClicked: Sys.script("privacy-menu.sh") }
                     // the PRIV slot is gone (2026-11-25): a red chip only while something listens / watches
-                    ModeChip { text: root.privWord; alarm: true; visible: root.privWord !== ""; onClicked: Sys.script("privacy-menu.sh") }
+                    ModeChip { text: st.privWord; alarm: true; visible: st.privWord !== ""; onClicked: Sys.script("privacy-menu.sh") }
                 }
             }
             Component {
                 id: volumeC
                 Slot {
-                    letter: "A"; label: "VOL"; value: root.muted ? "mute" : String(root.vol)
-                    level: root.muted ? 0 : root.vol / 100
+                    letter: "A"; label: "VOL"; value: st.muted ? "mute" : String(st.vol)
+                    level: st.muted ? 0 : st.vol / 100
                     onScrolled: (dir) => Sys.sh("pactl set-sink-volume @DEFAULT_SINK@ " + (dir > 0 ? "+5%" : "-5%"))
                     onLeftClicked: Sys.script("audio-menu.sh")
                     onMiddleClicked: Sys.sh("pactl set-sink-mute @DEFAULT_SINK@ toggle")
@@ -726,10 +504,10 @@ Scope {
             Component {
                 id: batteryC
                 Slot {
-                    visible: root.hasBattery
-                    letter: "B"; label: "BAT"; value: root.battPct + "%" + (root.plugged ? "+" : "")
-                    alarm: !root.plugged && root.battPct <= 10
-                    level: root.battPct / 100
+                    visible: st.hasBattery
+                    letter: "B"; label: "BAT"; value: st.battPct + "%" + (st.plugged ? "+" : "")
+                    alarm: !st.plugged && st.battPct <= 10
+                    level: st.battPct / 100
                     onLeftClicked: Sys.script("battery-menu.sh")
                 }
             }
@@ -811,10 +589,12 @@ Scope {
                 // ---------- island ----------
                 // safe mode (2026-11-24, mockup 14c): the island gives its place to an inverted SAFE MODE chip
                 Island {
+                    st: st; islandH: root.islandH
                     visible: !root.vert && !safeFile.loaded && root.shown("island")
                     anchors.centerIn: parent
                 }
-                VIsland {
+                IslandV {
+                    st: st; islandH: root.islandH; turn: root.turn
                     visible: root.vert && !safeFile.loaded && root.shown("island")
                     anchors.centerIn: parent
                 }
@@ -849,398 +629,4 @@ Scope {
         }
     }
 
-    // ================= island =================
-    component Island: Item {
-        id: isl
-        readonly property string mode: root.islandMode
-        readonly property Item face: mode === "music" ? musicF : mode === "level" ? levelF : mode === "charge" ? chargeF
-                                   : mode === "mode" ? modeF : mode === "rec" ? recF : mode === "timer" ? timerF
-                                   : mode === "lofi" ? lofiF : clockF
-        height: root.islandH
-        width: Math.max(Theme.s(160), face.implicitWidth + Theme.s(36))
-        Behavior on width { NumberAnimation { duration: Theme.durIsland; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeIsland } }
-
-        // entrance of a new face: from +4 px and transparent (isl-in .45 s)
-        onFaceChanged: { content.opacity = 0; content.y = Theme.s(4); enter.restart() }
-        ParallelAnimation {
-            id: enter
-            NumberAnimation { target: content; property: "opacity"; to: 1; duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
-            NumberAnimation { target: content; property: "y"; to: 0; duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
-        }
-
-        RectangularShadow {
-            anchors.fill: pill
-            radius: pill.radius
-            blur: Theme.s(22)
-            color: Qt.alpha(Theme.peri, isl.mode === "rec" || (isl.mode === "mode" && root.flashData.alarm) ? 0 : 0.3)
-        }
-        // the outline as a vector path (2026-11-25): Rectangle's border at the 1.25 output scale fell between
-        // device pixels on the straight runs (dimmer, spread over two rows) but not on the round ends, which
-        // looked brighter. The curve renderer antialiases the whole stroke the same way.
-        Shape {
-            z: 1
-            anchors.fill: pill
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: "transparent"
-                strokeWidth: 1
-                strokeColor: isl.mode === "rec" || (isl.mode === "mode" && root.flashData.alarm) ? Qt.alpha(Theme.alarm, 0.7) : Qt.alpha(Theme.darkGlow, 0.3)
-                PathRectangle { x: 0.5; y: 0.5; width: pill.width - 1; height: pill.height - 1; radius: (pill.height - 1) / 2 }
-            }
-        }
-        Rectangle {
-            id: pill
-            anchors.fill: parent
-            radius: height / 2
-            color: Theme.black     // the island is always black, also on paper (mockup 06)
-            clip: true
-            Item {
-                id: content
-                width: parent.width; height: parent.height
-                Face {
-                    id: clockF
-                    visible: isl.face === clockF
-                    // time, am/pm and date on ONE baseline (2026-11-25: centring each box left the mono date
-                    // lower than the display-face time)
-                    Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: Theme.s(4)
-                        Text {
-                            id: hmT
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Sys.hm(clock.date)
-                            font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: Theme.s(15)
-                            font.letterSpacing: Theme.tracking(-0.02, Theme.s(15))
-                            color: Theme.darkGlow
-                        }
-                        IT { anchors.verticalCenter: undefined; anchors.baseline: hmT.baseline; text: Sys.ampm(clock.date); size: 10; bright: true; font.weight: Font.Medium; visible: text !== "" }
-                        Item { width: Theme.s(6); height: 1 }
-                        IT { anchors.verticalCenter: undefined; anchors.baseline: hmT.baseline; text: Sys.isoDate(clock.date) }
-                    }
-                }
-                Face {
-                    id: musicF
-                    visible: isl.face === musicF
-                    Orb { size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter; glowReach: 0.5; variant: "peri" }
-                    IT {
-                        bright: true
-                        text: root.player ? (root.player.isPlaying ? "" : "❚❚  ") + (root.player.trackTitle || "") : ""
-                        width: Math.min(implicitWidth, Theme.s(200))
-                    }
-                    IT { text: root.player ? root.player.trackArtist || "" : ""; width: Math.min(implicitWidth, Theme.s(120)) }
-                }
-                Face {
-                    id: levelF
-                    visible: isl.face === levelF
-                    readonly property var d: root.flashData
-                    IT { bright: true; text: ({ volume: "VOL", mic: "MIC", brightness: "BRI" })[levelF.d.kind] || "" }
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.s(120); height: Theme.s(4)
-                        color: Qt.alpha(Theme.darkGlow, 0.18)
-                        Rectangle {
-                            height: parent.height
-                            width: parent.width * Math.max(0, Math.min(1, (levelF.d.value || 0) / 100))
-                            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: Theme.peri }
-                                GradientStop { position: 1; color: Theme.darkGlow }
-                            }
-                        }
-                    }
-                    IT { text: levelF.d.label || ""; color: levelF.d.muted ? Theme.alarmSoft : Theme.darkSoft }
-                }
-                Face {
-                    id: chargeF
-                    visible: isl.face === chargeF
-                    readonly property var mon: Hyprland.focusedMonitor
-                    Shape {   // bolt (mockup svg 10×14)
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.s(10); height: Theme.s(14)
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            scale: Qt.size(Theme.scale, Theme.scale)
-                            strokeWidth: -1; strokeColor: "transparent"
-                            fillColor: root.plugged ? Theme.lilac : Theme.darkMuted
-                            PathSvg { path: "M6 0L0 8h4l-1 6l7-9H6z" }
-                        }
-                    }
-                    IT { bright: true; text: root.battPct + "%" }
-                    IT {
-                        readonly property var hz: chargeF.mon && chargeF.mon.lastIpcObject ? Math.round(chargeF.mon.lastIpcObject.refreshRate || 0) : 0
-                        text: (root.plugged ? "AC" : "battery") + (hz ? " · " + hz + " Hz" : "")
-                              + " · " + (["power-saver", "balanced", "performance"][PowerProfiles.profile] || "")
-                    }
-                }
-                Face {
-                    id: modeF
-                    visible: isl.face === modeF
-                    Rectangle {
-                        visible: !!root.flashData.alarm
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.s(8); height: width; radius: width / 2
-                        color: Theme.alarm
-                    }
-                    IT { bright: true; text: root.flashData.title || ""; font.weight: Font.Bold }
-                    IT { text: root.flashData.sub || ""; width: Math.min(implicitWidth, Theme.s(260)) }
-                }
-                Face {
-                    id: recF
-                    visible: isl.face === recF
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.s(9); height: width; radius: width / 2
-                        color: Theme.alarm
-                        opacity: pulse.on ? 1 : 0.25
-                        Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }
-                    }
-                    IT { bright: true; text: "REC" }
-                    IT { text: Sys.mmss(root.recStart > 0 ? root.nowS - root.recStart : 12) + (root.recRegion ? " · region" : " · screen") }
-                }
-                Face {
-                    id: timerF
-                    visible: isl.face === timerF
-                    readonly property real total: root.timerState ? root.timerState.total || 1 : 1500
-                    readonly property real remain: root.timerState ? root.timerLeft : 1453
-                    Shape {   // ring that drains
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.s(16); height: width
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            strokeColor: Qt.alpha(Theme.darkGlow, 0.25); strokeWidth: Theme.stroke(1.5); fillColor: "transparent"
-                            PathAngleArc { centerX: Theme.s(8); centerY: Theme.s(8); radiusX: Theme.s(6.5); radiusY: Theme.s(6.5); startAngle: 0; sweepAngle: 360 }
-                        }
-                        ShapePath {
-                            strokeColor: Theme.lilac; strokeWidth: Theme.stroke(1.5); fillColor: "transparent"; capStyle: ShapePath.FlatCap
-                            PathAngleArc {
-                                centerX: Theme.s(8); centerY: Theme.s(8); radiusX: Theme.s(6.5); radiusY: Theme.s(6.5)
-                                startAngle: -90; sweepAngle: 360 * Math.max(0, Math.min(1, timerF.remain / timerF.total))
-                            }
-                        }
-                    }
-                    IT { bright: true; text: (root.timerState && root.timerState.label ? root.timerState.label : "TIMER").toUpperCase() }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Sys.mmss(timerF.remain) + (root.timerState && root.timerState.paused !== null && root.timerState.paused !== undefined ? " ❚❚" : "")
-                        font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.s(14)
-                        color: Theme.darkGlow
-                    }
-                }
-                Face {
-                    id: lofiF
-                    visible: isl.face === lofiF
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.s(8); height: width; radius: width / 2
-                        color: Theme.warm
-                    }
-                    IT { bright: true; text: root.lofiRadio ? "LOFI RADIO" : "LOFI" }
-                    IT { text: "focus · warm light" }
-                }
-            }
-        }
-        HoverHandler { onHoveredChanged: root.islandHovered = hovered }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: isl.mode === "music" ? root.openMusic() : Sys.script("calendar-menu.sh")
-            onWheel: (w) => Sys.sh("pactl set-sink-volume @DEFAULT_SINK@ " + (w.angleDelta.y > 0 ? "+5%" : "-5%"))
-        }
-    }
-
-    // ================= vertical island (2026-11-30) =================
-    // On a side bar the island stands up instead of lying turned: the same black capsule, its faces stacked —
-    // the time as hours over minutes (display face), then the day over the month; volume / mic / brightness as
-    // an upright level filling from the bottom; REC and the timer with their time; the charger with its bolt.
-    // Only long words (a track, a mode's title) run turned inside the capsule. Same state, hover and clicks as
-    // the island.
-    component VT: Text {   // a line of the upright island, centred
-        property real size: 9
-        property bool big: false
-        property bool bright: false
-        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-        horizontalAlignment: Text.AlignHCenter
-        font.family: big ? Theme.display : Theme.mono
-        font.weight: big ? Font.ExtraBold : Font.Normal
-        font.pixelSize: Theme.s(big ? 15 : size)
-        font.letterSpacing: big ? Theme.tracking(-0.02, Theme.s(15)) : 0
-        color: big || bright ? Theme.darkGlow : Theme.darkSoft
-    }
-    component VFace: Column {
-        anchors.centerIn: parent
-        spacing: Theme.s(4)
-    }
-    component VWords: Turn {   // long words, turned, inside the capsule
-        id: vw
-        property string text: ""
-        property bool bright: false
-        property bool bold: false
-        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-        Text {
-            text: vw.text
-            width: Math.min(implicitWidth, Theme.s(170)); elide: Text.ElideRight
-            font.family: Theme.mono; font.pixelSize: Theme.s(Theme.fsMeta)
-            font.weight: vw.bold ? Font.Bold : Font.Normal
-            color: vw.bright ? Theme.darkGlow : Theme.darkSoft
-        }
-    }
-    component VIsland: Item {
-        id: vis
-        readonly property string mode: root.islandMode
-        readonly property Item face: mode === "music" ? vMusic : mode === "level" ? vLevel : mode === "charge" ? vCharge
-                                   : mode === "mode" ? vMode : mode === "rec" ? vRec : mode === "timer" ? vTimer
-                                   : mode === "lofi" ? vLofi : vClock
-        readonly property bool alarm: mode === "rec" || (mode === "mode" && !!root.flashData.alarm)
-        readonly property var months: ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
-        width: root.islandH
-        height: Math.max(Theme.s(90), face.implicitHeight + Theme.s(30))
-        Behavior on height { NumberAnimation { duration: Theme.durIsland; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeIsland } }
-        onFaceChanged: { vcontent.opacity = 0; venter.restart() }
-        NumberAnimation { id: venter; target: vcontent; property: "opacity"; to: 1; duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
-
-        RectangularShadow { anchors.fill: vpill; radius: vpill.radius; blur: Theme.s(22); color: Qt.alpha(Theme.peri, vis.alarm ? 0 : 0.3) }
-        Shape {   // the outline as a path, as the island's (even stroke at fractional scales)
-            z: 1
-            anchors.fill: vpill
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: "transparent"; strokeWidth: 1
-                strokeColor: vis.alarm ? Qt.alpha(Theme.alarm, 0.7) : Qt.alpha(Theme.darkGlow, 0.3)
-                PathRectangle { x: 0.5; y: 0.5; width: vpill.width - 1; height: vpill.height - 1; radius: (vpill.width - 1) / 2 }
-            }
-        }
-        Rectangle {
-            id: vpill
-            anchors.fill: parent
-            radius: width / 2
-            color: Theme.black     // always black, also on paper (mockup 06)
-            clip: true
-            Item {
-                id: vcontent
-                anchors.fill: parent
-                VFace {
-                    id: vClock
-                    visible: vis.face === vClock
-                    readonly property var hm: Sys.hm(clock.date).split(":")
-                    VT { big: true; text: vClock.hm[0] || "" }
-                    VT { big: true; text: vClock.hm[1] || ""; topPadding: -Theme.s(5) }
-                    VT { text: Sys.ampm(clock.date); size: 8; bright: true; visible: text !== "" }
-                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: Theme.s(10); height: 1; color: Qt.alpha(Theme.darkGlow, 0.3) }
-                    VT { text: String(clock.date.getDate()).padStart(2, "0"); size: 10; bright: true }
-                    VT { text: vis.months[clock.date.getMonth()]; size: 8 }
-                }
-                VFace {
-                    id: vMusic
-                    visible: vis.face === vMusic
-                    spacing: Theme.s(8)
-                    Orb { anchors.horizontalCenter: parent.horizontalCenter; size: Theme.s(14); glowReach: 0.5; variant: "peri" }
-                    VWords { bright: true; text: root.player ? (root.player.isPlaying ? "" : "❚❚  ") + (root.player.trackTitle || "") : "" }
-                }
-                VFace {
-                    id: vLevel
-                    visible: vis.face === vLevel
-                    spacing: Theme.s(6)
-                    readonly property var d: root.flashData
-                    VT { bright: true; size: 8; text: ({ volume: "VOL", mic: "MIC", brightness: "BRI" })[vLevel.d.kind] || "" }
-                    Rectangle {   // fills from the bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Theme.s(4); height: Theme.s(64)
-                        color: Qt.alpha(Theme.darkGlow, 0.18)
-                        Rectangle {
-                            anchors.bottom: parent.bottom
-                            width: parent.width
-                            height: parent.height * Math.max(0, Math.min(1, (vLevel.d.value || 0) / 100))
-                            Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            gradient: Gradient {
-                                GradientStop { position: 0; color: Theme.darkGlow }
-                                GradientStop { position: 1; color: Theme.peri }
-                            }
-                        }
-                    }
-                    VT { size: 9; text: vLevel.d.label || ""; color: vLevel.d.muted ? Theme.alarmSoft : Theme.darkSoft }
-                }
-                VFace {
-                    id: vCharge
-                    visible: vis.face === vCharge
-                    Shape {   // bolt (mockup svg 10×14)
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Theme.s(10); height: Theme.s(14)
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            scale: Qt.size(Theme.scale, Theme.scale)
-                            strokeWidth: -1; strokeColor: "transparent"
-                            fillColor: root.plugged ? Theme.lilac : Theme.darkMuted
-                            PathSvg { path: "M6 0L0 8h4l-1 6l7-9H6z" }
-                        }
-                    }
-                    VT { bright: true; size: 10; text: root.battPct + "%" }
-                    VT { size: 8; text: root.plugged ? "AC" : "BAT" }
-                }
-                VFace {
-                    id: vMode
-                    visible: vis.face === vMode
-                    spacing: Theme.s(8)
-                    Rectangle {
-                        visible: !!root.flashData.alarm
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Theme.s(8); height: width; radius: width / 2
-                        color: Theme.alarm
-                    }
-                    VWords { bright: true; bold: true; text: root.flashData.title || "" }
-                }
-                VFace {
-                    id: vRec
-                    visible: vis.face === vRec
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Theme.s(9); height: width; radius: width / 2
-                        color: Theme.alarm
-                        opacity: pulse.on ? 1 : 0.25
-                        Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }
-                    }
-                    VT { bright: true; size: 9; text: "REC" }
-                    VT { size: 8.5; text: Sys.mmss(root.recStart > 0 ? root.nowS - root.recStart : 12) }
-                }
-                VFace {
-                    id: vTimer
-                    visible: vis.face === vTimer
-                    readonly property real total: root.timerState ? root.timerState.total || 1 : 1500
-                    readonly property real remain: root.timerState ? root.timerLeft : 1453
-                    Shape {   // ring that drains
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Theme.s(16); height: width
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            strokeColor: Qt.alpha(Theme.darkGlow, 0.25); strokeWidth: Theme.stroke(1.5); fillColor: "transparent"
-                            PathAngleArc { centerX: Theme.s(8); centerY: Theme.s(8); radiusX: Theme.s(6.5); radiusY: Theme.s(6.5); startAngle: 0; sweepAngle: 360 }
-                        }
-                        ShapePath {
-                            strokeColor: Theme.lilac; strokeWidth: Theme.stroke(1.5); fillColor: "transparent"; capStyle: ShapePath.FlatCap
-                            PathAngleArc {
-                                centerX: Theme.s(8); centerY: Theme.s(8); radiusX: Theme.s(6.5); radiusY: Theme.s(6.5)
-                                startAngle: -90; sweepAngle: 360 * Math.max(0, Math.min(1, vTimer.remain / vTimer.total))
-                            }
-                        }
-                    }
-                    VT { bright: true; size: 8.5; font.weight: Font.Bold; text: Sys.mmss(vTimer.remain) }
-                    VT { size: 8; visible: !!root.timerState && root.timerState.paused !== null && root.timerState.paused !== undefined; text: "❚❚" }
-                }
-                VFace {
-                    id: vLofi
-                    visible: vis.face === vLofi
-                    spacing: Theme.s(8)
-                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: Theme.s(8); height: width; radius: width / 2; color: Theme.warm }
-                    VWords { bright: true; text: root.lofiRadio ? "LOFI RADIO" : "LOFI" }
-                }
-            }
-        }
-        HoverHandler { onHoveredChanged: root.islandHovered = hovered }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: vis.mode === "music" ? root.openMusic() : Sys.script("calendar-menu.sh")
-            onWheel: (w) => Sys.sh("pactl set-sink-volume @DEFAULT_SINK@ " + (w.angleDelta.y > 0 ? "+5%" : "-5%"))
-        }
-    }
 }

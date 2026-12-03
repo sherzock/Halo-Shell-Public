@@ -29,7 +29,7 @@ FocusScope {
     property var amb
     function px(n) { return Theme.s(n) }
     readonly property var ctl: hub ? hub.ctl : ({})
-    readonly property string ws: Sys.scripts + "/"
+    readonly property string ws: Sys.backends + "/"
 
     // ---------- tiles ----------
     readonly property int nightK: (Sys.cfg("display") || {}).nightlight_temp || 4000
@@ -88,7 +88,7 @@ FocusScope {
     property var health: null
     Proc { part: "hub";
         id: battProc
-        command: ["bash", Sys.scripts + "/battery-backend.sh", "state"]
+        command: ["bash", Sys.backends + "/battery-backend.sh", "state"]
         stdout: StdioCollector { onStreamFinished: { try { v.health = JSON.parse(text).battery } catch (e) { battProc.bad(e, text) } } }
     }
     function mins(s) { s = Math.round(s / 60); return s >= 60 ? Math.floor(s / 60) + " h " + (s % 60) + " min" : s + " min" }

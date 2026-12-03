@@ -21,7 +21,7 @@ SKIP = {"node_modules", "__pycache__", "venv", "target", "build", "dist", "Andro
 DOT_OK = {".config"}                  # hidden folders that are indexed anyway (for ~/.config/…)
 DOT_SKIP_IN_CONFIG = {"zen", "chromium", "Code", "Code - OSS", "discord", "vesktop", "spotify", "Electron",
                       "google-chrome", "BraveSoftware", "unity3d", "JetBrains", "pulse", "libreoffice", "obsidian"}
-AGENDA = os.path.join(HOME, ".config/waybar/scripts/agenda-backend.py")
+AGENDA = os.path.join(HOME, ".config/quickshell/halo/backends/agenda-backend.py")
 
 
 def out(q, items):

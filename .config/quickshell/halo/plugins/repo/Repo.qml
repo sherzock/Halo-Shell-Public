@@ -4,7 +4,7 @@
 // like the old one: repo.sh (next to this file) finds the repo of the focused terminal (deepest child's cwd) and runs
 // `quickshell -n -p …/plugins/repo/shell.qml` with REPO_PATH. A FloatingWindow titled "Repo — NAME", so the
 // existing Hyprland rule (repo-viewer: floating, large, centred) applies and repo.sh can focus it again.
-// Data and every action: waybar/scripts/git-backend.py (status, graph, branches, preview, scan, do …), the
+// Data and every action: halo/backends/git-backend.py (status, graph, branches, preview, scan, do …), the
 // same backend as the old viewer — no git logic here.
 // Screen (mockup px; the window is the mockup's frame, 1408 × 824, so u = height / 824):
 //   header: the branch huge with ↑ahead ↓behind, one plain sentence "what to do now", F fetch · P pull ·
@@ -42,6 +42,10 @@
 //   $XDG_RUNTIME_DIR/repo-askpass/request.json and waits on a FIFO. While a network action runs the viewer
 //   polls that file and shows a "□ passphrase?" box; the answer goes into the FIFO, never to disk.
 //   ⏎ sends, Esc cancels; a new host's yes/no question gets ⏎ trust · Esc no.
+// Files (2026-12-03: this one was 1567 lines): this file is the state, every action and the keys; the screen's
+// parts are BranchesPane (left), GraphPane (centre), ChangesPane (right), ToolOverlay (diff, blame, recovery,
+// conflicts, rewrite, lists) and Picker; SBtn is their small button. They get `viewer` (this Scope), `wnd`
+// (the window) and `keysItem`, and only draw and click.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -50,7 +54,7 @@ import "../../common"
 
 Scope {
     id: app
-    readonly property string backend: Sys.scripts + "/git-backend.py"
+    readonly property string backend: Sys.backends + "/git-backend.py"
     property string repo: Quickshell.env("REPO_PATH") || ""
     property var st: null              // status
     property var rows: []              // graph rows
@@ -536,10 +540,10 @@ Scope {
         else act("stage", f.path, "stage " + short(f.path))
     }
     function commit() {
-        const msg = msgField.text.trim()
+        const msg = right.msgField.text.trim()
         if (!st || !st.staged.length) { toast = "nothing staged to commit"; toastT.restart(); return }
-        if (!msg) { pane = "commit"; msgField.forceActiveFocus(); toast = "write a message first"; toastT.restart(); return }
-        const run = () => { act("commit", msg, "commit"); msgField.text = "" }
+        if (!msg) { pane = "commit"; right.msgField.forceActiveFocus(); toast = "write a message first"; toastT.restart(); return }
+        const run = () => { act("commit", msg, "commit"); right.msgField.text = "" }
         if (scanRes && scanRes.count) ask(scanRes.count + " possible secret(s) in what is staged. Commit anyway?", run)
         else run()
     }
@@ -620,380 +624,16 @@ Scope {
         Rectangle { y: win.px(150); width: parent.width; height: 1; color: Theme.hairline }
 
         // ---------- left: branches ----------
-        Item {
-            id: left
-            x: win.px(25); y: win.px(165); width: win.px(230); height: win.px(600)
-            clip: true
-            Column {
-                width: parent.width
-                spacing: win.px(2)
-                Repeater {
-                    model: app.leftItems
-                    Column {
-                        id: li
-                        required property var modelData
-                        required property int index
-                        readonly property var prev: index > 0 ? app.leftItems[index - 1] : null
-                        readonly property bool chosen: app.pane === "branches" && app.leftSel === index
-                        width: left.width
-                        Tags { visible: li.modelData.kind === "stash" && (!li.prev || li.prev.kind !== "stash") }
-                        Text {
-                            visible: !li.prev || li.prev.kind !== li.modelData.kind
-                            topPadding: li.index ? win.px(14) : 0; bottomPadding: win.px(6)
-                            text: ({ local: "LOCAL", remote: "REMOTE", stash: "STASHES" })[li.modelData.kind]
-                            font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.muted
-                        }
-                        Rectangle {
-                            width: parent.width; height: li.modelData.kind === "stash" ? win.px(42) : win.px(28)
-                            color: li.chosen ? Qt.alpha(Theme.peri, 0.22) : lma.containsMouse ? Theme.hover : "transparent"
-                            MouseArea { id: lma; anchors.fill: parent; hoverEnabled: true; onClicked: { app.pane = "branches"; app.leftSel = li.index } onDoubleClicked: app.leftEnter() }
-                            Rectangle {
-                                visible: li.modelData.kind === "local"
-                                x: win.px(8); anchors.verticalCenter: parent.verticalCenter
-                                width: win.px(10); height: width; radius: width / 2
-                                color: li.modelData.current ? Theme.lilac : "transparent"; border.width: 1; border.color: Theme.lilac
-                            }
-                            Text {
-                                x: li.modelData.kind === "local" ? win.px(28) : win.px(6); anchors.verticalCenter: parent.verticalCenter
-                                anchors.verticalCenterOffset: li.modelData.kind === "stash" ? -win.px(8) : 0
-                                width: parent.width - x - win.px(60); elide: Text.ElideRight
-                                text: li.modelData.kind === "stash" ? li.modelData.msg.replace(/^(WIP )?on [^:]+: [0-9a-f]+ /, "").replace(/^On [^:]+: /, "") : li.modelData.name
-                                font.family: li.modelData.kind === "local" ? Theme.display : li.modelData.kind === "stash" ? Theme.serif : Theme.mono
-                                font.weight: li.modelData.current ? Font.Bold : Font.Normal
-                                font.pixelSize: win.px(li.modelData.kind === "remote" ? 11 : li.modelData.kind === "stash" ? 17 : 14)
-                                color: Theme.glow
-                            }
-                            Text {
-                                visible: li.modelData.kind === "stash"
-                                x: win.px(6); anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: win.px(11)
-                                text: li.modelData.when + " · " + li.modelData.files + " files · ⏎ apply / x drop"
-                                font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted
-                            }
-                            Text {
-                                anchors.right: parent.right; anchors.rightMargin: win.px(6); anchors.verticalCenter: parent.verticalCenter
-                                visible: li.modelData.kind === "local"
-                                text: li.modelData.current ? "HEAD" : (li.modelData.ahead || li.modelData.behind ? "+" + li.modelData.ahead + " -" + li.modelData.behind : "")
-                                font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted
-                            }
-                        }
-                    }
-                }
-                Tags { visible: app.stashes.length === 0 && (app.br.tags || []).length > 0 }
-            }
-        }
-        component Tags: Column {
-            width: left.width
-            visible: (app.br.tags || []).length > 0
-            Text { topPadding: win.px(14); bottomPadding: win.px(6); text: "TAGS"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.muted }
-            Flow {
-                width: parent.width; spacing: win.px(6)
-                Repeater {
-                    model: (app.br.tags || []).slice(0, 6)
-                    Rectangle {
-                        id: tgc
-                        required property var modelData
-                        width: tg.width + win.px(14); height: win.px(20); color: "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5)
-                        Text { id: tg; anchors.centerIn: parent; text: tgc.modelData.name; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.glow }
-                    }
-                }
-            }
-        }
+        BranchesPane { id: left; viewer: app; wnd: win; keysItem: keys }
         Text {
             x: win.px(25); y: win.px(722)
             text: "recovery: every HEAD move\nis in the reflog · u"
             font.family: Theme.mono; font.pixelSize: win.px(9.5); lineHeight: 1.4; color: Theme.muted
         }
-
         // ---------- centre: graph ----------
-        Item {
-            id: centre
-            x: win.px(279); y: win.px(168); width: win.px(680); height: win.px(596)
-            Row {
-                spacing: win.px(18)
-                Column {
-                    spacing: win.px(6)
-                    Text { text: "GRAPH · ALL BRANCHES"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: app.pane === "graph" || app.pane === "search" ? Theme.glow : Theme.muted }
-                    Rectangle { width: parent.width; height: Math.max(1, win.px(1.5)); color: app.pane === "graph" || app.pane === "search" ? Theme.glow : "transparent" }
-                }
-                Item {
-                    width: win.px(380); height: win.px(14)
-                    TextInput {
-                        id: searchField
-                        anchors.fill: parent
-                        visible: app.pane === "search" || text !== ""
-                        font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.glow
-                        onTextChanged: { app.query = text; app.rowSel = 0 }
-                        Keys.onPressed: (e) => {
-                            if (e.key === Qt.Key_Escape) { text = ""; app.pane = "graph"; keys.forceActiveFocus() }
-                            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Down) { app.pane = "graph"; keys.forceActiveFocus() }
-                            else return
-                            e.accepted = true
-                        }
-                    }
-                    Text {
-                        visible: !searchField.visible
-                        text: "/ search · ⏎ details · e rewrite from here"
-                        font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.muted
-                    }
-                    Text { visible: searchField.visible && !searchField.text; text: "search subjects, shas, authors, refs"; font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.muted }
-                }
-            }
-            ListView {
-                id: graph
-                y: win.px(26); width: parent.width; height: parent.height - y
-                clip: true
-                model: app.shownRows
-                currentIndex: app.rowSel
-                highlightMoveDuration: 200
-                highlightFollowsCurrentItem: true
-                boundsBehavior: Flickable.StopAtBounds
-                readonly property real rowH: win.px(41)
-                readonly property real laneW: win.px(22)
-                readonly property real lanes: { let m = 1; for (const r of app.shownRows) for (const sg of r.segs || []) m = Math.max(m, sg[0] + 1, sg[2] + 1); return Math.min(m, 6) }
-                highlight: Rectangle { visible: app.pane === "graph"; color: Qt.alpha(Theme.peri, 0.16); z: 0 }
-                delegate: Item {
-                    id: gr
-                    required property var modelData
-                    required property int index
-                    width: graph.width; height: graph.rowH
-                    Rectangle { anchors.bottom: parent.bottom; x: win.px(80); width: parent.width - x; height: 1; color: Theme.hairline }
-                    Canvas {
-                        id: cv
-                        width: win.px(14) + graph.lanes * graph.laneW; height: parent.height
-                        renderStrategy: Canvas.Cooperative
-                        readonly property var segs: gr.modelData.segs || []
-                        onSegsChanged: requestPaint()
-                        onWidthChanged: requestPaint()
-                        onPaint: {
-                            const c = getContext("2d")
-                            c.reset()
-                            const lx = (k) => win.px(14) + k * graph.laneW
-                            for (const sg of segs) {
-                                if (sg[0] >= 6 || sg[2] >= 6) continue
-                                const x0 = lx(sg[0]), y0 = sg[1] * height, x1 = lx(sg[2]), y1 = sg[3] * height
-                                c.beginPath()
-                                c.lineWidth = sg[4] ? Math.max(2, win.px(2.4)) : Math.max(1, win.px(1.3))
-                                c.strokeStyle = sg[4] ? Theme.glow : Theme.lilac
-                                c.moveTo(x0, y0)
-                                if (x0 === x1) c.lineTo(x1, y1)
-                                else c.bezierCurveTo(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, x1, y1)
-                                c.stroke()
-                            }
-                        }
-                    }
-                    // node
-                    Rectangle {
-                        readonly property real r: gr.modelData.head ? win.px(15) : win.px(10)
-                        x: win.px(14) + Math.min(gr.modelData.col, 5) * graph.laneW - r / 2; y: parent.height / 2 - r / 2
-                        width: r; height: r; radius: r / 2
-                        color: gr.modelData.head || gr.modelData.chain ? Theme.glow : Theme.ink
-                        border.width: gr.modelData.head || gr.modelData.chain ? 0 : Math.max(1, win.px(1.3)); border.color: Theme.lilac
-                    }
-                    Glow { visible: !!gr.modelData.head; x: win.px(14) + gr.modelData.col * graph.laneW - width / 2; y: parent.height / 2 - width / 2; width: win.px(48); color: Theme.peri2; strength: 0.5; falloff: 1 }
-                    Text {
-                        x: win.px(80); anchors.verticalCenter: parent.verticalCenter
-                        width: refsRow.x - x - win.px(10); elide: Text.ElideRight
-                        text: gr.modelData.subject
-                        font.family: Theme.display; font.weight: gr.modelData.head ? Font.Bold : Font.Medium; font.pixelSize: win.px(13.5); font.letterSpacing: -win.px(13.5) * 0.02; color: Theme.glow
-                    }
-                    Row {
-                        id: refsRow
-                        anchors.right: shaT.left; anchors.rightMargin: win.px(10); anchors.verticalCenter: parent.verticalCenter
-                        spacing: win.px(4)
-                        Repeater {
-                            model: {
-                                const refs = gr.modelData.refs || []
-                                const head = refs.find(r => r.kind === "head"), cur = refs.find(r => r.current)
-                                const out = []
-                                if (head) out.push({ name: cur ? "HEAD → " + cur.name : "HEAD", kind: "head" })
-                                for (const r of refs) if (r.kind !== "head" && !(head && r.current)) out.push(r)
-                                return out.slice(0, 2)
-                            }
-                            Rectangle {
-                                id: chip
-                                required property var modelData
-                                width: Math.min(win.px(130), ct.implicitWidth + win.px(12)); height: win.px(18)
-                                color: chip.modelData.kind === "head" ? Theme.glow : "transparent"
-                                border.width: 1
-                                border.color: chip.modelData.kind === "remote" ? Theme.lilac : chip.modelData.kind === "tag" ? Theme.muted : Theme.glow
-                                Text { id: ct; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - win.px(8)); elide: Text.ElideRight; text: chip.modelData.name; font.family: Theme.mono; font.pixelSize: win.px(9.5); color: chip.modelData.kind === "head" ? Theme.ink : chip.modelData.kind === "remote" ? Theme.lilac : chip.modelData.kind === "tag" ? Theme.muted : Theme.glow }
-                            }
-                        }
-                    }
-                    Text { id: shaT; anchors.right: whenT.left; anchors.rightMargin: win.px(16); anchors.verticalCenter: parent.verticalCenter; text: gr.modelData.short; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft2 }
-                    Text { id: whenT; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: win.px(48); horizontalAlignment: Text.AlignRight; text: gr.modelData.when; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft2 }
-                    MouseArea { anchors.fill: parent; onClicked: { app.pane = "graph"; app.rowSel = gr.index; keys.forceActiveFocus() } onDoubleClicked: app.openDiff() }
-                }
-            }
-        }
-
+        GraphPane { id: centre; viewer: app; wnd: win; keysItem: keys }
         // ---------- right: changes / branch ----------
-        Item {
-            id: right
-            x: win.px(983); y: win.px(168); width: win.px(400); height: win.px(596)
-            Row {
-                spacing: win.px(22)
-                Repeater {
-                    model: [["CHANGES", !app.showSim], ["BRANCH" + (app.leftCur && app.leftCur.kind !== "stash" && !app.leftCur.current ? " · " + app.leftCur.name : ""), app.showSim]]
-                    Column {
-                        id: tb
-                        required property var modelData
-                        spacing: win.px(6)
-                        Text { text: tb.modelData[0]; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: tb.modelData[1] ? Theme.glow : Theme.muted }
-                        Rectangle { width: parent.width; height: Math.max(1, win.px(1.5)); color: tb.modelData[1] ? Theme.glow : "transparent" }
-                    }
-                }
-            }
-
-            // CHANGES
-            Item {
-                visible: !app.showSim
-                y: win.px(30); width: parent.width; height: parent.height - y
-                Flickable {
-                    id: filesF
-                    width: parent.width; height: Math.min(filesCol.height, win.px(240))
-                    contentHeight: filesCol.height; clip: true; boundsBehavior: Flickable.StopAtBounds
-                    Column {
-                        id: filesCol
-                        width: parent.width
-                        Text {
-                            visible: app.files.length === 0
-                            topPadding: win.px(10)
-                            text: "nothing changed"; font.family: Theme.serif; font.italic: true; font.pixelSize: win.px(20); color: Theme.soft
-                        }
-                        Repeater {
-                            model: app.files
-                            Column {
-                                id: fr
-                                required property var modelData
-                                required property int index
-                                readonly property var prev: index > 0 ? app.files[index - 1] : null
-                                readonly property bool chosen: (app.pane === "changes") && app.fileSel === index
-                                onChosenChanged: if (chosen) filesF.contentY = Math.max(0, Math.min(y, filesF.contentHeight - filesF.height))
-                                width: filesCol.width
-                                Text {
-                                    visible: !fr.prev || fr.prev.list !== fr.modelData.list
-                                    topPadding: fr.index ? win.px(12) : win.px(4); bottomPadding: win.px(4)
-                                    text: fr.modelData.list.toUpperCase() + " · " + app.files.filter(f => f.list === fr.modelData.list).length
-                                    font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: fr.modelData.list === "conflict" ? Theme.alarmSoft : Theme.muted
-                                }
-                                Rectangle {
-                                    width: parent.width; height: win.px(30)
-                                    color: fr.chosen ? Qt.alpha(Theme.peri, 0.2) : "transparent"
-                                    MouseArea { anchors.fill: parent; onClicked: { app.pane = "changes"; app.fileSel = fr.index; keys.forceActiveFocus() } onDoubleClicked: app.openDiff() }
-                                    Text { x: win.px(2); anchors.verticalCenter: parent.verticalCenter; text: fr.modelData.code; font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.soft }
-                                    Text { x: win.px(26); anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - win.px(150); elide: Text.ElideLeft; text: fr.modelData.path; font.family: Theme.mono; font.pixelSize: win.px(11.5); color: Theme.glow }
-                                    Text { anchors.right: sb.left; anchors.rightMargin: win.px(8); anchors.verticalCenter: parent.verticalCenter; text: fr.modelData.list === "new" ? "new" : app.nm(fr.modelData.path); font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.soft2 }
-                                    Rectangle {
-                                        id: sb
-                                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                                        width: win.px(70); height: win.px(24); color: sbm.containsMouse ? Theme.hover : "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5)
-                                        Text { anchors.centerIn: parent; text: fr.modelData.list === "staged" ? "unstage" : "stage"; font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.glow }
-                                        MouseArea { id: sbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { app.fileSel = fr.index; app.toggleStage() } }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Text {
-                    y: filesF.height + win.px(12)
-                    text: app.fileCur && app.fileCur.list === "conflict" ? "⏎ resolves the conflicts · s marks it resolved" : "s stages / unstages · a stages all · ⏎ diff (lines) · b blame"
-                    font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted
-                }
-                // commit box
-                Rectangle {
-                    y: filesF.height + win.px(36); width: parent.width; height: win.px(126)
-                    color: "transparent"; border.width: 1; border.color: app.pane === "commit" ? Theme.glow : Qt.alpha(Theme.glow, 0.45)
-                    Text { x: win.px(13); y: win.px(18); text: "COMMIT MESSAGE"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.muted }
-                    TextInput {
-                        id: msgField
-                        x: win.px(13); y: win.px(38); width: parent.width - win.px(26); height: win.px(30)
-                        verticalAlignment: TextInput.AlignVCenter; clip: true
-                        font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: win.px(18); font.letterSpacing: -win.px(18) * 0.02
-                        color: Theme.glow; selectionColor: Theme.peri
-                        onActiveFocusChanged: if (activeFocus) app.pane = "commit"
-                        Keys.onPressed: (e) => {
-                            if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && (e.modifiers & Qt.ControlModifier)) app.commit()
-                            else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Tab) { app.pane = "changes"; keys.forceActiveFocus() }
-                            else return
-                            e.accepted = true
-                        }
-                    }
-                    Text { x: msgField.x; anchors.verticalCenter: msgField.verticalCenter; visible: !msgField.text; text: app.st && app.st.staged.length ? "what this commit does" : "stage something first"; font: msgField.font; color: Qt.alpha(Theme.peri2, 0.55) }
-                    Rectangle { x: win.px(13); y: win.px(70); width: parent.width - win.px(26); height: 1; color: Qt.alpha(Theme.glow, 0.3) }
-                    Text {
-                        x: win.px(13); y: win.px(92)
-                        text: !app.st || !app.st.staged.length ? "nothing staged" : !app.scanRes ? "secrets scan …" : app.scanRes.count ? "secrets scan ⚠ " + app.scanRes.count + " possible hit(s)" : "secrets scan ✓ nothing sensitive leaves"
-                        font.family: Theme.mono; font.pixelSize: win.px(10); color: app.scanRes && app.scanRes.count ? Theme.alarmSoft : Theme.soft2
-                    }
-                    Rectangle {
-                        anchors.right: parent.right; anchors.rightMargin: win.px(13); y: win.px(80)
-                        width: win.px(124); height: win.px(34)
-                        color: cbm.containsMouse ? Theme.lilac : Theme.glow
-                        opacity: app.st && app.st.staged.length ? 1 : 0.4
-                        Text { anchors.centerIn: parent; text: "commit · ctrl ⏎"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(13); color: Theme.ink }
-                        MouseArea { id: cbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.commit() }
-                    }
-                }
-            }
-
-            // BRANCH: merge simulation
-            Column {
-                visible: app.showSim
-                y: win.px(36); width: parent.width
-                spacing: win.px(10)
-                Text { text: "MERGE SIMULATION · NOTHING IS TOUCHED"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.muted }
-                Text {
-                    width: parent.width; elide: Text.ElideMiddle
-                    text: (app.leftCur ? app.leftCur.name : "") + " → " + (app.st ? app.st.head : "")
-                    font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(32); font.letterSpacing: -win.px(32) * 0.04; color: Theme.glow
-                }
-                Text { visible: !app.sim; text: "simulating…"; font.family: Theme.serif; font.italic: true; font.pixelSize: win.px(18); color: Theme.soft }
-                Row {
-                    visible: !!app.sim && !!app.sim.incoming
-                    spacing: win.px(8)
-                    Repeater {
-                        model: app.sim ? [["FAST-FORWARD", app.sim.kind === "ff" ? "yes" : "no", false],
-                                          ["COMING IN", (app.sim.incomingCount || (app.sim.incoming || []).length) + " commits", false],
-                                          ["CONFLICTS", (app.sim.conflicts || []).length ? app.sim.conflicts.length + " likely" : "none", (app.sim.conflicts || []).length > 0]] : []
-                        Rectangle {
-                            id: box
-                            required property var modelData
-                            width: (right.width - 2 * win.px(8)) / 3; height: win.px(64)
-                            color: "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.45)
-                            Text { x: win.px(10); y: win.px(12); text: box.modelData[0]; font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted }
-                            Text { x: win.px(10); y: win.px(28); text: box.modelData[1]; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(21); font.letterSpacing: -win.px(21) * 0.04; color: box.modelData[2] ? Theme.alarmSoft : Theme.glow }
-                        }
-                    }
-                }
-                Text {
-                    visible: !!app.sim
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: app.sim ? app.sim.summary : ""
-                    font.family: Theme.serif; font.pixelSize: win.px(18); lineHeight: 1.1; color: Theme.glow
-                }
-                Text { visible: !!app.sim && (app.sim.incoming || []).length > 0; text: "COMMITS THAT COME IN"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.muted }
-                Repeater {
-                    model: app.sim ? (app.sim.incoming || []).slice(0, 6) : []
-                    Row {
-                        id: ic
-                        required property var modelData
-                        spacing: win.px(10)
-                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: win.px(9); height: width; radius: width / 2; color: "transparent"; border.width: 1; border.color: Theme.lilac }
-                        Text { text: ic.modelData.subject; width: right.width - win.px(30); elide: Text.ElideRight; font.family: Theme.display; font.pixelSize: win.px(13); color: Theme.glow }
-                    }
-                }
-                Row {
-                    visible: !!app.sim && app.sim.kind !== "merged" && app.sim.kind !== "unrelated"
-                    spacing: win.px(6)
-                    topPadding: win.px(4)
-                    SBtn { label: "m merge into " + (app.st ? app.st.head : "") + "…"; onClicked: app.mergeSel() }
-                    SBtn { visible: app.leftCur && app.leftCur.kind === "local"; label: "⏎ checkout"; onClicked: app.leftEnter() }
-                }
-            }
-        }
-
+        ChangesPane { id: right; viewer: app; wnd: win; keysItem: keys }
         Rectangle { y: win.px(776); width: parent.width; height: 1; color: Theme.hairline }
         // footer
         Text {
@@ -1008,332 +648,9 @@ Scope {
         }
 
         // ---------- picker ----------
-        Rectangle {
-            visible: !app.repo
-            anchors.fill: parent
-            color: Theme.ink
-            Text { x: win.px(25); y: win.px(48); text: "[REPO] NOT IN ONE · PICK"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.muted }
-            Text { x: win.px(23); y: win.px(58); text: "open a repo"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(52); font.letterSpacing: -win.px(52) * 0.05; color: Theme.glow }
-            Column {
-                x: win.px(25); y: win.px(160); width: win.px(700)
-                Repeater {
-                    model: app.known
-                    Rectangle {
-                        id: kr
-                        required property string modelData
-                        required property int index
-                        width: parent.width; height: win.px(30)
-                        color: app.pickSel === index ? Qt.alpha(Theme.peri, 0.22) : "transparent"
-                        Text { x: win.px(8); width: win.px(240); elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: kr.modelData.split("/").pop(); font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: win.px(14); color: Theme.glow }
-                        Text { x: win.px(260); anchors.verticalCenter: parent.verticalCenter; text: kr.modelData.replace(Sys.home, "~"); font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.muted }
-                        MouseArea { anchors.fill: parent; onClicked: app.pick(kr.index) }
-                    }
-                }
-            }
-            Text { x: win.px(25); y: win.px(796); text: "↑ ↓ pick · ⏎ open · esc close"; font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.soft2 }
-        }
-
+        Picker { viewer: app; wnd: win; keysItem: keys }
         // ---------- tool overlay: diff · blame · recovery · conflicts · rewrite ----------
-        Rectangle {
-            id: ov
-            visible: app.tool !== ""
-            x: win.px(279); y: win.px(160); width: parent.width - x - win.px(25); height: win.px(606)
-            color: Theme.night; border.width: 1; border.color: Theme.panelBorder
-            readonly property string hint: ({
-                diff: app.diff && app.diff.kind === "work" ? "↑ ↓ line · n next hunk · space pick lines · s stage · x discard · b blame · esc"
-                    : app.diff && app.diff.kind === "staged" ? "↑ ↓ line · n next hunk · space pick lines · s unstage · b blame · esc"
-                    : app.diff && app.diff.kind === "untracked" ? "↑ ↓ scroll · s stage the file · esc" : "↑ ↓ scroll · esc",
-                blame: "↑ ↓ line · ⏎ that commit · esc",
-                reflog: "↑ ↓ · ⏎ go back here · d details · esc",
-                conflict: "↑ ↓ conflict · o ours · t theirs · b both · ← → · w write · ⇧o ⇧t whole file · esc",
-                rewrite: app.rwEditing ? "⏎ keep the message · esc cancel" : "↑ ↓ · ← → keep / reword / squash / drop · ⇧↑ ⇧↓ move · ⏎ message · ctrl ⏎ apply · esc",
-                menu: app.inputQ ? "⏎ ok · esc cancel" : "a letter or ⏎ runs it · esc",
-                compare: "↑ ↓ · ⏎ the diff of that file · esc", filelog: "↑ ↓ · ⏎ that commit · esc", newfiles: "↑ ↓ · ⏎ track it · esc"
-            })[app.tool] || ""
-            readonly property string title: ({
-                diff: app.diff ? app.diff.title : "",
-                blame: "blame · " + app.blamePath,
-                reflog: "recovery · where HEAD has been",
-                conflict: app.conf ? "conflicts · " + app.conf.path + " · " + app.conflictIds.length : "",
-                rewrite: "rewrite history · " + app.plan.length + " commit(s), oldest first"
-            })[app.tool] || app.listTitle
-            Text { x: win.px(16); y: win.px(14); width: parent.width - hintT.width - win.px(48); elide: Text.ElideMiddle; text: ov.title; font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: win.px(15); color: Theme.glow }
-            Text { id: hintT; anchors.right: parent.right; anchors.rightMargin: win.px(16); y: win.px(16); text: ov.hint; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.muted }
-
-            // diff (and a commit's details)
-            ListView {
-                id: diffList
-                visible: app.tool === "diff"
-                x: win.px(16); y: win.px(44); width: parent.width - win.px(32); height: parent.height - y - win.px(12)
-                clip: true; boundsBehavior: Flickable.StopAtBounds
-                model: app.diff ? app.diff.lines : []
-                currentIndex: app.cur
-                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                delegate: Rectangle {
-                    id: dl
-                    required property var modelData
-                    required property int index
-                    readonly property bool here: app.cur === dl.index && !!app.diff && !!app.diff.kind
-                    width: diffList.width; height: dt.height
-                    color: dl.modelData.t === "+" ? Qt.alpha(Theme.peri, 0.18) : dl.modelData.t === "-" ? Qt.alpha(Theme.alarm, 0.12) : "transparent"
-                    Rectangle { anchors.fill: parent; visible: dl.here; color: "transparent"; border.width: 1; border.color: Theme.glow }
-                    Rectangle { visible: !!app.dsel[dl.index]; width: win.px(3); height: parent.height; color: Theme.glow }
-                    Text {
-                        id: dt
-                        x: win.px(8); width: parent.width - x; wrapMode: Text.WrapAnywhere
-                        text: (dl.modelData.t === "@" ? "" : dl.modelData.t + " ") + dl.modelData.s
-                        font.family: Theme.mono; font.pixelSize: win.px(11); lineHeight: 1.25
-                        color: dl.modelData.t === "@" ? Theme.lilac : dl.modelData.t === "-" ? Theme.alarmSoft : Theme.glow
-                    }
-                    MouseArea { anchors.fill: parent; onClicked: app.cur = dl.index }
-                }
-            }
-            // blame
-            ListView {
-                id: blameList
-                visible: app.tool === "blame"
-                x: win.px(16); y: win.px(44); width: parent.width - win.px(32); height: parent.height - y - win.px(12)
-                clip: true; boundsBehavior: Flickable.StopAtBounds
-                model: app.tool === "blame" ? app.blameD : []
-                currentIndex: app.cur
-                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                delegate: Rectangle {
-                    id: bl
-                    required property var modelData
-                    required property int index
-                    readonly property bool first: bl.index === 0 || app.blameD[bl.index - 1].full !== bl.modelData.full
-                    width: blameList.width; height: win.px(17)
-                    color: app.cur === bl.index ? Qt.alpha(Theme.peri, 0.22) : "transparent"
-                    Text { width: win.px(64); anchors.verticalCenter: parent.verticalCenter; visible: bl.first; text: bl.modelData.sha.startsWith("0000000") ? "local" : bl.modelData.sha; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.lilac }
-                    Text { x: win.px(66); width: win.px(190); anchors.verticalCenter: parent.verticalCenter; visible: bl.first; elide: Text.ElideRight; text: (bl.modelData.sha.startsWith("0000000") ? "your change" : bl.modelData.author.replace(/ <.*$/, "")) + " · " + bl.modelData.when; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft2 }
-                    Text { x: win.px(262); width: win.px(36); horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: bl.index + 1; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.muted }
-                    Text { x: win.px(310); width: parent.width - x; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: bl.modelData.s; font.family: Theme.mono; font.pixelSize: win.px(11); color: Theme.glow }
-                    Rectangle { visible: bl.first && bl.index > 0; width: parent.width; height: 1; color: Theme.hairline }
-                    MouseArea { anchors.fill: parent; onClicked: app.cur = bl.index; onDoubleClicked: app.openCommit(bl.modelData.full) }
-                }
-            }
-            // recovery (reflog)
-            ListView {
-                id: reflogList
-                visible: app.tool === "reflog"
-                x: win.px(16); y: win.px(44); width: parent.width - win.px(32); height: parent.height - y - win.px(12)
-                clip: true; boundsBehavior: Flickable.StopAtBounds
-                model: app.tool === "reflog" ? app.reflogD : []
-                currentIndex: app.cur
-                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                delegate: Rectangle {
-                    id: rl
-                    required property var modelData
-                    required property int index
-                    width: reflogList.width; height: win.px(34)
-                    color: app.cur === rl.index ? Qt.alpha(Theme.peri, 0.22) : "transparent"
-                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.hairline }
-                    Rectangle { x: win.px(8); anchors.verticalCenter: parent.verticalCenter; width: win.px(10); height: width; radius: width / 2; color: rl.modelData.current ? Theme.glow : "transparent"; border.width: 1; border.color: Theme.lilac }
-                    Text { x: win.px(30); width: win.px(58); anchors.verticalCenter: parent.verticalCenter; text: rl.modelData.when; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft2 }
-                    Text { x: win.px(92); width: win.px(110); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: rl.modelData.op; font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.lilac }
-                    Text { x: win.px(206); width: parent.width - x - win.px(90); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: rl.modelData.detail || rl.modelData.subject; font.family: Theme.display; font.pixelSize: win.px(13.5); color: Theme.glow }
-                    Text { anchors.right: parent.right; anchors.rightMargin: win.px(8); anchors.verticalCenter: parent.verticalCenter; text: rl.modelData.current ? "now" : rl.modelData.short; font.family: Theme.mono; font.pixelSize: win.px(10); color: rl.modelData.current ? Theme.glow : Theme.soft2 }
-                    MouseArea { anchors.fill: parent; onClicked: app.cur = rl.index; onDoubleClicked: app.restore(rl.modelData) }
-                }
-            }
-            // conflicts
-            Flickable {
-                id: confF
-                visible: app.tool === "conflict"
-                x: win.px(16); y: win.px(44); width: parent.width - win.px(32); height: parent.height - y - win.px(12)
-                clip: true; boundsBehavior: Flickable.StopAtBounds
-                contentHeight: confCol.height
-                Column {
-                    id: confCol
-                    width: confF.width
-                    spacing: win.px(8)
-                    Repeater {
-                        model: app.tool === "conflict" && app.conf ? app.conf.segments : []
-                        Item {
-                            id: sg
-                            required property var modelData
-                            readonly property bool isC: sg.modelData.kind === "conflict"
-                            readonly property int ci: isC ? app.conflictIds.indexOf(sg.modelData.id) : -1
-                            readonly property bool here: isC && app.cur === ci
-                            readonly property string pick: isC ? (app.choices[sg.modelData.id] || "") : ""
-                            onHereChanged: if (here) confF.contentY = Math.max(0, Math.min(y - win.px(40), confF.contentHeight - confF.height))
-                            width: confCol.width
-                            height: isC ? cBox.height : ctx.height
-                            Text {   // context: the few lines around, dim
-                                id: ctx
-                                visible: !sg.isC
-                                width: parent.width; textFormat: Text.PlainText; wrapMode: Text.NoWrap; elide: Text.ElideRight
-                                readonly property var ls: sg.isC ? [] : sg.modelData.lines
-                                text: ls.length <= 6 ? ls.join("\n") : ls.slice(0, 2).join("\n") + "\n   … " + (ls.length - 4) + " lines …\n" + ls.slice(-2).join("\n")
-                                font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.2; color: Theme.muted
-                            }
-                            Column {
-                                id: cBox
-                                visible: sg.isC
-                                width: parent.width
-                                spacing: win.px(4)
-                                Text { text: "CONFLICT " + (sg.ci + 1) + (sg.pick ? " · " + sg.pick.toUpperCase() : " · open"); font.family: Theme.mono; font.pixelSize: win.px(10); font.letterSpacing: win.px(1.5); color: sg.here ? Theme.glow : Theme.muted }
-                                Row {
-                                    width: parent.width
-                                    spacing: win.px(8)
-                                    Repeater {
-                                        model: sg.isC ? [["ours", app.st && app.st.state.ours ? app.st.state.ours : sg.modelData.oursLabel, sg.modelData.ours], ["theirs", app.st && app.st.state.theirs ? app.st.state.theirs : sg.modelData.theirsLabel, sg.modelData.theirs]] : []
-                                        Rectangle {
-                                            id: side
-                                            required property var modelData
-                                            readonly property bool taken: sg.pick === side.modelData[0] || sg.pick === "both"
-                                            width: (cBox.width - win.px(8)) / 2; height: sideCol.height + win.px(16)
-                                            color: side.taken ? Qt.alpha(Theme.peri, 0.2) : "transparent"
-                                            border.width: 1; border.color: side.taken ? Theme.glow : sg.here ? Qt.alpha(Theme.glow, 0.55) : Qt.alpha(Theme.glow, 0.25)
-                                            Column {
-                                                id: sideCol
-                                                x: win.px(10); y: win.px(8); width: parent.width - win.px(20)
-                                                spacing: win.px(4)
-                                                Text { width: parent.width; elide: Text.ElideRight; text: side.modelData[0].toUpperCase() + " · " + side.modelData[1]; font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.soft }
-                                                Text {
-                                                    width: parent.width; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; maximumLineCount: 14; elide: Text.ElideRight
-                                                    text: side.modelData[2].length ? side.modelData[2].join("\n") : "(nothing)"
-                                                    font.family: Theme.mono; font.pixelSize: win.px(11); lineHeight: 1.2; color: Theme.glow
-                                                }
-                                            }
-                                            MouseArea { anchors.fill: parent; onClicked: { app.cur = sg.ci; app.choose(side.modelData[0]) } }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            // lists: actions, compare, file history, new files
-            ListView {
-                id: listV
-                visible: app.tool === "menu" || app.tool === "compare" || app.tool === "filelog" || app.tool === "newfiles"
-                x: win.px(16); y: win.px(44); width: parent.width - win.px(32); height: parent.height - y - win.px(12) - (app.inputQ ? win.px(60) : 0)
-                clip: true; boundsBehavior: Flickable.StopAtBounds
-                model: visible ? app.listD : []
-                currentIndex: app.cur
-                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                delegate: Rectangle {
-                    id: lr
-                    required property var modelData
-                    required property int index
-                    width: listV.width; height: win.px(36)
-                    color: app.cur === lr.index ? Qt.alpha(Theme.peri, 0.22) : lrm.containsMouse ? Theme.hover : "transparent"
-                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.hairline }
-                    Rectangle {
-                        visible: !!lr.modelData.k
-                        x: win.px(8); anchors.verticalCenter: parent.verticalCenter; width: win.px(24); height: win.px(22)
-                        color: "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5)
-                        Text { anchors.centerIn: parent; text: lr.modelData.k; font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: win.px(10.5); color: Theme.glow }
-                    }
-                    Text {
-                        id: lmain
-                        x: lr.modelData.k ? win.px(44) : win.px(8); anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, parent.width - x - win.px(260)); elide: Text.ElideMiddle
-                        text: lr.modelData.main
-                        font.family: app.tool === "compare" || app.tool === "newfiles" ? Theme.mono : Theme.display; font.pixelSize: win.px(app.tool === "compare" || app.tool === "newfiles" ? 11.5 : 14); color: Theme.glow
-                    }
-                    Text { x: lmain.x + lmain.width + win.px(14); width: parent.width - x - win.px(150); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: lr.modelData.sub; font.family: Theme.serif; font.italic: true; font.pixelSize: win.px(14); color: Theme.soft }
-                    Text { anchors.right: parent.right; anchors.rightMargin: win.px(8); anchors.verticalCenter: parent.verticalCenter; text: lr.modelData.right; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft2 }
-                    MouseArea { id: lrm; anchors.fill: parent; hoverEnabled: true; onClicked: app.cur = lr.index; onDoubleClicked: app.runItem(lr.index) }
-                }
-            }
-            Text { visible: listV.visible && !app.listD.length; x: win.px(16); y: win.px(50); text: "nothing here"; font.family: Theme.serif; font.italic: true; font.pixelSize: win.px(20); color: Theme.soft }
-            Rectangle {
-                visible: !!app.inputQ
-                x: win.px(16); width: parent.width - win.px(32); height: win.px(48); anchors.bottom: parent.bottom; anchors.bottomMargin: win.px(12)
-                color: "transparent"; border.width: 1; border.color: Theme.glow
-                Text { x: win.px(12); y: win.px(6); text: app.inputQ ? app.inputQ.label.toUpperCase() : ""; font.family: Theme.mono; font.pixelSize: win.px(9.5); font.letterSpacing: win.px(1.5); color: Theme.muted }
-                TextInput {
-                    id: promptField
-                    x: win.px(12); y: win.px(20); width: parent.width - win.px(24); height: win.px(22)
-                    clip: true; font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: win.px(15); color: Theme.glow; selectionColor: Theme.peri
-                    Connections { target: app; function onInputQChanged() { if (app.inputQ) { promptField.text = app.inputQ.value; promptField.selectAll(); promptField.forceActiveFocus() } } }
-                    Keys.onPressed: (e) => {
-                        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                            const q = app.inputQ, v = text.trim()
-                            if (!q || (!v && !q.label.includes("optional"))) { e.accepted = true; return }
-                            app.inputQ = null; app.tool = ""; keys.forceActiveFocus(); q.run(v)
-                        } else if (e.key === Qt.Key_Escape) { app.inputQ = null; app.tool = ""; keys.forceActiveFocus() }
-                        else return
-                        e.accepted = true
-                    }
-                }
-            }
-            // rewrite
-            Item {
-                visible: app.tool === "rewrite"
-                x: win.px(16); y: win.px(44); width: parent.width - win.px(32); height: parent.height - y - win.px(12)
-                Text {
-                    visible: !!app.rw && !!app.rw.error
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: app.rw && app.rw.error ? app.rw.error : ""
-                    font.family: Theme.serif; font.italic: true; font.pixelSize: win.px(20); color: Theme.soft
-                }
-                Text {
-                    visible: !!app.rw && !!app.rw.anyPushed
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: "Some of these commits are already pushed: rewriting them would need a force push, so it is refused here."
-                    font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.alarmSoft
-                }
-                ListView {
-                    id: rwList
-                    y: app.rw && app.rw.anyPushed ? win.px(24) : 0; width: parent.width; height: parent.height - y - win.px(30)
-                    clip: true; boundsBehavior: Flickable.StopAtBounds
-                    model: app.tool === "rewrite" ? app.plan : []
-                    currentIndex: app.cur
-                    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                    delegate: Rectangle {
-                        id: rr
-                        required property var modelData
-                        required property int index
-                        readonly property bool here: app.cur === rr.index
-                        width: rwList.width; height: win.px(38)
-                        color: rr.here ? Qt.alpha(Theme.peri, 0.22) : "transparent"
-                        opacity: rr.modelData.op === "drop" ? 0.45 : 1
-                        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.hairline }
-                        Rectangle {
-                            x: win.px(8); anchors.verticalCenter: parent.verticalCenter
-                            width: win.px(74); height: win.px(22)
-                            color: rr.modelData.op === "pick" ? "transparent" : Theme.glow; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5)
-                            Text { anchors.centerIn: parent; text: app.opNames[rr.modelData.op]; font.family: Theme.mono; font.pixelSize: win.px(10); color: rr.modelData.op === "pick" ? Theme.glow : Theme.ink }
-                        }
-                        Text { x: win.px(94); width: win.px(70); anchors.verticalCenter: parent.verticalCenter; text: rr.modelData.short; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft2 }
-                        Text {
-                            visible: !(rr.here && app.rwEditing)
-                            x: win.px(166); width: parent.width - x - win.px(70); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                            text: rr.modelData.op === "reword" && rr.modelData.msg ? rr.modelData.msg : rr.modelData.subject
-                            font.family: Theme.display; font.pixelSize: win.px(13.5); font.strikeout: rr.modelData.op === "drop"; color: Theme.glow
-                        }
-                        TextInput {
-                            id: rwMsg
-                            visible: rr.here && app.rwEditing
-                            x: win.px(166); width: parent.width - x - win.px(70); anchors.verticalCenter: parent.verticalCenter
-                            clip: true; font.family: Theme.display; font.pixelSize: win.px(13.5); color: Theme.glow; selectionColor: Theme.peri
-                            onVisibleChanged: if (visible) { text = rr.modelData.msg || rr.modelData.subject; selectAll(); forceActiveFocus() }
-                            Keys.onPressed: (e) => {
-                                if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                                    const p = app.plan.slice(), c = Object.assign({}, p[rr.index]); c.msg = text.trim(); c.op = c.msg && c.msg !== c.subject ? "reword" : c.op
-                                    p[rr.index] = c; app.plan = p; app.rwEditing = false; keys.forceActiveFocus()
-                                } else if (e.key === Qt.Key_Escape) { app.rwEditing = false; keys.forceActiveFocus() }
-                                else return
-                                e.accepted = true
-                            }
-                        }
-                        Text { anchors.right: parent.right; anchors.rightMargin: win.px(8); anchors.verticalCenter: parent.verticalCenter; text: rr.modelData.pushed ? "pushed" : rr.modelData.when; font.family: Theme.mono; font.pixelSize: win.px(10); color: rr.modelData.pushed ? Theme.alarmSoft : Theme.soft2 }
-                        MouseArea { anchors.fill: parent; onClicked: { app.cur = rr.index; keys.forceActiveFocus() } }
-                    }
-                }
-                Text {
-                    anchors.bottom: parent.bottom
-                    width: parent.width; wrapMode: Text.WordWrap
-                    text: "keep leaves a commit · reword changes its message · squash melts it into the one above (keeps that message) · drop removes it. Nothing changes until ctrl ⏎."
-                    font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted
-                }
-            }
-        }
-
+        ToolOverlay { id: ov; viewer: app; wnd: win; keysItem: keys }
         // ---------- confirmation bar ----------
         Rectangle {
             visible: !!app.confirmQ
@@ -1500,7 +817,7 @@ Scope {
                 }
                 const panes = ["branches", "graph", "changes"]
                 const pi = Math.max(0, panes.indexOf(app.pane))
-                if (k === Qt.Key_Escape) { if (app.query) { searchField.text = "" } else Qt.quit() }
+                if (k === Qt.Key_Escape) { if (app.query) { centre.searchField.text = "" } else Qt.quit() }
                 else if (k === Qt.Key_Tab) app.pane = panes[(pi + 1) % 3]
                 else if (k === Qt.Key_Backtab) app.pane = panes[(pi + 2) % 3]
                 else if (k === Qt.Key_C && shift) app.opContinue()
@@ -1511,8 +828,8 @@ Scope {
                 else if (k === Qt.Key_F) app.fetch()
                 else if (k === Qt.Key_P && shift) app.push()
                 else if (k === Qt.Key_P) app.pull()
-                else if (k === Qt.Key_C) { app.pane = "commit"; msgField.forceActiveFocus() }
-                else if (k === Qt.Key_Slash) { app.pane = "search"; searchField.forceActiveFocus() }
+                else if (k === Qt.Key_C) { app.pane = "commit"; right.msgField.forceActiveFocus() }
+                else if (k === Qt.Key_Slash) { app.pane = "search"; centre.searchField.forceActiveFocus() }
                 else if (k === Qt.Key_D) app.openDiff()
                 else if (k === Qt.Key_A && app.files.length) app.act("stage-all", "", "stage all")
                 else if (k === Qt.Key_R && !shift) app.reload()
@@ -1553,15 +870,5 @@ Scope {
             Text { text: hb.label; font.family: Theme.mono; font.pixelSize: 10.5 * hb.u; color: hb.on ? Theme.ink : Theme.glow }
         }
         MouseArea { id: hbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hb.clicked() }
-    }
-    component SBtn: Rectangle {
-        id: sbx
-        property string label
-        signal clicked()
-        readonly property real u: win.u
-        width: sbt.width + 20 * u; height: 30 * u
-        color: sbxm.containsMouse ? Theme.hover : "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5)
-        Text { id: sbt; anchors.centerIn: parent; text: sbx.label; font.family: Theme.mono; font.pixelSize: 10.5 * sbx.u; color: Theme.glow }
-        MouseArea { id: sbxm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sbx.clicked() }
     }
 }

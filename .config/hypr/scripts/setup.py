@@ -18,7 +18,7 @@ import json, os, re, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
 CFG = f"{HOME}/.config/hypr/setups.json"
-W = f"{HOME}/.config/waybar/scripts"
+W = f"{HOME}/.config/quickshell/halo/backends"
 
 
 def hypr(*args):

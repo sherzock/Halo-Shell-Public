@@ -79,7 +79,7 @@ systemctl enable --now dnscrypt-proxy.service
 systemctl restart dnscrypt-proxy.service
 
 echo "==> Blocklist and DNS shield (as $USER_NAME)"
-runuser -u "$USER_NAME" -- env XDG_RUNTIME_DIR=/run/user/$USER_ID "$UHOME/.config/waybar/scripts/privacy-backend.py" dns update \
+runuser -u "$USER_NAME" -- env XDG_RUNTIME_DIR=/run/user/$USER_ID "$UHOME/.config/quickshell/halo/backends/privacy-backend.py" dns update \
     || echo "    (couldn't download the list now; it retries by itself every week)"
 if (( SHIELD )); then
     "$HELPER" dns on

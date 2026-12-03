@@ -1,5 +1,5 @@
 // System (2026-11-24): hub tab 03 (mockup 04c). Ported from the old sysmon-menu/View.qml. Data from
-// waybar/scripts/sysmon-backend.py (Hub.qml runs it only while Today or System shows: /proc and /sys,
+// halo/backends/sysmon-backend.py (Hub.qml runs it only while Today or System shows: /proc and /sys,
 // the NVIDIA is read only when it is already awake — asking it would wake it).
 //   CPU / memory / GPU / network cards with a 90 s history line, per-core bars, fans, disk, NVIDIA,
 //   processes: End sends SIGTERM; if it is still there the button turns into Kill (SIGKILL). Other

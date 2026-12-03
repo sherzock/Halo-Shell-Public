@@ -1,7 +1,7 @@
 // Settings (2026-11-24): SUPER+I, mockup 15 / 15b / 15c (Settings.dc.html; mockup px 1440×900, y from the
 // screen top). Behaviour ported from the old settings-menu (View.qml): the options live in
 // ~/.config/hypr/settings.json, defaults and labels come from settings.schema.json, every change is written at
-// once and applied by waybar/scripts/settings-backend.sh `apply hypr|idle|night|apps|power|clip|weather`
+// once and applied by halo/backends/settings-backend.sh `apply hypr|idle|night|apps|power|clip|weather`
 // (250 ms debounce). Live values that are not settings (brightness, power profile, night light, do not
 // disturb) are read and changed through the same backend / the notifications IPC.
 // Nine sections, each a table of rows. A row is data: {k: "hypr.general.gaps_in", w: "slider"|"toggle"|"seg"|
@@ -34,6 +34,10 @@
 // Bar & desktop → HUB, the tab the clock opens and the hub's tabs in their order (shift ↑ ↓ or the arrows move
 // one; saved in hub.order, hub/Hub.qml follows it). A row can carry its own val() / pick(v) (the app modes:
 // app names may hold dots, so they can't be a settings path).
+// Files (2026-12-03: this one was 1055 lines): SettingRow.qml draws a row, IdleTimeline.qml the idle chain,
+// KeyCapture.qml is the Keys logic (binds, capture), PluginsTab.qml the Plugins logic; this file keeps the model
+// (settings.json + schema, live values), the sections as data, what a row does (value / change / press), the
+// panel and the keys.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -58,11 +62,11 @@ Scope {
         if (s !== undefined && s >= 0) sec = s
         inRows = false; row = 0; editing = false; confirmQ = null
         cfgFile.reload(); live.running = true; infoP.running = true; docP.running = true
-        bindsFile.reload(); calsP.running = true; Plugins.rescan()
+        kc.reload(); calsP.running = true; Plugins.rescan()
         open = true
         Qt.callLater(() => keys.forceActiveFocus())
     }
-    function hide() { if (!open) return; endCapture(); open = false }
+    function hide() { if (!open) return; kc.endCapture(); open = false }
     Connections { target: Shared; function onSettingsRequest() { if (!root.open) root.show() } }
     // IPC "settings": the handler lives in shell.qml, which loads this part on the first call (2026-11-26,
     // memory); these are the functions it forwards to.
@@ -81,7 +85,7 @@ Scope {
     }
 
     // ---------- settings.json + schema ----------
-    readonly property string backend: Sys.scripts + "/settings-backend.sh"
+    readonly property string backend: Sys.backends + "/settings-backend.sh"
     FileView { id: schemaFile; path: Sys.home + "/.config/hypr/settings.schema.json"; blockLoading: true; printErrors: false }
     readonly property var baseSchema: { try { return JSON.parse(schemaFile.text()).keys || {} } catch (e) { return {} } }
     // + each enabled plugin's settings (plugin.json) as plugins.ID.KEY (2026-12-03): they exist here only while
@@ -147,7 +151,7 @@ Scope {
     Proc { part: "settings"; id: updP; command: ["bash", root.backend, "updates"]; stdout: StdioCollector { onStreamFinished: { try { root.updates = JSON.parse(text) } catch (e) { root.updates = {} } } } }
     Proc { part: "settings"; id: docP; command: [Sys.hyprScripts + "/rice-doctor.sh", "json"]; stdout: StdioCollector { onStreamFinished: { try { root.health = JSON.parse(text) } catch (e) { docP.bad(e, text) } } } }
     // ---------- calendars ----------
-    readonly property string agenda: Sys.scripts + "/agenda-backend.py"
+    readonly property string agenda: Sys.backends + "/agenda-backend.py"
     property var cals: []
     Proc { part: "settings"; id: calsP; command: ["python3", root.agenda, "calendars"]
         stdout: StdioCollector { onStreamFinished: { try { root.cals = JSON.parse(text) } catch (e) { calsP.bad(e, text) } } } }
@@ -264,153 +268,14 @@ Scope {
         const o = hubOrder()
         return o.map((id, i) => ({ w: "order", id: "hub:" + id, tab: id, label: hubLabels[id], pos: i }))
     }
-    // ---------- Plugins (2026-12-03, v2): installed ones on / off, HALO's not installed, broken folders ----------
-    // On / off = settings plugins.off (+ plugins.py sync: Hyprland's keys and rules follow); install / uninstall
-    // run plugins.py (a link to halo/plugins/ID; uninstalling forgets its settings and its place in the bar).
-    // Del on an installed one uninstalls it (asks); your own plugins aren't deleted from here.
-    function plugOn(id) { return (get("plugins.off") || []).indexOf(id) < 0 }
-    function flipPlug(id) {
-        const off = (get("plugins.off") || []).filter(x => x !== id)
-        set("plugins.off", plugOn(id) ? off.concat([id]) : off)
-        plugSyncT.restart()
-    }
-    Timer { id: plugSyncT; interval: 400; onTriggered: root.plugRun(["sync"], "") }
-    Proc {
-        id: plugP
-        part: "settings"
-        property string done: ""
-        onExited: (code) => { cfgFile.reload(); Plugins.rescan(); if (plugP.done) root.toast = code === 0 ? plugP.done : "that didn't work · halo plugin list" }
-    }
-    function plugRun(args, done) {
-        if (plugP.running) return
-        plugP.done = done
-        plugP.command = ["python3", Sys.tools + "/plugins.py"].concat(args)
-        plugP.running = true
-    }
-    function plugParts(p) { return ["bar", "desktop", "panel", "app"].filter(k => !!p[k]).join(" + ") }
-    function plugCols() {
-        const inst = Plugins.list.length ? Plugins.list.map(p => ({ w: "toggle", id: "plug:" + p.id, plug: p.id, bundled: p.bundled,
-                label: p.name, note: plugParts(p) + (p.description ? " · " + p.description : ""),
-                val: () => root.plugOn(p.id), flip: () => root.flipPlug(p.id) }))
-            : [{ w: "info", id: "noplug", label: "None installed", value: () => "install one on the right" }]
-        const avail = Plugins.available.map(a => ({ w: "button", id: "avail:" + a.id, label: a.name, btn: "install",
-                act: () => root.plugRun(["install", a.id], a.name + " installed") }))
-        const tools = { label: "YOUR OWN", rows: [
-            { w: "info", id: "plugdir", label: "Folder", value: () => "~/.config/halo/plugins" },
-            { w: "button", id: "plugopen", label: "Open the folder", btn: "open", act: () => { Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/.config/halo/plugins\" && xdg-open \"$HOME/.config/halo/plugins\""]) } },
-            { w: "button", id: "plugscan", label: "Look again", btn: "rescan", act: () => root.plugRun(["sync"], "plugins read again") },
-            { w: "info", id: "plugnew", label: "Start one", value: () => "halo plugin new NAME" } ] }
-        const broken = Plugins.bad.length ? [{ label: "NOT LOADED", rows: Plugins.bad.map(b => ({ w: "info", id: "bad:" + b.id, label: b.id, value: () => b.error })) }] : []
-        // the settings of every enabled plugin, one group each, in the second column (2026-12-03, the user's call:
-        // all in this tab, not a section per plugin); off or uninstalled, its group and keys are gone
-        const sets = Plugins.list.filter(p => p.enabled && p.settings.length).map(p => ({ label: p.name.toUpperCase(),
-            rows: p.settings.map(st => ({ k: "plugins." + p.id + "." + st.key,
-                w: st.type === "bool" ? "toggle" : st.type, label: st.label || st.key, values: st.values, labels: st.labels,
-                step: st.step, fmt: st.unit ? (v => v + " " + st.unit) : undefined })) }))
-        return [[{ label: "INSTALLED · DEL UNINSTALLS", rows: inst }].concat(avail.length ? [{ label: "FROM HALO", rows: avail }] : []).concat([tools]).concat(broken),
-                sets.length ? sets : [{ label: "SETTINGS", rows: [{ w: "info", id: "noplugset", label: "No settings", value: () => "the plugins that are on have none" }] }]]
-    }
-    function uninstallPlug(r) {
-        if (!r.bundled) { toast = "your own plugin: delete its folder to remove it"; return }
-        ask("Uninstall " + r.label + "? Its settings go with it; you can install it again.", () => root.plugRun(["uninstall", r.plug], r.label + " uninstalled"))
-    }
+    PluginsTab { id: pt; s: root }
 
     // ---------- formats ----------
     function mins(v) { if (!v) return "off"; const m = v / 60; return (Number.isInteger(m) ? m : m.toFixed(1)) + " min" }
     function hour(v) { return String(v).padStart(2, "0") + ":00" }
 
-    // ---------- keybindings (Keys) ----------
-    // written by apply_binds() in hyprland.lua: {mod, binds: [{desc, default, keys, editable}]}
-    FileView { id: bindsFile; path: Sys.run + "/halo-binds.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
-    readonly property var bindsData: { try { return JSON.parse(bindsFile.text() || "{}") } catch (e) { return {} } }
-    // the editable ones, grouped by the part before ":" ("Apps: Terminal" → APPS), in hyprland.lua's order
-    readonly property var bindGroups: {
-        const out = [], at = {}
-        for (const b of (bindsData.binds || [])) {
-            if (!b.editable) continue
-            const i = b.desc.indexOf(":")
-            const g = i > 0 ? b.desc.slice(0, i) : "Other"
-            if (at[g] === undefined) { at[g] = out.length; out.push({ label: g.toUpperCase(), rows: [] }) }
-            out[at[g]].rows.push({ w: "key", id: "bind:" + b.desc, desc: b.desc, label: i > 0 ? b.desc.slice(i + 1).trim() : b.desc,
-                                   keys: b.keys, def: b.default })
-        }
-        return out
-    }
-    // two columns, split where the row count is closest to half (groups stay whole)
-    readonly property var keyCols: {
-        const head = { label: "MODIFIER", rows: [
-            { k: "keys.mod", w: "seg", labels: { SUPER: "super", ALT: "alt" }, label: "Main modifier" },
-            { w: "button", label: "Every keybinding", btn: "defaults…", act: () => root.ask("Put every keybinding back to its default?", () => root.set("keys.binds", {})) } ] }
-        const gs = bindGroups
-        if (!gs.length) return [[head, { label: "KEYBINDINGS", rows: [{ w: "info", label: "Not read yet", value: () => "Hyprland writes them at its next reload" }] }]]
-        const size = g => g.rows.length + 1
-        const total = gs.reduce((a, g) => a + size(g), 3)
-        let best = 0, bestDiff = Infinity, n = 3
-        for (let i = 0; i <= gs.length; i++) {
-            const diff = Math.abs(total - 2 * n)
-            if (diff < bestDiff) { bestDiff = diff; best = i }
-            if (i < gs.length) n += size(gs[i])
-        }
-        return [[head].concat(gs.slice(0, best)), gs.slice(best)]
-    }
-    property string capture: ""     // the desc whose new keys we wait for
-    property var hyprBinds: []      // hyprctl binds -j, for the "already in use" check
-    Proc { part: "settings"; id: hbP; command: ["hyprctl", "binds", "-j"]; stdout: StdioCollector { onStreamFinished: { try { root.hyprBinds = JSON.parse(text) } catch (e) { root.hyprBinds = [] } } } }
-    function startCapture(r) {
-        capture = r.desc; toast = ""
-        hbP.running = false; hbP.running = true
-        Quickshell.execDetached(["hyprctl", "eval", "bind_capture(true)"])
-    }
-    function endCapture() {
-        if (!capture) return
-        capture = ""
-        Quickshell.execDetached(["hyprctl", "eval", "bind_capture(false)"])
-    }
-    function setBind(desc, keysStr, def) {
-        const m = JSON.parse(JSON.stringify(get("keys.binds") || {}))
-        if (keysStr === null || keysStr === def) delete m[desc]; else m[desc] = keysStr
-        set("keys.binds", m)
-    }
-    // Hyprland's name for a key. The number row by scan code (layout-proof: Shift+1 is "!" on most layouts)
-    readonly property var keyNames: ({
-        [Qt.Key_Return]: "RETURN", [Qt.Key_Enter]: "KP_Enter", [Qt.Key_Space]: "SPACE", [Qt.Key_Tab]: "TAB",
-        [Qt.Key_Left]: "left", [Qt.Key_Right]: "right", [Qt.Key_Up]: "up", [Qt.Key_Down]: "down",
-        [Qt.Key_Home]: "Home", [Qt.Key_End]: "End", [Qt.Key_PageUp]: "Prior", [Qt.Key_PageDown]: "Next",
-        [Qt.Key_Insert]: "Insert", [Qt.Key_Delete]: "Delete", [Qt.Key_Backspace]: "BackSpace", [Qt.Key_Print]: "Print",
-        [Qt.Key_Period]: "period", [Qt.Key_Comma]: "comma", [Qt.Key_Minus]: "minus", [Qt.Key_Plus]: "plus",
-        [Qt.Key_Slash]: "slash", [Qt.Key_Semicolon]: "semicolon", [Qt.Key_Apostrophe]: "apostrophe"
-    })
-    function keyName(e) {
-        const sc = e.nativeScanCode
-        if (sc >= 10 && sc <= 19) return String((sc - 9) % 10)
-        if (e.key >= Qt.Key_A && e.key <= Qt.Key_Z) return String.fromCharCode(e.key)
-        if (e.key >= Qt.Key_F1 && e.key <= Qt.Key_F24) return "F" + (e.key - Qt.Key_F1 + 1)
-        return keyNames[e.key] || ""
-    }
-    function captureKey(e) {
-        const k = e.key
-        if (k === Qt.Key_Escape) { endCapture(); return }
-        if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_Meta, Qt.Key_Super_L, Qt.Key_Super_R, Qt.Key_Hyper_L, Qt.Key_Hyper_R].includes(k)) return
-        const b = (bindsData.binds || []).find(x => x.desc === capture)
-        const bare = e.modifiers === Qt.NoModifier || e.modifiers === Qt.KeypadModifier
-        if (bare && k === Qt.Key_Backspace) { setBind(capture, null, b ? b.default : ""); toast = "back to the default"; endCapture(); return }
-        if (bare && k === Qt.Key_Delete) { setBind(capture, "none", b ? b.default : ""); toast = "turned off"; endCapture(); return }
-        const name = keyName(e)
-        if (!name) { toast = "that key can't be used — try another"; return }
-        const mods = [], m = e.modifiers
-        let mask = 0
-        if (m & Qt.MetaModifier) { mods.push("SUPER"); mask |= 64 }
-        if (m & Qt.ControlModifier) { mods.push("CTRL"); mask |= 4 }
-        if (m & Qt.AltModifier) { mods.push("ALT"); mask |= 8 }
-        if (m & Qt.ShiftModifier) { mods.push("SHIFT"); mask |= 1 }
-        // a bare letter would stop you typing it anywhere: only F-keys and Print may go without a modifier
-        if (!mask && !/^(F\d+|Print)$/.test(name)) { toast = "add super, ctrl or alt"; return }
-        const taken = hyprBinds.find(h => h.modmask === mask && String(h.key).toLowerCase() === name.toLowerCase() && h.description !== capture)
-        if (taken) { toast = "already used by " + (taken.description || "another binding") + " — try another"; return }
-        setBind(capture, mods.concat([name]).join(" + "), b ? b.default : "")
-        toast = ""
-        endCapture()
-    }
+    KeyCapture { id: kc; s: root }
+    readonly property QtObject keyCap: kc        // the rows read the capture state
 
     // desktops (2026-11-26): no battery → no battery / lid rows, and "suspend when plugged in" is simply "suspend"
     readonly property bool hasBattery: !!UPower.displayDevice && UPower.displayDevice.ready && UPower.displayDevice.isLaptopBattery
@@ -584,8 +449,8 @@ Scope {
                 { w: "button", label: "Export settings", btn: "export", act: () => { Quickshell.execDetached(["bash", root.backend, "export"]); root.toast = "exported · ~/Documents" } },
                 { w: "button", label: "Import settings", btn: "import…", act: () => Quickshell.execDetached(["bash", root.backend, "import"]) },
                 { w: "button", label: "Reset everything", btn: "reset…", danger: true, act: () => root.ask("Reset every setting to the HALO defaults? Your export stays.", () => Quickshell.execDetached(["bash", root.backend, "reset-all"])) } ] }] ] },
-        { title: "Keys", sub: "every shortcut, your way", keys: true, cols: root.keyCols },
-        { title: "Plugins", sub: "install, switch, set up", cols: root.plugCols() }
+        { title: "Keys", sub: "every shortcut, your way", keys: true, cols: kc.keyCols },
+        { title: "Plugins", sub: "install, switch, set up", cols: pt.plugCols() }
     ]
     readonly property var cur: sections[sec]
     // the section list's row pitch (mockup px): 40, tighter once plugin sections would reach the footer (2026-12-03)
@@ -645,8 +510,14 @@ Scope {
         }
         else if (r.w === "button" && r.act) r.act()
         else if (r.w === "text") editing = true
-        else if (r.w === "key") startCapture(r)
+        else if (r.w === "key") kc.startCapture(r)
     }
+
+    // what the rows (SettingRow.qml) and the tabs' logic (PluginsTab, KeyCapture) call back (2026-12-03)
+    function reloadCfg() { cfgFile.reload() }
+    function setBrightness(v) { brightness = v; brightT.restart() }
+    function focusKeys() { keys.forceActiveFocus() }
+    function showRow(item) { flick.show(item) }
 
     Ambient { id: amb; running: root.open; fps: 10 }
 
@@ -758,10 +629,10 @@ Scope {
                                             Rectangle { x: win.px(12); width: 1; height: win.px(18); color: Qt.alpha(Theme.glow, 0.3) }
                                             Text { x: win.px(12); y: win.px(20); text: grp.modelData.label; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.soft }
                                         }
-                                        Timeline { visible: !!grp.modelData.timeline; x: win.px(12); width: parent.width - win.px(24) }
+                                        IdleTimeline { s: root; u: win.u; visible: !!grp.modelData.timeline; x: win.px(12); width: parent.width - win.px(24) }
                                         Repeater {
                                             model: grp.modelData.rows
-                                            RowItem { required property var modelData; r: modelData; x: win.px(12); width: grp.width - win.px(24) }
+                                            SettingRow { required property var modelData; s: root; u: win.u; r: modelData; x: win.px(12); width: grp.width - win.px(24) }
                                         }
                                     }
                                 }
@@ -771,7 +642,7 @@ Scope {
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: win.px(30); anchors.bottom: parent.bottom; anchors.bottomMargin: win.px(18)
-                        text: root.capture ? (root.toast ? root.toast + " · " : "") + "press the new keys · esc cancel · ⌫ default · del off"
+                        text: kc.capture ? (root.toast ? root.toast + " · " : "") + "press the new keys · esc cancel · ⌫ default · del off"
                             : root.toast || (root.inRows ? (root.cur.keys ? "↑ ↓ rows · ⏎ new keys · esc back"
                                 : root.flat[root.row] && root.flat[root.row].w === "module" ? "↑ ↓ rows · ⏎ show / hide" + (root.flat[root.row].zone ? " · shift ↑ ↓ move" : "") + " · esc back"
                                 : root.flat[root.row] && root.flat[root.row].w === "order" ? "↑ ↓ rows · shift ↑ ↓ move · esc back"
@@ -809,7 +680,7 @@ Scope {
             z: -1
             Keys.onPressed: (e) => {
                 const k = e.key, n = root.flat.length
-                if (root.capture) { root.captureKey(e); e.accepted = true; return }
+                if (kc.capture) { kc.captureKey(e); e.accepted = true; return }
                 if (root.confirmQ) {
                     if (k === Qt.Key_Return || k === Qt.Key_Enter) { const q = root.confirmQ; root.confirmQ = null; q.run() }
                     else if (k === Qt.Key_Escape) root.confirmQ = null
@@ -837,7 +708,7 @@ Scope {
                     else if (k === Qt.Key_Left) root.change(r, -1)
                     else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) root.press(r)
                     else if (k === Qt.Key_Delete && r && r.app !== undefined) root.forgetApp(r.app)
-                    else if (k === Qt.Key_Delete && r && r.plug !== undefined) root.uninstallPlug(r)
+                    else if (k === Qt.Key_Delete && r && r.plug !== undefined) pt.uninstallPlug(r)
                     else if (k === Qt.Key_Delete && r && r.w === "cal" && r.cid !== "local")
                         root.ask("Remove the calendar " + r.label + "?", () => root.calRun(["remove-url", r.cid], "removed"))
                     else return
@@ -845,211 +716,7 @@ Scope {
                 e.accepted = true
             }
         }
-        Connections { target: root; function onSecChanged() { root.endCapture(); root.row = 0; root.toast = ""; flick.contentY = 0 } }
+        Connections { target: root; function onSecChanged() { kc.endCapture(); root.row = 0; root.toast = ""; flick.contentY = 0 } }
     }
 
-    // ---------- row ----------
-    component RowItem: Item {
-        id: ri
-        property var r
-        readonly property var m: root.meta(r)
-        readonly property var v: root.value(r)
-        readonly property bool chosen: root.inRows && root.rid(root.flat[root.row]) === root.rid(r)
-        readonly property real u: win.u
-        height: 41 * u
-        onChosenChanged: if (chosen) flick.show(ri)
-        Rectangle { anchors.fill: parent; anchors.leftMargin: -8 * ri.u; anchors.rightMargin: -8 * ri.u; color: ri.chosen ? Qt.alpha(Theme.peri, 0.16) : "transparent"; border.width: ri.chosen ? 1 : 0; border.color: Qt.alpha(Theme.lilac, 0.6) }
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.hairline }
-        Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; elide: Text.ElideRight; text: ri.m.label; font.family: Theme.display; font.pixelSize: 15 * ri.u; font.letterSpacing: -15 * ri.u * 0.02; color: Theme.glow }
-        MouseArea { anchors.fill: parent; onClicked: { root.inRows = true; root.row = root.flat.findIndex(x => root.rid(x) === root.rid(ri.r)); keys.forceActiveFocus() } }
-
-        // slider
-        Item {
-            visible: ri.r.w === "slider" || ri.r.w === "live"
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            width: 245 * ri.u; height: 20 * ri.u
-            readonly property real f: Math.max(0, Math.min(1, ((Number(ri.v) || 0) - ri.m.min) / Math.max(1e-6, ri.m.max - ri.m.min)))
-            Rectangle {
-                id: track
-                width: 170 * ri.u; height: Math.max(1, 2 * ri.u); anchors.verticalCenter: parent.verticalCenter
-                gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Qt.alpha(Theme.peri, 0.4) } GradientStop { position: 1; color: Theme.glow } }
-            }
-            Orb { x: track.width * parent.f - width / 2; anchors.verticalCenter: parent.verticalCenter; size: 14 * ri.u; glowReach: 0.5; glowStrength: 0.5 }
-            Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: ri.r.fmt ? ri.r.fmt(ri.v) : String(ri.v); font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: Theme.glow }
-            MouseArea {
-                width: track.width; height: parent.height
-                function at(x) {
-                    const raw = ri.m.min + Math.max(0, Math.min(1, x / track.width)) * (ri.m.max - ri.m.min)
-                    const nv = Number((Math.round(raw / ri.m.step) * ri.m.step).toFixed(3))
-                    if (ri.r.w === "live") { root.brightness = nv; brightT.restart() } else if (nv !== ri.v) root.set(ri.r.k, nv)
-                }
-                onPressed: (mm) => at(mm.x)
-                onPositionChanged: (mm) => { if (pressed) at(mm.x) }
-            }
-        }
-        // toggle
-        Text {   // a short note left of the switch (plugin rows: the description)
-            visible: !!ri.r.note
-            anchors.right: tgl.left; anchors.rightMargin: 14 * ri.u; anchors.verticalCenter: parent.verticalCenter
-            width: parent.width * 0.42; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
-            text: ri.r.note || ""; font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: Theme.muted
-        }
-        Rectangle {
-            id: tgl
-            visible: ri.r.w === "toggle" || ri.r.w === "livetoggle" || ri.r.w === "cal" || ri.r.w === "module"
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            width: 46 * ri.u; height: 24 * ri.u; radius: height / 2
-            color: ri.v ? Theme.glow : "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5)
-            Rectangle {
-                x: ri.v ? parent.width - width - 4 * ri.u : 4 * ri.u; anchors.verticalCenter: parent.verticalCenter
-                width: 16 * ri.u; height: width; radius: width / 2
-                color: ri.v ? Theme.peri2 : Theme.muted
-                Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
-            }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.press(ri.r) }
-        }
-        // a bar module: move it within its zone
-        Row {
-            visible: (ri.r.w === "module" && !!ri.r.zone) || ri.r.w === "order"
-            anchors.right: ri.r.w === "order" ? parent.right : tgl.left; anchors.rightMargin: ri.r.w === "order" ? 0 : 12 * ri.u
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 4 * ri.u
-            Repeater {
-                model: [-1, 1]
-                Text {
-                    id: mvb
-                    required property int modelData
-                    text: modelData < 0 ? "↑" : "↓"
-                    font.family: Theme.mono; font.pixelSize: 12 * ri.u; color: mvm.containsMouse ? Theme.glow : Theme.muted
-                    MouseArea { id: mvm; anchors.fill: parent; anchors.margins: -5 * ri.u; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: root.moveRow(ri.r, mvb.modelData) }
-                }
-            }
-        }
-        // a calendar from a link: remove (asks first)
-        Text {
-            visible: ri.r.w === "cal" && ri.r.cid !== "local"
-            anchors.right: tgl.left; anchors.rightMargin: 14 * ri.u; anchors.verticalCenter: parent.verticalCenter
-            text: "remove"; font.family: Theme.mono; font.pixelSize: 10 * ri.u; color: rmm.containsMouse ? Theme.glow : Theme.muted
-            MouseArea { id: rmm; anchors.fill: parent; anchors.margins: -6 * ri.u; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                onClicked: root.ask("Remove the calendar " + ri.r.label + "?", () => root.calRun(["remove-url", ri.r.cid], "removed")) }
-        }
-        // segmented
-        Row {
-            visible: ri.r.w === "seg" || ri.r.w === "liveseg"
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            spacing: 4 * ri.u
-            Repeater {
-                model: ri.m.values || []
-                Rectangle {
-                    id: sgb
-                    required property var modelData
-                    readonly property bool on: String(modelData) === String(ri.v)
-                    width: sgt.width + 20 * ri.u; height: 26 * ri.u
-                    color: on ? Theme.glow : "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.45)
-                    Text { id: sgt; anchors.centerIn: parent; text: ri.r.labels && ri.r.labels[String(sgb.modelData)] !== undefined ? ri.r.labels[String(sgb.modelData)] : String(sgb.modelData); font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: sgb.on ? Theme.ink : Theme.glow }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.pickSeg(ri.r, sgb.modelData) }
-                }
-            }
-        }
-        // text
-        Item {
-            visible: ri.r.w === "text"
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            width: parent.width * 0.5; height: 26 * ri.u
-            readonly property bool edit: ri.chosen && root.editing
-            Text { visible: !parent.edit; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: ri.v ? String(ri.v) : ri.r.hint ? ri.r.hint + " · ⏎" : "—"; font.family: Theme.mono; font.pixelSize: 11 * ri.u; color: ri.v ? Theme.glow : Theme.muted }
-            Rectangle {
-                visible: parent.edit
-                anchors.fill: parent; color: "transparent"; border.width: 1; border.color: Theme.lilac
-                TextInput {
-                    id: ti
-                    anchors.fill: parent; anchors.margins: 6 * ri.u
-                    verticalAlignment: TextInput.AlignVCenter; clip: true
-                    font.family: Theme.mono; font.pixelSize: 11 * ri.u; color: Theme.glow; selectionColor: Theme.peri
-                    Keys.onPressed: (e) => {
-                        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                            if (ri.r.submit) ri.r.submit(text.trim()); else root.set(ri.r.k, text.trim())
-                            root.editing = false; keys.forceActiveFocus()
-                        }
-                        else if (e.key === Qt.Key_Escape) { root.editing = false; keys.forceActiveFocus() }
-                        else return
-                        e.accepted = true
-                    }
-                }
-            }
-            onEditChanged: if (edit) { ti.text = String(ri.v || ""); ti.selectAll(); ti.forceActiveFocus() }
-        }
-        // key (Keys): the current keys; ⏎ / click waits for new ones. Changed ones are lilac with the default after
-        Rectangle {
-            visible: ri.r.w === "key"
-            readonly property bool waiting: root.capture !== "" && root.capture === ri.r.desc
-            readonly property bool changed: ri.r.w === "key" && ri.r.keys !== ri.r.def
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(kt.width + 22 * ri.u, 120 * ri.u); height: 28 * ri.u
-            color: waiting ? Qt.alpha(Theme.peri, 0.22) : kbm.containsMouse ? Theme.hover : "transparent"
-            border.width: 1; border.color: waiting ? Theme.lilac : Qt.alpha(Theme.glow, changed ? 0.7 : 0.35)
-            Text {
-                id: kt
-                anchors.centerIn: parent
-                text: parent.waiting ? "press keys…" : ri.r.keys === "none" ? "off" : String(ri.v || "").replace(/ \+ /g, " ")
-                font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: parent.changed && !parent.waiting ? Theme.lilac : Theme.glow
-            }
-            Text {
-                visible: parent.changed && !parent.waiting
-                anchors.right: parent.left; anchors.rightMargin: 10 * ri.u; anchors.verticalCenter: parent.verticalCenter
-                text: "was " + String(ri.r.def || "").replace(/ \+ /g, " ")
-                font.family: Theme.mono; font.pixelSize: 9.5 * ri.u; color: Theme.muted
-            }
-            MouseArea { id: kbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                onClicked: { root.inRows = true; root.row = root.flat.findIndex(x => root.rid(x) === root.rid(ri.r)); keys.forceActiveFocus(); root.startCapture(ri.r) } }
-        }
-        // info
-        Text {
-            visible: ri.r.w === "info"
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            text: ri.r.value ? ri.r.value() : ""
-            font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: Theme.soft
-        }
-        // button
-        Rectangle {
-            visible: ri.r.w === "button"
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            width: bbt.width + 22 * ri.u; height: 28 * ri.u
-            color: bbm.containsMouse ? Theme.hover : "transparent"; border.width: 1; border.color: ri.r.danger ? Theme.alarmSoft : Qt.alpha(Theme.glow, 0.5)
-            Text { id: bbt; anchors.centerIn: parent; text: ri.r.btnFn ? ri.r.btnFn() : (ri.r.btn || ""); font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: ri.r.danger ? Theme.alarmSoft : Theme.glow }
-            MouseArea { id: bbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.press(ri.r) }
-        }
-    }
-
-    // the idle chain as a line: saver · dim · lock · off · sleep at their times
-    component Timeline: Item {
-        id: tl
-        readonly property real u: win.u
-        readonly property real maxT: Math.max(60, root.get("idle.screensaver"), root.get("idle.dim"), root.get("idle.lock"), root.get("idle.screen_off"), root.get("idle.suspend")) * 1.06
-        // [name, seconds, outer]: when two events sit close, the earlier one's labels move out (time higher,
-        // name lower), as in the mockup
-        readonly property var ev: {
-            const e = [["saver", root.get("idle.screensaver")], ["dim", root.get("idle.dim")], ["lock", root.get("idle.lock")],
-                       ["off", root.get("idle.screen_off")], ["sleep", root.get("idle.suspend")]].filter(x => x[1] > 0).map(x => [x[0], x[1], false])
-            for (let i = 1; i < e.length; i++) if (Math.abs(e[i][1] - e[i - 1][1]) / maxT < 0.08 && !e[i - 1][2]) e[i - 1][2] = true
-            return e
-        }
-        height: 96 * u
-        Rectangle { y: 40 * tl.u; width: parent.width; height: 1; color: Qt.alpha(Theme.glow, 0.35) }
-        Repeater {
-            model: tl.ev
-            Item {
-                id: te
-                required property var modelData
-                required property int index
-                readonly property real cx: tl.width * te.modelData[1] / tl.maxT
-                // labels alternate above / below when two events sit close
-                readonly property bool low: !!te.modelData[2]
-                Rectangle { x: te.cx - width / 2; y: 40 * tl.u - height / 2; width: 12 * tl.u; height: width; radius: width / 2; color: te.modelData[0] === "lock" ? Theme.glow : Theme.night; border.width: 1; border.color: Theme.glow }
-                Text { x: te.cx - width / 2; y: (te.low ? 4 : 14) * tl.u; text: root.mins(te.modelData[1]); font.family: Theme.mono; font.pixelSize: 9.5 * tl.u; color: Theme.soft }
-                Text { x: te.cx - width / 2; y: (te.low ? 66 : 52) * tl.u; text: te.modelData[0]; font.family: Theme.mono; font.pixelSize: 9.5 * tl.u; color: Theme.soft }
-            }
-        }
-    }
 }

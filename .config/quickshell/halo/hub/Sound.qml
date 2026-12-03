@@ -1,5 +1,5 @@
 // Sound (2026-11-24): hub tab 06 (not mocked: the hub's language). Ported from the old audio-menu/View.qml;
-// logic in waybar/scripts/audio-backend.sh (pactl), refreshed live by `pactl subscribe` while shown:
+// logic in halo/backends/audio-backend.sh (pactl), refreshed live by `pactl subscribe` while shown:
 //   output and input volume + mute, choose the default output (moves what is playing) and input, and per
 //   app: volume, mute, which output. The equaliser stays in the music screen (phase 7).
 // Keys: ↑/↓ choose an output / input, ⏎ make it the default, M mute the output, N mute the mic,
@@ -15,7 +15,7 @@ FocusScope {
     property var hub
     property var amb
     function px(n) { return Theme.s(n) }
-    readonly property string backend: Sys.scripts + "/audio-backend.sh"
+    readonly property string backend: Sys.backends + "/audio-backend.sh"
 
     property var st: ({})
     readonly property var sinks: st.sinks || []

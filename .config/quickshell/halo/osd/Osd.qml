@@ -2,7 +2,7 @@
 // Behaviour kept: volume/mute follow PipeWire (any change, from any app); mic mute; the charger plug
 // (sound + level); sounds on Bluetooth connect/disconnect and on internet up/down (nmcli monitor);
 // a "click" per volume step; nothing at start-up (PipeWire fills everything in at once).
-// New: brightness follows ~/.local/state/brightness (written by waybar/scripts/brightness.sh), so the
+// New: brightness follows ~/.local/state/brightness (written by halo/backends/brightness.sh), so the
 // `osd brightness` IPC from hyprland.lua is no longer needed (kept for compatibility).
 // Where it shows (HALO): in the bar's island (Shared.flash). Only while the bar is hidden (fullscreen)
 // or not loaded does this part show its own window — a narrow vertical gauge at the right edge

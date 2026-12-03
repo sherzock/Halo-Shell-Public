@@ -1,8 +1,7 @@
 pragma Singleton
 // Sys (2026-11-24): the old rice's plumbing that HALO reuses as-is — settings.json (the same file the old
 // Settings menu edits: bar.clock24, notifications.*, sounds.*, region.date…), the UI sounds
-// (~/.config/hypr/sounds, same rules as hypr/scripts/sound.sh) and the paths of the old backends.
-// Backends stay where they are until PLAN phase 9 moves them into HALO.
+// (~/.config/hypr/sounds, same rules as hypr/scripts/sound.sh) and the paths of the backends.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -20,12 +19,14 @@ Singleton {
         return ss[0] || null
     }   // the shell's start (Sys loads with the first part)
     readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
-    readonly property string scripts: home + "/.config/waybar/scripts"     // historical name: the backends
     readonly property string hyprScripts: home + "/.config/hypr/scripts"
     // HALO's own tools (2026-12-03): found from this file, so a HALO installed or tried elsewhere (quickshell -p,
     // a copy) runs its own copy and not ~/.config/quickshell/halo's
     readonly property string halo: String(Qt.resolvedUrl("..")).replace(/^file:\/\//, "").replace(/\/$/, "")
     readonly property string tools: halo + "/tools"
+    // the backends (2026-12-03: moved here from ~/.config/waybar/scripts, which stays as a link for what still
+    // calls the old path: root's installed helpers, a session started before the move)
+    readonly property string backends: halo + "/backends"
 
     // ---- state files in $XDG_RUNTIME_DIR (2026-11-26): FileView.watchChanges misses a file that is created
     // later or replaced by rename (how the backends write them), so parts polled them every 2–3 s. One watch
@@ -115,7 +116,7 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'cp -n "$1" "$1.broken-$(date +%F-%H%M%S)"', "sh", path])
     }
     function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
-    function script(name, ...args) { Quickshell.execDetached([scripts + "/" + name].concat(args)) }
+    function script(name, ...args) { Quickshell.execDetached([backends + "/" + name].concat(args)) }
 
     // ---- motion (2026-11-26): ui.reduce_motion (Hyprland already honoured it; now the shell too) and ui.lite
     // (lite mode: no blur / shadows in Hyprland, no cava, decorative motion frozen). Ambient reads `still`.

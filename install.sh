@@ -63,6 +63,11 @@ untouched() { [[ -n ${before[$1]:-} && "$(sum "$HOME/$1")" == "${before[$1]}" ]]
 # and the idle file Settings writes from your idle times
 userfile() { case "$1" in .config/hypr/setups.json|.config/hypr/hypridle.conf) return 0 ;; esac; return 1; }
 [[ -e "$HOME/.config/hypr/hyprland.conf" ]] && backup ".config/hypr/hyprland.conf"
+# 2026-12-03: the backends moved to quickshell/halo/backends and waybar/scripts became a link to them. A HALO from
+# before has it as a folder: it goes to the backup (anything of yours in it stays there), the link takes its place
+if [[ -d "$HOME/.config/waybar/scripts" && ! -L "$HOME/.config/waybar/scripts" ]]; then
+  backup ".config/waybar/scripts"; echo "  ~/.config/waybar/scripts → the backup: the backends live in ~/.config/quickshell/halo/backends now"
+fi
 declare -A now=()
 manifest=""
 while IFS= read -r -d '' f; do

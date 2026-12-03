@@ -1,5 +1,5 @@
 // Bluetooth (2026-11-24): hub tab 05 (not mocked: the hub's language, like Wi-Fi). Ported from the old
-// bt-menu/View.qml; logic in waybar/scripts/bt-backend.sh (bluetoothctl / pactl):
+// bt-menu/View.qml; logic in halo/backends/bt-backend.sh (bluetoothctl / pactl):
 //   power, scan, devices (connected, paired, new). ⏎ = connect / disconnect / pair; → or right click =
 //   options: audio mode (a2dp ↔ headset), use as output, trust, forget. Disconnect all, the manager.
 // Keys: ↑/↓ choose, ⏎ the main action, → options, ← / Esc fold, S scan, O power.
@@ -15,7 +15,7 @@ FocusScope {
     property var hub
     property var amb
     function px(n) { return Theme.s(n) }
-    readonly property string backend: Sys.scripts + "/bt-backend.sh"
+    readonly property string backend: Sys.backends + "/bt-backend.sh"
 
     property var st: ({})
     readonly property bool powered: !!st.powered

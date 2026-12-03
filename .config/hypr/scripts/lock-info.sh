@@ -49,7 +49,7 @@ music)
     ;;
 weather|next)
     # Same backends as the clock menu (calendar-menu), with its cache; they never block for more than 6 s
-    b=~/.config/waybar/scripts
+    b=~/.config/quickshell/halo/backends
     if [[ $1 == weather ]]; then json=$(timeout 6 python3 $b/weather-backend.py 2>/dev/null)
     else json=$(timeout 6 python3 $b/agenda-backend.py month 2>/dev/null); fi
     [[ -n $json ]] || exit 0

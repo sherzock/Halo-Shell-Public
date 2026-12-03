@@ -60,7 +60,7 @@ FocusScope {
 
     // ---------- agenda ----------
     property var days: ({})
-    function loadAgenda() { agendaProc.command = ["python3", Sys.scripts + "/agenda-backend.py", "month", monthKey]; agendaProc.running = true }
+    function loadAgenda() { agendaProc.command = ["python3", Sys.backends + "/agenda-backend.py", "month", monthKey]; agendaProc.running = true }
     Proc { part: "hub";
         id: agendaProc
         stdout: StdioCollector { onStreamFinished: { try { v.days = JSON.parse(text).days || {} } catch (e) { agendaProc.bad(e, text) } } }
@@ -69,12 +69,12 @@ FocusScope {
     function addEvent(t) {
         t = t.trim()
         if (!t) return
-        Quickshell.execDetached(["sh", "-c", 'python3 "$1" add "$2" "$3"', "sh", Sys.scripts + "/agenda-backend.py", iso(sel), t])
+        Quickshell.execDetached(["sh", "-c", 'python3 "$1" add "$2" "$3"', "sh", Sys.backends + "/agenda-backend.py", iso(sel), t])
         addField.text = ""
         reload.restart()
     }
     function removeEvent(id) {
-        Quickshell.execDetached(["python3", Sys.scripts + "/agenda-backend.py", "remove", id])
+        Quickshell.execDetached(["python3", Sys.backends + "/agenda-backend.py", "remove", id])
         reload.restart()
     }
     Timer { id: reload; interval: 400; onTriggered: v.loadAgenda() }
@@ -83,7 +83,7 @@ FocusScope {
     property var weather: null
     function loadWeather(force) {
         if (weatherProc.running) return
-        weatherProc.command = ["python3", Sys.scripts + "/weather-backend.py"].concat(force ? ["--force"] : [])
+        weatherProc.command = ["python3", Sys.backends + "/weather-backend.py"].concat(force ? ["--force"] : [])
         weatherProc.running = true
     }
     Proc { part: "hub";
@@ -101,7 +101,7 @@ FocusScope {
     readonly property var ts: hub ? hub.timerState : null
     readonly property string running: !ts ? "" : ts.mode === "pomodoro" ? "focus" : ts.label === "Break" ? "break" : "timer"
     readonly property var curPreset: presets.find(p => p.id === (running || preset))
-    function timerCmd(c) { hub.sh(v.hub.q(Sys.scripts + "/timer.sh") + " " + c) }
+    function timerCmd(c) { hub.sh(v.hub.q(Sys.backends + "/timer.sh") + " " + c) }
     function startPreset(id) { preset = id; timerCmd(presets.find(p => p.id === id).cmd) }
     function primary() {
         if (!ts) startPreset(preset)
@@ -113,8 +113,8 @@ FocusScope {
     readonly property var profiles: ["power-saver", "balanced", "performance"]
     readonly property var quick: [
         { label: "DND", on: !!ctl.dnd, state: ctl.dnd ? "ON" : "OFF", act: () => { Shared.notifRequest("toggleDnd"); hub.flip(["dnd"]) } },
-        { label: "Night light", on: !!ctl.night, state: ctl.night ? "ON" : "OFF", act: () => { hub.flip(["night"]); hub.sh(Sys.scripts + "/nightlight.sh toggle") } },
-        { label: "Game mode", on: !!ctl.game, state: ctl.game ? "ON" : "OFF", act: () => { hub.flip(["game"]); hub.sh(Sys.scripts + "/game-mode.sh toggle") } },
+        { label: "Night light", on: !!ctl.night, state: ctl.night ? "ON" : "OFF", act: () => { hub.flip(["night"]); hub.sh(Sys.backends + "/nightlight.sh toggle") } },
+        { label: "Game mode", on: !!ctl.game, state: ctl.game ? "ON" : "OFF", act: () => { hub.flip(["game"]); hub.sh(Sys.backends + "/game-mode.sh toggle") } },
         { label: ctl.profile || "…", on: false, state: "PROFILE ↻", act: () => {
             const n = v.profiles[(v.profiles.indexOf(v.ctl.profile) + 1) % 3]
             hub.ctl = Object.assign({}, v.ctl, { profile: n }); hub.sh("powerprofilesctl set " + n) } }
@@ -454,7 +454,7 @@ FocusScope {
                     spacing: v.px(4)
                     Link { text: "system"; onClicked: v.hub.go("system") }
                     Link { text: "·" }
-                    Link { text: "btop"; onClicked: { v.hub.run(Sys.scripts + "/btop-toggle.sh"); v.hub.hide() } }
+                    Link { text: "btop"; onClicked: { v.hub.run(Sys.backends + "/btop-toggle.sh"); v.hub.hide() } }
                 }
             }
             Repeater {

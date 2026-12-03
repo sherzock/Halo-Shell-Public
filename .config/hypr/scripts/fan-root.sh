@@ -1,6 +1,6 @@
 #!/bin/sh
 # fan-root.sh max|auto|cpu-cap|cpu-full (2026-11-27) — installed as /usr/local/bin/halo-fan (root, sudo
-# NOPASSWD) by fan-root-setup.sh. Called by game mode and the heat alarm (waybar/scripts/battery-alert.sh).
+# NOPASSWD) by fan-root-setup.sh. Called by game mode and the heat alarm (halo/backends/battery-alert.sh).
 #   max | auto   HP OMEN / Victus: hp-wmi's pwm1_enable, 0 = fans at full speed, 2 = the firmware's curve. On
 #                Linux that curve ramps late: the laptop hit its thermal cut-off at ~14 min of DOOM.
 #   cpu-cap      every CPU's top frequency to 75 % of its maximum (cpufreq, Intel and AMD): with the fans

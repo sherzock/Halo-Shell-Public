@@ -19,7 +19,7 @@ get() { jq -r "$1" "$STATE" 2>/dev/null; }
 write() { local tmp="$STATE.tmp"; jq -cn "$@" > "$tmp" && mv -f "$tmp" "$STATE"; }
 # Focus mode (focus-mode.sh): turns on with the pomodoro, steps aside during breaks and turns off when
 # it's stopped (if you had turned it on by hand before, it stays).
-focus() { "$HOME/.config/waybar/scripts/focus-mode.sh" "$@" >/dev/null 2>&1 || true; }
+focus() { "$HOME/.config/quickshell/halo/backends/focus-mode.sh" "$@" >/dev/null 2>&1 || true; }
 was_pomodoro() { [[ "$(get .mode)" == pomodoro ]]; }
 refresh_bar() { quickshell ipc -c halo call bar refresh >/dev/null 2>&1 || true; }
 notify() { notify-send -a "Timer" -h boolean:suppress-sound:true -h "string:x-canonical-private-synchronous:hypr-timer" "$@" || true; }

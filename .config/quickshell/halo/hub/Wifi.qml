@@ -1,5 +1,5 @@
 // Wi-Fi (2026-11-24): hub tab 04 (not mocked: drawn in the hub's language — launcher rows, ghost buttons,
-// one huge word). Ported from the old wifi-menu/View.qml; logic in waybar/scripts/wifi-backend.sh (nmcli)
+// one huge word). Ported from the old wifi-menu/View.qml; logic in halo/backends/wifi-backend.sh (nmcli)
 // and vpn-backend.sh (proton-vpn-cli):
 //   radio on/off, visible networks (in use and saved first), a password asked inline (and again if it was
 //   wrong), details of the current one (IP, gateway, DNS, channel, rate), disconnect / copy password /
@@ -21,8 +21,8 @@ FocusScope {
     property var hub
     property var amb
     function px(n) { return Theme.s(n) }
-    readonly property string backend: Sys.scripts + "/wifi-backend.sh"
-    readonly property string vpnBackend: Sys.scripts + "/vpn-backend.sh"
+    readonly property string backend: Sys.backends + "/wifi-backend.sh"
+    readonly property string vpnBackend: Sys.backends + "/vpn-backend.sh"
 
     property var st: ({})
     readonly property bool radio: !!st.radio

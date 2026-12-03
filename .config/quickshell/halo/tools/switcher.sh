@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # special:readme (2026-11-25) is where tools/readme-lib.sh hides your windows during the README captures.
 # switcher.sh (2026-11-24): Alt+Tab for the HALO switcher part (switcher/Switcher.qml), ported from
-# waybar/scripts/window-switcher.sh. One IPC call opens it with the window list, or steps / confirms.
+# halo/backends/window-switcher.sh. One IPC call opens it with the window list, or steps / confirms.
 #   switcher.sh           ALT+TAB: open, or next if open
 #   switcher.sh prev      ALT+SHIFT+TAB
 #   switcher.sh confirm   ALT released (release bind)

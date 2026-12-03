@@ -1,7 +1,7 @@
 // Privacy (2026-11-24): its own screen (mockup 05; Privacy.dc.html, mockup px 1440×900, y from the screen top —
 // Light mode (2026-11-25): text and lines use Theme.glow (ink on paper), not the fixed darkGlow — they were white on paper.
 // the window starts under the real 44 px bar). Behaviour ported from the old privacy-menu/View.qml, logic
-// in waybar/scripts/privacy-backend.py (state | mic | cam on/off | dns on/off/allow/update | set key val),
+// in halo/backends/privacy-backend.py (state | mic | cam on/off | dns on/off/allow/update | set key val),
 // hypr/scripts/ghost-mode.sh and panic.sh (go | clear):
 //   [A] right now — microphone (mute), camera (unplug from USB / plug back), screen (share mode = armed)
 //   [B] DNS shield — blocked today, blocks per hour today (read from /run/dnscrypt-proxy/blocked.log, which
@@ -29,7 +29,7 @@ Scope {
     // opens on the monitor with focus (2026-11-26), and stays there while open
     property var scr: Quickshell.screens[0]
     Connections { target: root; function onOpenChanged() { if (root.open) root.scr = Sys.focusedScreen } }
-    readonly property string backend: Sys.scripts + "/privacy-backend.py"
+    readonly property string backend: Sys.backends + "/privacy-backend.py"
     property var st: ({})
     property var usb: ({})            // usb-watch.py state (2026-11-26, panel [E])
     readonly property var usage: st.usage || {}

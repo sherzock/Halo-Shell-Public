@@ -139,7 +139,7 @@ Scope {
         put("bar.clock24", pick.clock === 1)
         put("weather.city", city.trim())
         cfgFile.setText(JSON.stringify(c, null, 2) + "\n")
-        const b = Sys.scripts + "/settings-backend.sh"
+        const b = Sys.backends + "/settings-backend.sh"
         Quickshell.execDetached(["sh", "-c", 'for s in hypr keys apps weather; do bash "$1" apply "$s"; done', "sh", b])
         const mode = steps[2].options[pick.look].v
         if ((mode === "light") !== Theme.light)
@@ -149,7 +149,7 @@ Scope {
     function done(welcome) {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$HOME/.local/state/halo" && touch "$HOME/.local/state/halo/onboarded"'])
         hide()
-        if (welcome) Quickshell.execDetached([Sys.scripts + "/qs-menu.sh", "welcome-menu", "center"])
+        if (welcome) Quickshell.execDetached([Sys.backends + "/qs-menu.sh", "welcome-menu", "center"])
     }
 
     function show() {

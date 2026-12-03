@@ -308,7 +308,7 @@ Optional extras: `swh-plugins` (a limiter for the equaliser), `proton-vpn-gtk-ap
 sudo. What it changes in your home:
 
 - the files of this repo, at the same paths (`~/.config/hypr`, `~/.config/quickshell/halo`,
-  `~/.config/waybar/scripts`, `~/.config/systemd/user`, a few app themes);
+  `~/.config/quickshell/halo/backends`, `~/.config/systemd/user`, a few app themes);
 - anything it replaces, and an old `~/.config/hypr/hyprland.conf`, is moved first to `~/halo-backup-DATE/`;
 - `halo` and `rice` in `~/.local/bin`, HALO's fonts in `~/.local/share/fonts/halo`;
 - a list of what it installed in `~/.local/state/halo/` (for `halo update` and `halo uninstall`).
@@ -452,7 +452,7 @@ The repo mirrors your home: every file lands at the same path under `~`.
 .config/quickshell/halo/   the shell: shell.qml + one folder per part (bar, hub, launcher, lock …),
                            common/ (Theme and shared components), tools/, boot/, docs/
 .config/hypr/              Hyprland (Lua), hypridle, scripts, sounds, the start page
-.config/waybar/scripts/    the backends the panels call (history: they once fed waybar)
+.config/quickshell/halo/backends/    the backends the panels call (history: they once fed waybar)
 .config/systemd/user/      halo.service and the helpers
 ```
 

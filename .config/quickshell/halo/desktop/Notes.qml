@@ -277,7 +277,7 @@ Scope {
                 anchors { left: parent.left; leftMargin: win.px(64); bottom: parent.bottom; bottomMargin: win.px(28) }
                 spacing: win.px(10)
                 KeyCap { keys: Sys.key("System: Lofi mode (focus, warm light, lofi radio, rain)", "SUPER + SHIFT + D", true); label: root.lofiOn ? "lofi mode · on" : "lofi mode"; activeFocusOnTab: false
-                         onClicked: Quickshell.execDetached([Sys.scripts + "/lofi-mode.sh", "toggle"]) }
+                         onClicked: Quickshell.execDetached([Sys.backends + "/lofi-mode.sh", "toggle"]) }
                 KeyCap { keys: Sys.key("Tools: Shelf (drag files to the left edge)", "SUPER + Y", true); label: "shelf"; activeFocusOnTab: false; onClicked: Shared.shelfRequest("toggle") }
                 KeyCap { keys: Sys.key("Notifications: Reply to latest message", "SUPER + SHIFT + N", true); label: "reply to latest"; activeFocusOnTab: false; onClicked: Shared.notifRequest("reply") }
             }

@@ -59,7 +59,7 @@ Scope {
     // ---------- output ----------
     property var audio: ({})
     readonly property var sink: (audio.sinks || []).find(s => s.name === audio.sink) || null
-    Proc { part: "music"; id: audioP; command: ["bash", Sys.scripts + "/audio-backend.sh", "state"]; stdout: StdioCollector { onStreamFinished: { try { root.audio = JSON.parse(text) } catch (e) { audioP.bad(e, text) } } } }
+    Proc { part: "music"; id: audioP; command: ["bash", Sys.backends + "/audio-backend.sh", "state"]; stdout: StdioCollector { onStreamFinished: { try { root.audio = JSON.parse(text) } catch (e) { audioP.bad(e, text) } } } }
     Process {
         command: ["pactl", "subscribe"]; running: root.open
         stdout: SplitParser { onRead: (l) => { if (l.includes("sink") || l.includes("server")) audioWait.restart() } }
@@ -76,7 +76,7 @@ Scope {
     }
 
     // ---------- EQ ----------
-    readonly property string eqBackend: Sys.scripts + "/eq-backend.sh"
+    readonly property string eqBackend: Sys.backends + "/eq-backend.sh"
     property var eq: ({})
     property int band: 5
     function eqRun(args, changes) {
@@ -111,7 +111,7 @@ Scope {
         if (!lyricsAllowed || !open) return
         if (lyricsP.running) { lyricsP.again = true; return }
         lyricsP.key = trackKey
-        lyricsP.command = ["python3", Sys.scripts + "/lyrics-backend.py", player.trackTitle, player.trackArtist,
+        lyricsP.command = ["python3", Sys.backends + "/lyrics-backend.py", player.trackTitle, player.trackArtist,
                            player.trackAlbum || "", String(len), String(player.metadata["xesam:url"] || "")]
         lyricsP.running = true
     }

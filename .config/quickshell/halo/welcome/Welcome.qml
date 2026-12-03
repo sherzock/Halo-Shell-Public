@@ -102,14 +102,14 @@ Scope {
     property bool restored: false
     function json(t, set) { try { set(JSON.parse(t)) } catch (e) {} }
     function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") }
-    Proc { part: "welcome"; id: infoP; command: ["bash", Sys.scripts + "/welcome-backend.sh", "info"]; stdout: StdioCollector { onStreamFinished: root.json(text, v => root.info = v) } }
-    Proc { part: "welcome"; id: statsP; command: ["bash", Sys.scripts + "/sys-stats.sh"]; stdout: StdioCollector { onStreamFinished: root.json(text, v => root.stats = v) } }
-    Proc { part: "welcome"; id: weatherP; command: ["python3", Sys.scripts + "/weather-backend.py"]; stdout: StdioCollector { onStreamFinished: root.json(text, v => root.weather = v) } }
-    Proc { part: "welcome"; id: updP; command: ["bash", Sys.scripts + "/settings-backend.sh", "updates"]; stdout: StdioCollector { onStreamFinished: root.json(text, v => root.updates = v) } }
+    Proc { part: "welcome"; id: infoP; command: ["bash", Sys.backends + "/welcome-backend.sh", "info"]; stdout: StdioCollector { onStreamFinished: root.json(text, v => root.info = v) } }
+    Proc { part: "welcome"; id: statsP; command: ["bash", Sys.backends + "/sys-stats.sh"]; stdout: StdioCollector { onStreamFinished: root.json(text, v => root.stats = v) } }
+    Proc { part: "welcome"; id: weatherP; command: ["python3", Sys.backends + "/weather-backend.py"]; stdout: StdioCollector { onStreamFinished: root.json(text, v => root.weather = v) } }
+    Proc { part: "welcome"; id: updP; command: ["bash", Sys.backends + "/settings-backend.sh", "updates"]; stdout: StdioCollector { onStreamFinished: root.json(text, v => root.updates = v) } }
     Proc { part: "welcome"; id: sessP; command: ["python3", Sys.hyprScripts + "/session.py", "status"]; stdout: StdioCollector { onStreamFinished: root.json(text, v => root.session = v) } }
     Proc { part: "welcome";   // this month + the next (the agenda reaches 7 days ahead)
         id: agendaP
-        command: ["sh", "-c", "python3 \"$1\" month \"$2\"; echo; python3 \"$1\" month \"$3\"", "sh", Sys.scripts + "/agenda-backend.py",
+        command: ["sh", "-c", "python3 \"$1\" month \"$2\"; echo; python3 \"$1\" month \"$3\"", "sh", Sys.backends + "/agenda-backend.py",
                   root.iso(new Date()).slice(0, 7), root.iso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1)).slice(0, 7)]
         stdout: StdioCollector {
             onStreamFinished: {

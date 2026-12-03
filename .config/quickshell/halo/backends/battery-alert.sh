@@ -26,7 +26,7 @@ fan() { [[ -x /usr/local/bin/halo-fan ]] && sudo -n /usr/local/bin/halo-fan "$1"
 fan cpu-full   # a cap left by a previous run (the service restarted while hot) never outlives it
 HOT_FOR=30     # seconds over the threshold before warning (short spikes don't count)
 TICK=10
-SCRIPTS="$HOME/.config/waybar/scripts"
+SCRIPTS="$HOME/.config/quickshell/halo/backends"
 
 CORETEMP=""
 for h in /sys/class/hwmon/hwmon*; do [[ "$(cat "$h/name" 2>/dev/null)" =~ ^(coretemp|k10temp|zenpower)$ ]] && CORETEMP="$h"; done   # Intel / AMD

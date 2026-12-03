@@ -7,7 +7,7 @@
 //                 shown, gen (bumps on each entrance), lofi / lofiStream. Plugins without a place stack up
 //                 from the bottom-left corner. Uninstalled or off = not loaded at all.
 //   key hints (clickable: lofi, shelf, reply; the test notification went 2026-11-25) and the uptime
-//   lofi (waybar/scripts/lofi-mode.sh writes $XDG_RUNTIME_DIR/lofi-mode): warm light + slow light dust
+//   lofi (halo/backends/lofi-mode.sh writes $XDG_RUNTIME_DIR/lofi-mode): warm light + slow light dust
 //   (mockup 02b, drawn by the wallpaper's horizon shader) instead of the old pixel rain; widgets whose
 //   plugin.json has lofiDim step back here.
 // Dropped on purpose (CLAUDE.md): the live spinning X and the radar.

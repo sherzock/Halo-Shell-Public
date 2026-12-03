@@ -19,7 +19,7 @@ import "../common"
 
 Scope {
     id: root
-    // lofi mode (waybar/scripts/lofi-mode.sh writes $XDG_RUNTIME_DIR/lofi-mode while it lasts): the
+    // lofi mode (halo/backends/lofi-mode.sh writes $XDG_RUNTIME_DIR/lofi-mode while it lasts): the
     // horizon's warm light + dust fade in (2026-11-24)
     FileView { id: lofiFile; path: Sys.run + "/lofi-mode"; watchChanges: true; onFileChanged: reload(); printErrors: false }
     Connections { target: Sys; function onRunFilesChanged() { lofiFile.reload() } }   // created / removed by lofi-mode.sh (2026-11-26: was a 3 s poll)

@@ -34,5 +34,5 @@ if [[ ! -e $HOME/.local/state/halo/onboarded && "$(jq -c 'del(.version)' "$S" 2>
     sleep 1
   done
 fi
-[[ "$(get '.startup.welcome // true')" != false ]] && exec "$HOME/.config/waybar/scripts/qs-menu.sh" welcome-menu center
+[[ "$(get '.startup.welcome // true')" != false ]] && exec "$HOME/.config/quickshell/halo/backends/qs-menu.sh" welcome-menu center
 exit 0

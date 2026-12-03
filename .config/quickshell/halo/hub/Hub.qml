@@ -118,7 +118,7 @@ Scope {
     }
     Proc { part: "hub";
         id: ctlProc
-        command: ["bash", Sys.scripts + "/control-backend.sh", "state"]
+        command: ["bash", Sys.backends + "/control-backend.sh", "state"]
         stdout: StdioCollector { onStreamFinished: { try { hub.ctl = JSON.parse(text) } catch (e) { ctlProc.bad(e, text) } } }
     }
     Timer { interval: 4000; repeat: true; running: hub.open && (hub.tab === "today" || hub.tab === "control"); onTriggered: hub.refreshCtl() }
@@ -131,7 +131,7 @@ Scope {
     Proc { part: "hub";
         id: smProc
         running: hub.open && (hub.tab === "today" || hub.tab === "system")
-        command: ["python3", Sys.scripts + "/sysmon-backend.py"]
+        command: ["python3", Sys.backends + "/sysmon-backend.py"]
         stdout: SplitParser {
             onRead: (line) => {
                 let d

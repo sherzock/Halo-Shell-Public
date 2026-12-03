@@ -9,6 +9,6 @@ StartLimitBurst=5
 
 
 [Service]
-ExecStart=%h/.config/waybar/scripts/battery-alert.sh
+ExecStart=%h/.config/quickshell/halo/backends/battery-alert.sh
 Restart=on-failure
 RestartSec=5

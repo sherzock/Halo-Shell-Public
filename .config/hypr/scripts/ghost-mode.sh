@@ -9,7 +9,7 @@
 set -uo pipefail
 STATE="$HOME/.local/state/hypr-privacy/ghost.json"
 HELPER=/usr/local/bin/hypr-privacy-helper
-VPN="$HOME/.config/waybar/scripts/vpn-backend.sh"
+VPN="$HOME/.config/quickshell/halo/backends/vpn-backend.sh"
 mkdir -p "${STATE%/*}"
 
 notify() { notify-send -a "Ghost mode" -h boolean:suppress-sound:true -h string:x-canonical-private-synchronous:ghost-mode "$@" || true; }

@@ -46,7 +46,7 @@ overview() {
   head_ "rice"
   "$HERE/rice-doctor.sh" | sed 's/^/  /'
   local last; last=$(ls -1 "$UPD" 2>/dev/null | tail -1)
-  local u; u=$("$HOME/.config/waybar/scripts/settings-backend.sh" updates 2>/dev/null)
+  local u; u=$("$HOME/.config/quickshell/halo/backends/settings-backend.sh" updates 2>/dev/null)
   printf '  updates    %s\n' "$(jq -r '"\(.repo) repo · \(.aur) AUR"' <<<"${u:-{\}}" 2>/dev/null || echo '?')"
   printf '  last upd.  %s\n' "${last:-never (with rice update)}"
   local prod slug; prod=$(cat /sys/class/dmi/id/product_name 2>/dev/null)

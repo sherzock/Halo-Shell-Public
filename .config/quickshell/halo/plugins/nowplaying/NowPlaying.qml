@@ -1,6 +1,6 @@
 // [02] PLAYING, the "nowplaying" plugin (2026-12-03: was a widget of desktop/Desktop.qml). The player (music
 // players before browsers; a browser only on YouTube Music — setting "browsers") and its synced lyrics
-// (waybar/scripts/lyrics-backend.py: .lrc, cache, LRCLIB; setting "lyrics": off = no lookups at all); in lofi mode
+// (halo/backends/lyrics-backend.py: .lrc, cache, LRCLIB; setting "lyrics": off = no lookups at all); in lofi mode
 // the radio's title (lofi-mode.sh title). Placed by plugin.json (mockup px 64, 500). `halo` is the desktop's:
 // s(), shown, lofi (lofi mode is on), lofiStream (it plays its stream).
 // Motion: lyrics glide .7 s; the position is read at 10 Hz only while lyrics are on screen.
@@ -39,7 +39,7 @@ Item {
         if (!allowed || !wantLyrics) return
         if (lyricsProc.running) { lyricsProc.again = true; return }
         lyricsProc.key = trackKey
-        lyricsProc.command = ["python3", Sys.scripts + "/lyrics-backend.py", player.trackTitle, player.trackArtist,
+        lyricsProc.command = ["python3", Sys.backends + "/lyrics-backend.py", player.trackTitle, player.trackArtist,
                               player.trackAlbum || "", String(player.length > 0 ? player.length : 0),
                               String(player.metadata["xesam:url"] || "")]
         lyricsProc.running = true
@@ -65,7 +65,7 @@ Item {
 
     // ---------- lofi radio title ----------
     property string lofiTitle: ""
-    Proc { part: "nowplaying"; id: lofiTitleProc; command: [Sys.scripts + "/lofi-mode.sh", "title"]; stdout: StdioCollector { onStreamFinished: np.lofiTitle = text.trim() } }
+    Proc { part: "nowplaying"; id: lofiTitleProc; command: [Sys.backends + "/lofi-mode.sh", "title"]; stdout: StdioCollector { onStreamFinished: np.lofiTitle = text.trim() } }
     Timer {
         interval: 15000; repeat: true; triggeredOnStart: true
         running: np.shown && np.lofiOn && !!np.halo && np.halo.lofiStream

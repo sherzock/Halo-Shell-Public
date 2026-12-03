@@ -9,4 +9,4 @@ ConditionPathExists=/usr/local/bin/hypr-privacy-helper
 [Service]
 Type=oneshot
 ExecCondition=/bin/sh -c 'command -v nm-online >/dev/null || exit 0; nm-online -q -t 300'
-ExecStart=%h/.config/waybar/scripts/privacy-backend.py dns update
+ExecStart=%h/.config/quickshell/halo/backends/privacy-backend.py dns update
