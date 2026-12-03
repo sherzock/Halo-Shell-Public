@@ -307,11 +307,17 @@ def cmd_uninstall(args):
         die(f"{pid} is not installed")
     if not os.path.islink(p):
         die(f"{pid} is your own plugin: delete {p.replace(HOME, '~')} yourself if you want it gone")
+    m = check(pid, p)
+    descs = {k["desc"] for k in m["keys"]} if isinstance(m, dict) else set()
     os.unlink(p)
     s = settings()
-    if isinstance(s.get("plugins"), dict):   # its settings and its place in the bar go with it
+    if isinstance(s.get("plugins"), dict):   # its settings, its place in the bar and its changed keys go with it
         s["plugins"].pop(pid, None)
         s["plugins"]["off"] = [x for x in off_list(s) if x != pid]
+    kb = (s.get("keys") if isinstance(s.get("keys"), dict) else {}).get("binds")
+    if isinstance(kb, dict):   # keys you gave its binds in Settings → Keys
+        for d in descs:
+            kb.pop(d, None)
     b = s.get("bar") if isinstance(s.get("bar"), dict) else None
     if b:
         for z in ("start", "end", "hidden"):

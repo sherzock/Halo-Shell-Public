@@ -4,6 +4,7 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- plugins: uninstalling one also forgets the keys you gave it
 - settings: every plugin's settings in the Plugins tab
 - plugins: the autoclicker, as a plugin HALO ships
 - plugins v2: the optional pieces leave the shell
