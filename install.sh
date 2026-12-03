@@ -230,7 +230,7 @@ elif ((first && ASK)); then
   done
 elif ((!first)); then
   # an update: what you have stays; HALO's plugins added since the last install are offered once
-  offered=" $(cat "$STATE/plugins-offered" 2>/dev/null | tr '\n' ' ') "
+  offered=" "; [[ -r $STATE/plugins-offered ]] && offered=" $(tr '\n' ' ' < "$STATE/plugins-offered") "   # (none before 2026-12-03)
   for i in "${!ids[@]}"; do
     on[i]=0; have "${ids[i]}" && on[i]=1
     [[ -s $STATE/plugins-offered && $offered != *" ${ids[i]} "* ]] && ! have "${ids[i]}" || continue
