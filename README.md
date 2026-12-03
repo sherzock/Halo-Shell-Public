@@ -384,8 +384,8 @@ and one real image, nothing that runs.
 ## Make your own
 
 `halo plugin new "Load"` makes `~/.config/halo/plugins/load/` with a working bar module to start from
-(`--desktop` for a desktop widget); `halo plugin enable load` puts it in the bar, or turn it on in Settings →
-Bar & desktop, where it moves like any module. A plugin is one QML file plus `plugin.json`; it gets HALO's
+(`--desktop` for a desktop widget); `halo plugin enable load` puts it in the bar, or switch it on in Settings → Plugins
+(Bar & desktop → BAR MODULES moves it like any module). A plugin is one QML file plus `plugin.json`; it gets HALO's
 colours, fonts and sizes through `halo` and can use anything Quickshell has. Only plugins you turn on are
 loaded, inside the bar and desktop windows that already exist: `halo plugin cost` measures what yours add.
 A plugin is code: install only what you trust.

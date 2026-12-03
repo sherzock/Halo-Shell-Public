@@ -6,7 +6,7 @@
   halo plugin enable NAME          a bar module joins the end of the bar; a desktop widget the desktop
   halo plugin disable NAME
   halo plugin cost                 memory with and without your plugins (needs sway: tools/mem-probe.sh)
-  plugins.py json                  what the shell reads (common/Plugins.qml): the valid ones only
+  plugins.py json                  what the shell reads (common/Plugins.qml): {ok: [valid ones], bad: [{id, error}]}
 
 A plugin is a folder ~/.config/halo/plugins/NAME/ with plugin.json and one QML file:
   {"name": "Load", "kind": "bar" | "desktop", "entry": "Main.qml", "description": "…"}
@@ -89,7 +89,9 @@ def rescan():
 
 
 def cmd_json(_):
-    print(json.dumps([m for _, m in scan() if isinstance(m, dict)]))
+    items = scan()
+    print(json.dumps({"ok": [m for _, m in items if isinstance(m, dict)],
+                      "bad": [{"id": d, "error": m} for d, m in items if isinstance(m, str)]}))
 
 
 def cmd_list(_):
@@ -121,11 +123,8 @@ Text {{
     font.family: t ? t.mono : "monospace"
     font.pixelSize: halo ? halo.s(t.fsMeta) : 11
     color: t ? t.glow : "white"
-    FileView {{ id: f; path: "/proc/loadavg" }}
-    Timer {{
-        interval: 5000; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: {{ f.reload(); m.load = f.text().split(" ")[0] }}
-    }}
+    FileView {{ id: f; path: "/proc/loadavg"; onLoaded: m.load = text().split(" ")[0] }}   // reads are async
+    Timer {{ interval: 5000; running: true; repeat: true; onTriggered: f.reload() }}
 }}
 '''
 
@@ -166,7 +165,7 @@ def cmd_new(args):
     with open(os.path.join(p, "Main.qml"), "w") as f:
         f.write((DESKTOP_EXAMPLE if desktop else BAR_EXAMPLE).format(name=name, upper=name.upper()))
     print(f"made {p.replace(HOME, '~')}/ (plugin.json + Main.qml, a working {kind} example)")
-    print(f"turn it on: halo plugin enable {pid}   (or Settings → Bar & desktop)")
+    print(f"turn it on: halo plugin enable {pid}   (or Settings → Plugins)")
 
 
 def cmd_enable(args, on=True):

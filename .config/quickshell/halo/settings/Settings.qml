@@ -18,6 +18,8 @@
 // (settings-backend.sh apply keys → apply_binds()); the keys menu (Super+H) reads hyprctl, so it follows.
 // Also new: lite mode, sounds by kind, workspace slots / names, lock prompt / user name. The section area
 // scrolls (Keys is longer than the screen) and follows the chosen row.
+// Plugins (2026-12-03, 11th section, key -): every plugin of ~/.config/halo/plugins with its switch (bar ones are
+// also BAR MODULES rows, where they move), broken folders with the reason, open the folder / read it again.
 // Calendars (2026-11-30): Region → CALENDARS lists every calendar (⏎ / ← → show or hide it, Del removes an .ics
 // one after asking) and "Add a calendar" takes an iCal link: agenda-backend.py add-url downloads it first and
 // only keeps it if it is a calendar. The links stay in ~/.config/hypr/calendars.txt (private, never tracked).
@@ -54,7 +56,7 @@ Scope {
         if (s !== undefined && s >= 0) sec = s
         inRows = false; row = 0; editing = false; confirmQ = null
         cfgFile.reload(); live.running = true; infoP.running = true; docP.running = true
-        bindsFile.reload(); calsP.running = true
+        bindsFile.reload(); calsP.running = true; Plugins.rescan()
         open = true
         Qt.callLater(() => keys.forceActiveFocus())
     }
@@ -191,7 +193,9 @@ Scope {
     }
     function toggleMod(r) {
         if (r.mod === "cava") { set("bar.cava", !modOn("cava")); return }
-        if (r.mod.startsWith("plugin:") && !placed(r.mod)) set("bar.end", modOrder("end"))   // place it, then show it below
+        if (r.mod.startsWith("plugin:") && !placed(r.mod)) {   // not in a zone yet: place it at the end, shown
+            set("bar.end", modOrder("end")); set("bar.hidden", (get("bar.hidden") || []).filter(x => x !== r.mod)); return
+        }
         const h = (get("bar.hidden") || []).slice(), i = h.indexOf(r.mod)
         if (i < 0) h.push(r.mod); else h.splice(i, 1)
         set("bar.hidden", h)
@@ -249,6 +253,28 @@ Scope {
             val: () => (root.get("desktop.plugins") || []).indexOf(p.id) >= 0,
             flip: () => { const l = (root.get("desktop.plugins") || []).filter(x => x !== p.id)
                           root.set("desktop.plugins", (root.get("desktop.plugins") || []).indexOf(p.id) >= 0 ? l : l.concat([p.id])) } }))
+    }
+    // ---------- Plugins (2026-12-03): every plugin in ~/.config/halo/plugins, on / off ----------
+    // A bar plugin on = placed in a zone and not hidden (the same thing as its BAR MODULES row, where it also
+    // moves); a desktop one = in desktop.plugins. Broken folders are listed with the reason, not loaded.
+    function barPlugOn(id) { return modOn("plugin:" + id) }
+    function plugRows(kind) {
+        const ps = Plugins.ofKind(kind)
+        if (!ps.length) return [{ w: "info", id: "noplug:" + kind, label: "None yet", value: () => "halo plugin new NAME" + (kind === "desktop" ? " --desktop" : "") }]
+        return ps.map(p => ({ w: "toggle", id: "plug:" + p.id, label: p.name, note: p.description || p.id,
+            val: () => kind === "bar" ? root.barPlugOn(p.id) : (root.get("desktop.plugins") || []).indexOf(p.id) >= 0,
+            flip: () => kind === "bar" ? root.toggleMod({ mod: "plugin:" + p.id })
+                                       : root.deskPlugRows().find(r => r.id === "dplug:" + p.id).flip() }))
+    }
+    function plugCols() {
+        const tools = { label: "PLUGINS", rows: [
+            { w: "info", id: "plugdir", label: "Folder", value: () => "~/.config/halo/plugins" },
+            { w: "button", id: "plugopen", label: "Open the folder", btn: "open", act: () => { Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/.config/halo/plugins\" && xdg-open \"$HOME/.config/halo/plugins\""]) } },
+            { w: "button", id: "plugscan", label: "Look again", btn: "rescan", act: () => { Plugins.rescan(); root.toast = "plugins read again" } },
+            { w: "info", id: "plugmem", label: "Memory", value: () => "only the ones on load · halo plugin cost" } ] }
+        const broken = Plugins.bad.length ? [{ label: "NOT LOADED", rows: Plugins.bad.map(b => ({ w: "info", id: "bad:" + b.id, label: b.id, value: () => b.error })) }] : []
+        return [[{ label: "BAR", rows: plugRows("bar") }, { label: "DESKTOP", rows: plugRows("desktop") }],
+                [tools].concat(broken)]
     }
     function moveRow(r, dir) {   // shift ↑ ↓ / the arrows: true when it moved (the selection follows it)
         if (!r) return false
@@ -532,7 +558,8 @@ Scope {
                 { w: "button", label: "Export settings", btn: "export", act: () => { Quickshell.execDetached(["bash", root.backend, "export"]); root.toast = "exported · ~/Documents" } },
                 { w: "button", label: "Import settings", btn: "import…", act: () => Quickshell.execDetached(["bash", root.backend, "import"]) },
                 { w: "button", label: "Reset everything", btn: "reset…", danger: true, act: () => root.ask("Reset every setting to the HALO defaults? Your export stays.", () => Quickshell.execDetached(["bash", root.backend, "reset-all"])) } ] }] ] },
-        { title: "Keys", sub: "every shortcut, your way", keys: true, cols: root.keyCols }
+        { title: "Keys", sub: "every shortcut, your way", keys: true, cols: root.keyCols },
+        { title: "Plugins", sub: "your own modules and widgets", cols: root.plugCols() }
     ]
     readonly property var cur: sections[sec]
     // the rows of this section in key order (column 1 then column 2)
@@ -766,6 +793,7 @@ Scope {
                     else if (k === Qt.Key_Up) root.sec = (root.sec + root.sections.length - 1) % root.sections.length
                     else if (k >= Qt.Key_1 && k <= Qt.Key_9) root.sec = k - Qt.Key_1
                     else if (k === Qt.Key_0 && root.sections.length > 9) root.sec = 9
+                    else if (k === Qt.Key_Minus && root.sections.length > 10) root.sec = 10
                     else if (k === Qt.Key_Tab || k === Qt.Key_Right || k === Qt.Key_Return || k === Qt.Key_Enter) { root.inRows = true; root.row = 0 }
                     else return
                 } else {
@@ -831,6 +859,12 @@ Scope {
             }
         }
         // toggle
+        Text {   // a short note left of the switch (plugin rows: the description)
+            visible: !!ri.r.note
+            anchors.right: tgl.left; anchors.rightMargin: 14 * ri.u; anchors.verticalCenter: parent.verticalCenter
+            width: parent.width * 0.42; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
+            text: ri.r.note || ""; font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: Theme.muted
+        }
         Rectangle {
             id: tgl
             visible: ri.r.w === "toggle" || ri.r.w === "livetoggle" || ri.r.w === "cal" || ri.r.w === "module"

@@ -93,7 +93,7 @@ panels() {
     "welcome|welcome toggle x|welcome close|$big"
   )
   for t in today control system wifi bt sound; do list+=("hub-$t|hub goto $t|hub close|$big"); done
-  for i in $(seq 1 10); do list+=("settings-$i|settings open $i|settings close|$big"); done
+  for i in $(seq 1 11); do list+=("settings-$i|settings open $i|settings close|$big"); done
   for d in volume charge mode rec timer; do list+=("island-$d|island demo $d|island demo off|$small"); done
   local ok=0 n=0 e name open close min before after shut d1 d2
   for e in "${list[@]}"; do

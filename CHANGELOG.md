@@ -4,6 +4,7 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- settings: a Plugins section
 - plugins: your own bar modules and desktop widgets
 - hub: the battery's last 24 hours
 - themes you can share: halo theme export / import / list / apply
