@@ -40,6 +40,7 @@ run() {
   for _ in $(seq 1 50); do [[ -S $XDG_RUNTIME_DIR/wayland-1 ]] && break; sleep 0.2; done
   [[ -S $XDG_RUNTIME_DIR/wayland-1 ]] || { bad "no headless display (sway):"; tail -5 "$XDG_RUNTIME_DIR/sway.log"; return; }
   export WAYLAND_DISPLAY=wayland-1 QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software
+  export HALO_FORCE_DESKTOP=1   # no Hyprland workspace to be empty here: show the desktop as on an empty one
   unset HYPRLAND_INSTANCE_SIGNATURE DISPLAY
   quickshell -c halo >"$LOG" 2>&1 &
   local qs=$!
@@ -72,6 +73,7 @@ panels() {
   if ! command -v grim >/dev/null || ! command -v magick >/dev/null; then bad "panels: grim or magick missing"; return; fi
   rm -rf "$SHOTS"; mkdir -p "$SHOTS"
   ipcq onboard close; ipcq welcome close; sleep 1.5   # a fresh user gets the first-run screens: out of the way
+  grim "$SHOTS/desktop.png" 2>/dev/null   # the desktop as it is (the gallery's first picture)
   # NAME | how it opens | how it closes | the least it must change on screen (pixels)
   # (measured 2026-12-02 on the VM: full panels change 100k+ px; the centre ~12k, a popup ~4.6k, an island flash
   # ~800–1.5k; dark on dark, so a fuzz-4 % compare counts few. Half of what was measured, so a missing panel fails.)

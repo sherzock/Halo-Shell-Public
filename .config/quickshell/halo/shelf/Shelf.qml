@@ -233,7 +233,9 @@ Scope {
         WlrLayershell.keyboardFocus: open && how === "key" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
         anchors { left: true; top: true; bottom: true }
-        implicitWidth: panelW + px(20)
+        // closed (2026-12-03, memory): only as wide as the tab, not the panel — a smaller surface; it widens as the
+        // panel starts to show and narrows once it has faded out
+        implicitWidth: panel.visible ? panelW + px(20) : px(16)
         color: "transparent"
         // closed: only the edge strip and the tab take input (drags, clicks); open: the panel
         // the tab only takes input while it is shown (hidden, it would eat clicks on windows at the edge)

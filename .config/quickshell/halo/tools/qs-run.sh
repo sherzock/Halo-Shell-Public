@@ -28,4 +28,12 @@ use_mesa() {
     [ "$any" = 1 ]
 }
 use_mesa && export __EGL_VENDOR_LIBRARY_FILENAMES="$mesa"
+# No transparent huge pages for the shell (2026-12-03, tools/mem-probe.sh: PSS 557 → 293 MB idle on the VM):
+# with THP "always", the allocator's per-thread arenas get 2 MB pages they barely use. halo.service asks systemd
+# for it (MemoryTHP=disable, systemd 258+); where that didn't happen (an older systemd, a manual start), prctl
+# through python3 (PR_SET_THP_DISABLE = 41), which then execs quickshell — the command line stays the same.
+if grep -q '^THP_enabled:[[:space:]]*1' /proc/self/status 2>/dev/null && command -v python3 >/dev/null; then
+    exec python3 -c 'import ctypes, os, sys; ctypes.CDLL(None).prctl(41, 1, 0, 0, 0); os.execv(sys.argv[1], sys.argv[1:])' \
+        /usr/bin/quickshell -n -c halo
+fi
 exec /usr/bin/quickshell -n -c halo

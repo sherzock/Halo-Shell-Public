@@ -166,18 +166,32 @@ Scope {
         cava: "Audio visualizer", island: "Island · clock and events", modes: "Mode chips (game, focus…)",
         volume: "A. Volume", battery: "B. Battery", notifications: "N. Notifications" })
     readonly property var modZones: ({ start: ["go", "workspaces", "window", "cava"], end: ["modes", "volume", "battery", "notifications"] })
+    // plugins (2026-12-03, common/Plugins.qml): bar plugins are modules "plugin:ID"; one not placed in a zone yet
+    // shows at the end of the end zone, off — turning it on places it there
+    readonly property var barPlugs: Plugins.ofKind("bar").map(p => "plugin:" + p.id)
+    function placed(id) { return ["start", "end"].some(z => (get("bar." + z) || []).indexOf(id) >= 0) }
     function modOrder(z) {
         const raw = get("bar." + z)
-        const want = Array.isArray(raw) ? raw.filter((id, i, a) => modZones[z].indexOf(id) >= 0 && a.indexOf(id) === i) : []
-        return want.concat(modZones[z].filter(id => want.indexOf(id) < 0))
+        const ok = id => modZones[z].indexOf(id) >= 0 || barPlugs.indexOf(id) >= 0
+        const want = Array.isArray(raw) ? raw.filter((id, i, a) => ok(id) && a.indexOf(id) === i) : []
+        const rest = modZones[z].filter(id => want.indexOf(id) < 0)
+        return want.concat(rest).concat(z === "end" ? barPlugs.filter(id => !placed(id)) : [])
     }
-    function modOn(id) { return id === "cava" ? get("bar.cava") !== false : (get("bar.hidden") || []).indexOf(id) < 0 }
+    function modOn(id) {
+        if (id.startsWith("plugin:") && !placed(id)) return false
+        return id === "cava" ? get("bar.cava") !== false : (get("bar.hidden") || []).indexOf(id) < 0
+    }
+    function modLabel(id) {
+        if (!id.startsWith("plugin:")) return modLabels[id]
+        const p = Plugins.find(id.slice(7)); return (p ? p.name : id.slice(7)) + " · plugin"
+    }
     function modRows() {
-        const row = (id, z) => ({ w: "module", id: "mod:" + id, mod: id, zone: z, label: modLabels[id] })
+        const row = (id, z) => ({ w: "module", id: "mod:" + id, mod: id, zone: z, label: modLabel(id) })
         return modOrder("start").map(id => row(id, "start")).concat([row("island", "")]).concat(modOrder("end").map(id => row(id, "end")))
     }
     function toggleMod(r) {
         if (r.mod === "cava") { set("bar.cava", !modOn("cava")); return }
+        if (r.mod.startsWith("plugin:") && !placed(r.mod)) set("bar.end", modOrder("end"))   // place it, then show it below
         const h = (get("bar.hidden") || []).slice(), i = h.indexOf(r.mod)
         if (i < 0) h.push(r.mod); else h.splice(i, 1)
         set("bar.hidden", h)
@@ -229,6 +243,12 @@ Scope {
     function hubRows() {
         const o = hubOrder()
         return o.map((id, i) => ({ w: "order", id: "hub:" + id, tab: id, label: hubLabels[id], pos: i }))
+    }
+    function deskPlugRows() {
+        return Plugins.ofKind("desktop").map(p => ({ w: "toggle", id: "dplug:" + p.id, label: p.name + " · plugin",
+            val: () => (root.get("desktop.plugins") || []).indexOf(p.id) >= 0,
+            flip: () => { const l = (root.get("desktop.plugins") || []).filter(x => x !== p.id)
+                          root.set("desktop.plugins", (root.get("desktop.plugins") || []).indexOf(p.id) >= 0 ? l : l.concat([p.id])) } }))
     }
     function moveRow(r, dir) {   // shift ↑ ↓ / the arrows: true when it moved (the selection follows it)
         if (!r) return false
@@ -454,7 +474,7 @@ Scope {
                 { k: "desktop.enabled", w: "toggle", label: "Desktop clock and widgets" },
                 { k: "desktop.notes", w: "toggle" },
                 { k: "desktop.commits", w: "toggle" },
-                { k: "shelf.downloads", w: "toggle" } ] },
+                { k: "shelf.downloads", w: "toggle" } ].concat(root.deskPlugRows()) },
              { label: "HUB", rows: [
                 { k: "hub.default", w: "seg", values: root.hubTabs, labels: { today: "today", control: "control", system: "system", wifi: "wi-fi", bt: "bt", sound: "sound" }, label: "Clock opens" } ].concat(root.hubRows()) }] ] },
         { title: "Apps", sub: "defaults, capture, clipboard", cols: [
@@ -560,7 +580,8 @@ Scope {
         else set(r.k, nv)
     }
     function press(r) {
-        if (r.w === "toggle") set(r.k, !get(r.k))
+        if (r.flip) r.flip()
+        else if (r.w === "toggle") set(r.k, !get(r.k))
         else if (r.w === "module") toggleMod(r)
         else if (r.w === "cal") calRun(["toggle", r.cid], r.on ? "hidden" : "shown")
         else if (r.w === "livetoggle") {

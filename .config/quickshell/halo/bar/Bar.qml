@@ -283,6 +283,8 @@ Scope {
             else root.flash(what, {}, 6000)
             root.armed = was
         }
+        // a short notice from a script (2026-12-03: halo doctor --notify at login): the mode flash, 8 s
+        function notice(title: string, sub: string, alarm: bool): void { root.flash("mode", { title: title, sub: sub, alarm: alarm }, 8000) }
     }
     IpcHandler {
         target: "bar"
@@ -304,6 +306,9 @@ Scope {
     // (thinner, smaller island). Modules: two zones (start = left / top, end = right / bottom), each in the order
     // of bar.start / bar.end (unknown ids dropped, missing ones appended); bar.hidden hides any of them or the
     // island; cava keeps its own switch (bar.cava, shared with the old rice). Workspaces: orbs | numbers | both.
+    // Plugins (2026-12-03, common/Plugins.qml): "plugin:ID" in bar.start / bar.end loads that plugin's QML by URL
+    // in the module's slot, with `halo` (plugCtx) set on it. Only placed ones load; an unknown or broken one
+    // leaves no gap.
     readonly property var barCfg: Sys.cfg("bar")
     readonly property string pos: ["top", "bottom", "left", "right"].indexOf(barCfg.position) >= 0 ? barCfg.position : "top"
     readonly property bool vert: pos === "left" || pos === "right"
@@ -320,13 +325,25 @@ Scope {
     readonly property var hiddenMods: Array.isArray(barCfg.hidden) ? barCfg.hidden : []
     function shown(id) { return hiddenMods.indexOf(id) < 0 && (id !== "cava" || (barCfg.cava !== false && !Sys.lite)) }
     readonly property var known: ({ start: ["go", "workspaces", "window", "cava"], end: ["modes", "volume", "battery", "notifications"] })
+    function isPlug(id) { return typeof id === "string" && id.startsWith("plugin:") }
     function zone(z) {
-        const want = Array.isArray(barCfg[z]) ? barCfg[z].filter((id, i, a) => known[z].indexOf(id) >= 0 && a.indexOf(id) === i) : []
+        const ok = id => known[z].indexOf(id) >= 0 || (isPlug(id) && Plugins.url(id.slice(7)) !== "" && Plugins.find(id.slice(7)).kind === "bar")
+        const want = Array.isArray(barCfg[z]) ? barCfg[z].filter((id, i, a) => ok(id) && a.indexOf(id) === i) : []
         return want.concat(known[z].filter(id => want.indexOf(id) < 0)).filter(id => shown(id))
     }
     // a module with nothing to show right now takes no room (no battery on a desktop, no mode on)
     readonly property bool anyMode: recStart > 0 || panicOn || lofiOn || gameOn || focusOn || awakeOn || ghostOn || privWord !== ""
     function present(id) { return id === "battery" ? !!hasBattery : id === "modes" ? anyMode : true }
+    // what a plugin sees of the bar (live: it follows the position / style)
+    readonly property QtObject plugCtx: QtObject {
+        readonly property var theme: Theme
+        readonly property var sys: Sys
+        readonly property bool vertical: root.vert
+        readonly property string edge: root.pos
+        readonly property real thick: root.thick
+        readonly property bool compact: root.compact
+        function s(n) { return Theme.s(n) }
+    }
     readonly property var startMods: zone("start")
     readonly property var endMods: zone("end")
 
@@ -870,7 +887,10 @@ Scope {
                     y: root.vert ? root.pad : (parent.height - height) / 2
                     Repeater {
                         model: root.startMods
-                        Loader { id: ld; required property string modelData; visible: root.present(ld.modelData); sourceComponent: bar.comp(ld.modelData) }
+                        Loader { id: ld; required property string modelData; visible: root.present(ld.modelData)
+                                 sourceComponent: root.isPlug(modelData) ? null : bar.comp(modelData)
+                                 source: root.isPlug(modelData) ? Plugins.url(modelData.slice(7)) : ""
+                                 onLoaded: if (root.isPlug(modelData) && item) item.halo = root.plugCtx }
                     }
                 }
 
@@ -901,7 +921,10 @@ Scope {
                     y: root.vert ? parent.height - height - root.pad : (parent.height - height) / 2
                     Repeater {
                         model: root.endMods
-                        Loader { id: ld2; required property string modelData; visible: root.present(ld2.modelData); sourceComponent: bar.comp(ld2.modelData) }
+                        Loader { id: ld2; required property string modelData; visible: root.present(ld2.modelData)
+                                 sourceComponent: root.isPlug(modelData) ? null : bar.comp(modelData)
+                                 source: root.isPlug(modelData) ? Plugins.url(modelData.slice(7)) : ""
+                                 onLoaded: if (root.isPlug(modelData) && item) item.halo = root.plugCtx }
                     }
                 }
                 }

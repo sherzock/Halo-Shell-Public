@@ -18,6 +18,8 @@ python3 "$HOME/.config/hypr/scripts/settings-migrate.py" >/dev/null 2>&1
 
 [[ "$(get '.region.tz_auto // false')" == true ]] && setsid -f "$HOME/.config/hypr/scripts/region.py" check >/dev/null 2>&1
 
+# halo doctor a minute in (2026-12-03): if something HALO leans on is broken, a notice in the island
+setsid -f sh -c 'sleep 60; ~/.config/quickshell/halo/tools/doctor.sh --notify' >/dev/null 2>&1
 sleep 2   # the bar is up and session.py rotate has already moved the session to "previous"
 [[ "$(get '.startup.restore // "ask"')" == always ]] && setsid -f sh -c 'sleep 2; ~/.config/hypr/scripts/session.py restore' >/dev/null 2>&1
 # first start (2026-11-30): a fresh install (no marker, settings.json still empty) gets the guided setup

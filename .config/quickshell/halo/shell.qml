@@ -26,13 +26,16 @@ ShellRoot {
     FileView { id: cfgFile; path: Quickshell.env("HOME") + "/.config/hypr/settings.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
     readonly property bool liveReload: { try { return (JSON.parse(cfgFile.text()).dev || {}).live_reload === true } catch (e) { return false } }
     readonly property var essential: ["wallpaper", "bar", "notifications", "osd", "launcher"]
-    function on(k) { return !safeMode || essential.indexOf(k) !== -1 }
+    // HALO_SKIP=part,part (2026-12-03, tools/mem-probe.sh): leave parts out, to measure what each one costs
+    readonly property var skip: (Quickshell.env("HALO_SKIP") || "").split(",").map(x => x.trim()).filter(x => x)
+    function on(k) { return skip.indexOf(k) === -1 && (!safeMode || essential.indexOf(k) !== -1) }
 
     // On demand (2026-11-26, memory): parts you open now and then load on their first IPC call and then stay
     // (unloading gave nothing back: measured, the process keeps the memory). Saves ~17–21 MB until they are
     // opened; they load in 2–33 ms, so the first open isn't slower to the eye. Their IPC handlers live here
     // and forward to the part's `ipc`.
-    readonly property var lazy: ["settings", "keys", "themes", "welcome", "onboard"]   // onboard: first start (2026-11-30)
+    // 2026-12-03: power, music and overview too (only IPC opens them; tools/mem-probe.sh: ~11 + 17 + 18 MB idle)
+    readonly property var lazy: ["settings", "keys", "themes", "welcome", "onboard", "power", "music", "overview"]   // onboard: first start (2026-11-30)
     property var woken: ({})
     function want(k) { return on(k) && (lazy.indexOf(k) === -1 || woken[k] === true) }
     function wake(k) {
@@ -57,11 +60,11 @@ ShellRoot {
     LazyLoader { id: hub;           active: halo.on("hub");           source: halo.part("hub/Hub.qml") }
     LazyLoader { id: desktop;       active: halo.on("desktop");       source: halo.part("desktop/Desktop.qml") }
     LazyLoader { id: shelf;         active: halo.on("shelf");         source: halo.part("shelf/Shelf.qml") }
-    LazyLoader { id: power;         active: halo.on("power");         source: halo.part("power/Power.qml") }
+    LazyLoader { id: power;         active: halo.want("power");         source: halo.part("power/Power.qml") }
     LazyLoader { id: welcome;       active: halo.want("welcome");       source: halo.part("welcome/Welcome.qml") }
     LazyLoader { id: privacy;       active: halo.on("privacy");       source: halo.part("privacy/Privacy.qml") }
-    LazyLoader { id: music;         active: halo.on("music");         source: halo.part("music/Music.qml") }
-    LazyLoader { id: overview;      active: halo.on("overview");      source: halo.part("overview/Overview.qml") }
+    LazyLoader { id: music;         active: halo.want("music");         source: halo.part("music/Music.qml") }
+    LazyLoader { id: overview;      active: halo.want("overview");      source: halo.part("overview/Overview.qml") }
     LazyLoader { id: switcher;      active: halo.on("switcher");      source: halo.part("switcher/Switcher.qml") }
     LazyLoader { id: keys;          active: halo.want("keys");          source: halo.part("keys/Keys.qml") }
     LazyLoader { id: themes;        active: halo.want("themes");        source: halo.part("themes/Themes.qml") }
@@ -94,6 +97,8 @@ ShellRoot {
             return "restarting " + part
         }
         function reload(): void { halo.restartShell() }
+        // plugins (2026-12-03): read ~/.config/halo/plugins again (halo plugin new / enable call it)
+        function plugins(): string { Plugins.rescan(); return "rescanning" }
         // memory work (2026-11-27): load / unload an on-demand part without showing it, and run the JS GC
         function load(part: string): string { return halo.lazy.indexOf(part) === -1 ? "not on demand" : (halo.wake(part) ? "loaded" : "off") }
         function unload(part: string): string {
@@ -142,6 +147,26 @@ ShellRoot {
         function toggle(align: string): string { const p = halo.wake("welcome"); return p ? p.ipc.toggle(align) : "off" }
         function close(): void { const it = halo.loaders.welcome.item; if (it) it.ipc.close() }
         function replay(): void { const p = halo.wake("welcome"); if (p) p.ipc.replay() }
+    }
+    IpcHandler {
+        target: "power"
+        function toggle(align: string): string { const p = halo.wake("power"); return p ? p.ipc.toggle(align) : "off" }
+        function close(): void { const it = halo.loaders.power.item; if (it) it.ipc.close() }
+    }
+    IpcHandler {
+        target: "music"
+        function toggle(align: string): string { const p = halo.wake("music"); return p ? p.ipc.toggle(align) : "off" }
+        function close(): void { const it = halo.loaders.music.item; if (it) it.ipc.close() }
+    }
+    IpcHandler {
+        target: "overview"
+        function toggle(arg: string): string { const p = halo.wake("overview"); return p ? p.ipc.toggle(arg) : "off" }
+        function close(): void { const it = halo.loaders.overview.item; if (it) it.ipc.close() }
+    }
+    IpcHandler {
+        target: "setups"
+        function toggle(arg: string): string { const p = halo.wake("overview"); return p ? p.ipc.setups(arg) : "off" }
+        function close(): void { const it = halo.loaders.overview.item; if (it) it.ipc.close() }
     }
     // Hyprland resync (from the old rice, 2026-11-16): Quickshell's model of workspaces/windows can drift
     // after long uptimes or a suspend; re-read it after workspace/window events (debounced) and every minute.

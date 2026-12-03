@@ -41,14 +41,11 @@ Scope {
     }
     function hide() { if (!open) return; open = false; Sys.sound("close") }
     function toggle(r) { if (open && row === r) { hide(); return "closed" } if (open) { row = r; return "switched" } show(r); return "opened" }
-    IpcHandler {
-        target: "overview"
+    // IPC (2026-12-03, memory): the handlers live in shell.qml, which loads this part on its first call; these are
+    // the functions it forwards to (the part is on demand: ~18 MB until first opened)
+    readonly property QtObject ipc: QtObject {
         function toggle(arg: string): string { return root.toggle("ws") }
-        function close(): void { root.hide() }
-    }
-    IpcHandler {
-        target: "setups"
-        function toggle(arg: string): string { return root.toggle("setups") }
+        function setups(arg: string): string { return root.toggle("setups") }
         function close(): void { root.hide() }
     }
 

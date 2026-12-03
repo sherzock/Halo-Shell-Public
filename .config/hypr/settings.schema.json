@@ -445,7 +445,7 @@
         "window",
         "cava"
       ],
-      "desc": "Modules at the start of the bar (left / top), in order: go, workspaces, window, cava",
+      "desc": "Modules at the start of the bar (left / top), in order: go, workspaces, window, cava; bar plugins as plugin:ID",
       "section": "Bar"
     },
     "bar.end": {
@@ -456,7 +456,7 @@
         "battery",
         "notifications"
       ],
-      "desc": "Modules at the end of the bar (right / bottom), in order: modes, volume, battery, notifications",
+      "desc": "Modules at the end of the bar (right / bottom), in order: modes, volume, battery, notifications; bar plugins as plugin:ID",
       "section": "Bar"
     },
     "bar.hidden": {
@@ -469,6 +469,12 @@
       "type": "bool",
       "default": true,
       "desc": "Desktop widget",
+      "section": "Desktop"
+    },
+    "desktop.plugins": {
+      "type": "list",
+      "default": [],
+      "desc": "Desktop plugins shown (ids in ~/.config/halo/plugins; halo plugin list)",
       "section": "Desktop"
     },
     "desktop.notes": {

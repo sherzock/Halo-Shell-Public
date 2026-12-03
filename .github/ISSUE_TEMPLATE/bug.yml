@@ -5,9 +5,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time. Two commands make a report much faster to fix:
-        `halo problems` (what went wrong lately) and `halo report --copy` (versions, machine, status and problems,
-        with your user, host, home and network names taken out: read it before you paste it).
+        Thanks for taking the time. First try `halo doctor`: it checks packages, the login entry, services,
+        configs, themes and fonts, and says how to fix what it finds. If that doesn't solve it, two commands make
+        a report much faster to fix: `halo problems` (what went wrong lately) and `halo report --copy` (versions,
+        machine, status, problems and the doctor's findings, with your user, host, home and network names taken
+        out: read it before you paste it).
   - type: textarea
     id: what
     attributes:

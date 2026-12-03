@@ -19,6 +19,8 @@ GRUB, SDDM and the start page.
 
 ▶ **[Full demo video (with sound)](.config/quickshell/halo/docs/readme/demo.mp4)**
 
+▦ **[Every panel, light and dark](https://sherzock.github.io/Halo-Shell-Public/)** — screenshotted by the CI on every change
+
 ### Dark and light
 
 | dark | light |
@@ -372,8 +374,27 @@ kept in `~/halo-uninstalled-DATE/`), puts back what the installer had backed up,
 command for each root step you had run. Run it from a TTY or log out right after: the bar and lock stop with it.
 Packages stay installed.
 
+## Share a look
+
+`halo theme export "Night Rose"` saves your mode, accent and wallpaper as one `night-rose.halotheme` file
+(in Documents). Someone else runs `halo theme import FILE` (or an https link), then `halo theme apply night-rose`.
+`halo theme list` shows the themes you have. An import is checked before anything is kept: only a theme.json
+and one real image, nothing that runs.
+
+## Make your own
+
+`halo plugin new "Load"` makes `~/.config/halo/plugins/load/` with a working bar module to start from
+(`--desktop` for a desktop widget); `halo plugin enable load` puts it in the bar, or turn it on in Settings →
+Bar & desktop, where it moves like any module. A plugin is one QML file plus `plugin.json`; it gets HALO's
+colours, fonts and sizes through `halo` and can use anything Quickshell has. Only plugins you turn on are
+loaded, inside the bar and desktop windows that already exist: `halo plugin cost` measures what yours add.
+A plugin is code: install only what you trust.
+
 ## When something breaks
 
+- `halo doctor`: checks what HALO leans on (packages, the login entry, services, configs, themes, fonts, disk)
+  and says how to fix what it finds. It also runs a minute after login and flashes in the island if something
+  is broken.
 - `halo problems`: what went wrong lately (panels that couldn't read their data, services that crashed,
   missing packages, the shell's warnings).
 - `Super+Ctrl+Alt+R` restarts the shell; `halo safe on` keeps only the basic parts (wallpaper, bar,

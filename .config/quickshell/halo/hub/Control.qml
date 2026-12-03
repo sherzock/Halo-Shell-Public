@@ -6,12 +6,16 @@
 //   Volume (PipeWire, live), brightness (brightness.sh, follows ~/.local/state/brightness), the player
 //   (MPRIS, music players before browsers), battery (UPower, live; health from battery-backend.sh) and
 //   the power profile (powerprofilesctl; power-mode.sh still switches it on AC / battery).
+//   The last 24 h (2026-12-03, laptops): the charge as a line, plugged-in stretches as a faint band, the average
+//   watts on battery, and the apps that used the most CPU while on battery (tools/power-log.py, sampled every
+//   2 min by halo-power-log.timer; read when the tab opens and every 2 min while it shows).
 // Look: "on" tiles are inverted (glow fill, night ink), the profile's fill glides (.35 s overshoot).
 // The mockup's spinning disc is NOT used (the spinning cover was dropped): a still orb, or the art.
 // Keys: ←→↑↓ move between the tiles, ⏎/space toggle, ⇧⏎ open its menu, M mute, P play/pause,
 // [ / ] volume −/+5, Tab walks to the sliders and the rest.
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
@@ -110,7 +114,18 @@ FocusScope {
     readonly property var profiles: ["power-saver", "balanced", "performance"]
     function setProfile(p) { hub.ctl = Object.assign({}, ctl, { profile: p }); hub.sh("powerprofilesctl set " + p) }
 
-    function opened() { battProc.running = true }
+    // ---------- the last 24 h (tools/power-log.py json) ----------
+    property var plog: null
+    Proc { part: "hub"; id: plogP; command: ["python3", Sys.home + "/.config/quickshell/halo/tools/power-log.py", "json"]
+        stdout: StdioCollector { onStreamFinished: { try { v.plog = JSON.parse(text) } catch (e) { plogP.bad(e, text) } } } }
+    Timer { interval: 120000; repeat: true; running: v.hasBatt && v.visible && !!v.hub && v.hub.open; onTriggered: plogP.running = true }
+    readonly property string plogApps: {
+        const p = plog
+        if (!p || !p.apps || !p.apps.length) return ""
+        return (p.appsOnBattery ? "on battery: " : "busiest: ") + p.apps.map(a => a.name + " " + a.share + "%").join(" · ")
+    }
+
+    function opened() { battProc.running = true; if (hasBatt) plogP.running = true }
     function key(e) {
         const i = tileIndex()
         const nav = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -v.cols, [Qt.Key_Down]: v.cols }
@@ -277,6 +292,75 @@ FocusScope {
             text: v.battMeta
             font.family: Theme.mono; font.pixelSize: v.px(11); color: Theme.muted
         }
+        // ---------- the last 24 h ----------
+        Item {
+            visible: v.hasBatt
+            width: parent.width; height: visible ? v.px(126) : 0
+            Label { y: v.px(18); text: "LAST 24 H" }
+            Text {
+                anchors { right: parent.right; baseline: parent.top; baselineOffset: v.px(18) + v.px(10) }
+                text: !v.plog ? "" : v.plog.hours > 0 ? (v.plog.avgW !== null ? v.plog.avgW + " W avg · " : "") + v.plog.hours + " h on battery" : "plugged in all day"
+                font.family: Theme.mono; font.pixelSize: v.px(10); color: Theme.muted
+            }
+            Item {
+                id: day
+                y: v.px(40); width: parent.width; height: v.px(54)
+                readonly property real t0: v.plog ? v.plog.now - 86400 : 0
+                function xt(t) { return width * Math.max(0, Math.min(1, (t - t0) / 86400)) }
+                // plugged-in stretches: a faint band
+                Repeater {
+                    model: {
+                        const p = v.plog ? v.plog.pts : [], out = []
+                        for (let i = 0; i < p.length; i++) {
+                            if (!p[i].ac) continue
+                            const end = i + 1 < p.length && p[i + 1].t - p[i].t < 900 ? p[i + 1].t : p[i].t + 120
+                            if (out.length && Math.abs(out[out.length - 1].b - p[i].t) < 5) out[out.length - 1].b = end
+                            else out.push({ a: p[i].t, b: end })
+                        }
+                        return out
+                    }
+                    Rectangle {
+                        required property var modelData
+                        x: day.xt(modelData.a); width: Math.max(1, day.xt(modelData.b) - x); height: day.height
+                        color: Qt.alpha(Theme.peri, 0.10)
+                    }
+                }
+                Rectangle { y: day.height - 1; width: parent.width; height: 1; color: Qt.alpha(Theme.glow, 0.22) }
+                Rectangle { y: day.height / 2; width: parent.width; height: 1; color: Qt.alpha(Theme.glow, 0.07) }
+                Shape {
+                    id: line
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    readonly property var pts: {
+                        const p = v.plog ? v.plog.pts : [], out = []
+                        for (const r of p) out.push(Qt.point(day.xt(r.t), day.height * (1 - r.pct / 100)))
+                        return out.length > 1 ? out : [Qt.point(0, day.height), Qt.point(0, day.height)]
+                    }
+                    ShapePath {
+                        strokeWidth: -1; strokeColor: "transparent"; fillColor: Qt.alpha(Theme.peri2, 0.14)
+                        PathPolyline { path: line.pts.concat([Qt.point(line.pts[line.pts.length - 1].x, day.height), Qt.point(line.pts[0].x, day.height)]) }
+                    }
+                    ShapePath {
+                        strokeWidth: Theme.stroke(1.5); strokeColor: Theme.lilac; fillColor: "transparent"; joinStyle: ShapePath.RoundJoin
+                        PathPolyline { path: line.pts }
+                    }
+                }
+                Text {
+                    visible: !v.plog || v.plog.pts.length < 2
+                    anchors.centerIn: parent
+                    text: "collecting — the first points in a few minutes"
+                    font.family: Theme.mono; font.pixelSize: v.px(10); color: Theme.muted
+                }
+            }
+            Text { y: day.y + day.height + v.px(4); text: "24 h ago"; font.family: Theme.mono; font.pixelSize: v.px(9.5); color: Theme.muted }
+            Text { y: day.y + day.height + v.px(4); anchors.right: parent.right; text: "now"; font.family: Theme.mono; font.pixelSize: v.px(9.5); color: Theme.muted }
+            Text {
+                y: day.y + day.height + v.px(4); anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - v.px(120); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                text: v.plogApps
+                font.family: Theme.mono; font.pixelSize: v.px(9.5); color: Theme.soft
+            }
+        }
         Label { topPadding: v.px(20); bottomPadding: v.px(8); text: "POWER PROFILE" }
         Rectangle {
             id: seg
@@ -314,9 +398,11 @@ FocusScope {
         }
         Text {
             topPadding: v.px(12)
+            width: parent.width; elide: Text.ElideRight
             // the automatic switch only exists with a battery (power-mode.sh); the refresh rates come from the host
             // profile (hypr/hosts), so they aren't named here (2026-11-26: desktops, other laptops)
-            text: v.hasBatt ? "auto (power-mode.sh) · on battery → power-saver + the panel's low refresh\nplugged in → balanced + full refresh · game mode keeps performance"
+            // one line since the 24 h graph took the room (2026-12-03)
+            text: v.hasBatt ? "auto: battery → saver · plugged in → balanced · game → performance"
                             : "game mode switches to performance while it lasts"
             font.family: Theme.mono; font.pixelSize: v.px(10.5); lineHeight: 1.6; color: Theme.muted
         }

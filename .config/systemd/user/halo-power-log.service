@@ -1,0 +1,10 @@
+# halo-power-log.service (2026-12-03): one sample of the battery and of the apps' CPU time for the hub's
+# Control tab (tools/power-log.py). Machines without a battery skip it (the condition below).
+[Unit]
+Description=HALO battery history (one sample)
+ConditionPathExistsGlob=/sys/class/power_supply/BAT*
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.config/quickshell/halo/tools/power-log.py sample
+Nice=10

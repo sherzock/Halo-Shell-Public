@@ -169,6 +169,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     -- Privacy: who uses the mic/camera/screen, and clipboard entries with passwords. Super+O = privacy menu
     hl.exec_cmd("systemctl --user start privacy-watch.service clip-guard.service usb-watch.service privacy-blocklist.timer nightlight-auto.timer")
+    -- battery history for the hub (2026-12-03, tools/power-log.py; its service skips machines without a battery)
+    hl.exec_cmd("systemctl --user start halo-power-log.timer")
     -- clipboard history (Super+Shift+V): scripts/startup.sh starts it with its limit (Settings → Apps)
     hl.exec_cmd("~/.config/hypr/scripts/sound.sh startup")   -- Y2K chime on login
     -- USB drives mount by themselves: scripts/usb-watch.py (usb-watch.service), not udiskie since 2026-11-27

@@ -6,6 +6,8 @@
 # a headless display (sway, software rendering) with every part loaded and no QML error in its log.
 # panels (2026-12-02): ci-boot.sh also opens every panel over IPC (each hub tab, each settings section…) and checks
 # on a screenshot that it drew and closed again; the screenshots are uploaded with the run ("halo-ci-shots").
+# gallery (2026-12-03): a second pass in light mode (HALO_LIGHT=1), then tools/ci-gallery.py turns both into a
+# page; on a push to main it goes to GitHub Pages (Settings → Pages → Source: GitHub Actions, once).
 name: check
 on:
   push:
@@ -45,10 +47,12 @@ jobs:
           cp -a "$GITHUB_WORKSPACE" /home/halo/src && chown -R halo: /home/halo/src
           su halo -c 'cd ~/src && ./install.sh --force'
       - name: Boot
-        run: su halo -c 'CI_BOOT_LOG=/tmp/halo-ci-boot.log CI_BOOT_SHOTS=/tmp/halo-ci-shots ~/.config/quickshell/halo/tools/ci-boot.sh'
+        run: su halo -c 'CI_BOOT_LOG=/tmp/halo-ci-boot.log CI_BOOT_SHOTS=/tmp/halo-ci-shots/dark ~/.config/quickshell/halo/tools/ci-boot.sh'
+      - name: Boot (light)
+        run: su halo -c 'HALO_LIGHT=1 CI_BOOT_LOG=/tmp/halo-ci-boot-light.log CI_BOOT_SHOTS=/tmp/halo-ci-shots/light ~/.config/quickshell/halo/tools/ci-boot.sh'
       - name: Shell log
         if: failure()
-        run: cat /tmp/halo-ci-boot.log || true
+        run: cat /tmp/halo-ci-boot.log /tmp/halo-ci-boot-light.log || true
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,3 +60,27 @@ jobs:
           name: halo-ci-shots
           path: /tmp/halo-ci-shots
           if-no-files-found: ignore
+      - name: Gallery
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          python3 .config/quickshell/halo/tools/ci-gallery.py /tmp/halo-ci-shots /tmp/halo-gallery \
+            --version "$(cat .config/quickshell/halo/VERSION)" --commit "$GITHUB_SHA"
+      - name: Gallery → Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/halo-gallery
+
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: boot
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

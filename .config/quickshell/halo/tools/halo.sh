@@ -11,6 +11,8 @@
 #                          Proc), failed services, and the shell's warnings of the last hour, grouped
 #   halo doctor [-q]       is everything HALO leans on in place? packages, login entries, services, crashes,
 #                          configs, links, themes, fonts, disk — each problem with what to do (tools/doctor.sh)
+#   halo plugin list|new|enable|disable|cost   your own bar modules / desktop widgets (tools/plugins.py)
+#   halo theme export|import|list|apply|remove   share a look as one .halotheme file (tools/theme-share.py)
 #   halo safe [on|off]     safe mode: only wallpaper, bar, notifications, OSD, launcher
 #   halo rescue            restart even after systemd gave up; the rescue screen if it won't stay up
 #   halo git ARGS          the ~/halo bare repo (git --git-dir=~/halo --work-tree=~), like `config` for ~/dotfiles
@@ -60,6 +62,8 @@ case "$cmd" in
              | awk '{ $1 = sprintf("  %4d ", $1); print }' | cut -c1-200
            true ;;
   doctor)  exec "$HERE/doctor.sh" "$@" ;;
+  theme)   exec python3 "$HERE/theme-share.py" "$@" ;;
+  plugin|plugins) exec python3 "$HERE/plugins.py" "$@" ;;
   safe)    case "${1:-}" in
              on)  mkdir -p "$STATE"; touch "$STATE/safe-mode"; systemctl --user restart $UNIT; say "safe mode on (halo safe off to undo)" ;;
              off) rm -f "$STATE/safe-mode"; systemctl --user restart $UNIT; say "safe mode off: all parts" ;;
@@ -121,6 +125,9 @@ case "$cmd" in
              "$HERE/halo.sh" status 2>&1
              echo
              "$HERE/halo.sh" problems 2>&1
+             echo
+             echo "doctor (only what is not fine)"
+             "$HERE/doctor.sh" --quiet 2>&1
              echo '```'
            } | sed -E 's/\x1b\[[0-9;]*m//g' > "$out.raw"
            pats=("$HOME" "$USER" "$(hostnamectl hostname 2>/dev/null || hostname)")
@@ -144,5 +151,5 @@ EOF
            echo
            say "saved: ${out/#$HOME/\~} — read it before you paste it (names, addresses and your home were taken out)"
            if [[ ${1:-} == --copy ]] && command -v wl-copy >/dev/null; then wl-copy < "$out"; say "in the clipboard"; fi ;;
-  *)       sed -n '2,27p' "$0"; exit 2 ;;
+  *)       sed -n '2,29p' "$0"; exit 2 ;;
 esac

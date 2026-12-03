@@ -79,8 +79,12 @@ if [[ ${#qml[@]} -gt 0 ]]; then
   else
     echo "rice-check: no Qt6 qmllint, QML syntax not checked" >&2
   fi
-  m=$(QS_ROOT="$ROOT/.config/quickshell" python3 "$ROOT/.config/hypr/scripts/design-lint.py" --check 2>&1) \
-    || err "design  ${m//$'\n'/$'\n'          }"
+  # design-lint only when a checked .qml lives outside halo/ (HALO has its own tokens; 2026-12-03: an untracked
+  # folder of your own in ~/.config/quickshell must not block a HALO commit)
+  if printf '%s\n' "${qml[@]}" | grep -q '/\.config/quickshell/' && printf '%s\n' "${qml[@]}" | grep '/\.config/quickshell/' | grep -vq '/quickshell/halo/'; then
+    m=$(QS_ROOT="$ROOT/.config/quickshell" python3 "$ROOT/.config/hypr/scripts/design-lint.py" --check 2>&1) \
+      || err "design  ${m//$'\n'/$'\n'          }"
+  fi
 fi
 
 if [[ $fail -ne 0 ]]; then

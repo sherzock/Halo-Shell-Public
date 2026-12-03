@@ -1,0 +1,9 @@
+# halo-power-log.timer (2026-12-03): every 2 minutes while you are logged in (hyprland.lua starts it).
+[Unit]
+Description=HALO battery history, every 2 minutes
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=10s
+OnUnitActiveSec=2min
+AccuracySec=20s

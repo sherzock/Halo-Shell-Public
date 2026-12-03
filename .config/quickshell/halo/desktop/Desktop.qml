@@ -33,7 +33,8 @@ Scope {
     readonly property var scr: Quickshell.screens[0]
     readonly property var mon: scr ? Hyprland.monitorFor(scr) : null
     readonly property var ws: mon ? mon.activeWorkspace : null
-    readonly property bool empty: ws !== null && ws.toplevels.values.length === 0
+    // HALO_FORCE_DESKTOP=1 (2026-12-03): shown without Hyprland too (the CI's headless display, the VM's screenshots)
+    readonly property bool empty: Quickshell.env("HALO_FORCE_DESKTOP") === "1" || (ws !== null && ws.toplevels.values.length === 0)
     property bool forceHidden: false
     property bool notesHidden: false
     readonly property bool shown: enabled && empty && !forceHidden
@@ -185,6 +186,34 @@ Scope {
             }
 
             // lofi's warm light + dust are drawn by the horizon shader (wallpaper), see horizon.frag
+
+            // ---------- plugins (2026-12-03, common/Plugins.qml) ----------
+            // the ids in desktop.plugins, stacked up from the bottom-left corner; each gets `halo` (the theme and
+            // the desktop's scale). The desktop takes no input, so these only show.
+            Widget {
+                id: plugCol
+                x: win.px(64); y: parent.height - height - win.px(118)   // above the key hints row
+                width: childrenRect.width; height: childrenRect.height
+                delay: 300
+                readonly property var ids: Array.isArray(root.cfg.plugins) ? root.cfg.plugins.filter(id => {
+                    const p = Plugins.find(id); return !!p && p.kind === "desktop" }) : []
+                readonly property QtObject ctx: QtObject {
+                    readonly property var theme: Theme
+                    readonly property var sys: Sys
+                    function s(n) { return win.px(n) }
+                }
+                Column {
+                    spacing: win.px(28)
+                    Repeater {
+                        model: plugCol.ids
+                        Loader {
+                            required property string modelData
+                            source: Plugins.url(modelData)
+                            onLoaded: if (item) item.halo = plugCol.ctx
+                        }
+                    }
+                }
+            }
 
             // ---------- [01] TIME ----------
             Widget {

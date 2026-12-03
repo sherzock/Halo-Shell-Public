@@ -4,6 +4,9 @@
 # still went through it (2026-12-01): halo, hypridle and the polkit agent stopped and nothing said why.
 #   halo doctor            the report; exit 1 when something is broken (✗), 0 when only warnings (!)
 #   halo doctor --quiet    only the problems
+#   halo doctor --notify   (2026-12-03, startup.sh a minute after login) silent; when something is broken (✗), a
+#                          short notice in the bar's island — not a notification, nothing goes to the history.
+#                          Warnings (!) stay quiet: they are for when you run it yourself.
 # Checks: packages (check-deps.sh) · login entries whose program is gone · the session target · the shell
 # (unit, IPC, failed parts, safe mode) · the services hyprland.lua starts · failed user units · shell / Hyprland
 # crashes in the last day · Hyprland config errors · settings.json (valid, values the schema allows) ·
@@ -11,6 +14,15 @@
 # It only reads and says; nothing is installed, restarted or changed from here.
 set -uo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+if [[ ${1:-} == --notify ]]; then
+  out="$("$0" --quiet 2>&1)"
+  n=$(grep -c '✗' <<<"$out")
+  if ((n)); then
+    first="$(grep -m1 '✗' <<<"$out" | sed 's/^ *✗ *//' | cut -c1-60)"
+    quickshell ipc -c halo call island notice "HALO DOCTOR" "run halo doctor · $n problem$( ((n > 1)) && echo s): $first" true >/dev/null 2>&1
+  fi
+  exit 0
+fi
 QUIET=0; [[ ${1:-} == --quiet || ${1:-} == -q ]] && QUIET=1
 bad=0 warn=0
 B=$'\e[1m' R=$'\e[31m' Y=$'\e[33m' G=$'\e[32m' D=$'\e[2m' N=$'\e[0m'

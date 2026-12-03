@@ -17,5 +17,7 @@ StartLimitBurst=5
 # Type=simple, not dbus: if the notifications part failed to load, a dbus wait would kill the whole shell
 # 2026-11-27: through tools/qs-run.sh (Mesa-only EGL where another GPU exists: ~14 MB less)
 ExecStart=%h/.config/quickshell/halo/tools/qs-run.sh
+# 2026-12-03: no transparent huge pages (about half the shell's memory; qs-run.sh has the details and a fallback)
+MemoryTHP=disable
 Restart=on-failure
 RestartSec=2

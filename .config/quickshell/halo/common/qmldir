@@ -24,3 +24,4 @@ Enter 1.0 Enter.qml
 singleton Sys 1.0 Sys.qml
 Proc 1.0 Proc.qml
 singleton Shared 1.0 Shared.qml
+singleton Plugins 1.0 Plugins.qml

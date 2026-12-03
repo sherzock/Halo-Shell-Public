@@ -33,8 +33,9 @@ Scope {
     Connections { target: root; function onOpenChanged() { if (root.open) root.scr = Sys.focusedScreen } }
     function show() { open = true; audioP.running = true; eqP.running = true; lyricsWait.restart(); Sys.sound("open"); Qt.callLater(() => keys.forceActiveFocus()) }
     function hide() { if (!open) return; open = false; Sys.sound("close") }
-    IpcHandler {
-        target: "music"
+    // IPC (2026-12-03, memory): the handlers live in shell.qml, which loads this part on its first call; these are
+    // the functions it forwards to (the part is on demand: ~17 MB until first opened)
+    readonly property QtObject ipc: QtObject {
         function toggle(align: string): string { if (root.open) { root.hide(); return "closed" } root.show(); return "opened" }
         function close(): void { root.hide() }
     }
