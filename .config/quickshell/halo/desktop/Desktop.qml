@@ -68,7 +68,7 @@ Scope {
     }
     readonly property bool playing: player !== null && player.isPlaying
     // a browser counts only on YouTube Music: a video is not a song
-    readonly property bool lyricsAllowed: player !== null && player.trackTitle !== ""
+    readonly property bool lyricsAllowed: cfg.playing !== false && player !== null && player.trackTitle !== ""
         && (!isBrowser(player) || /music\.youtube\.com/.test(String(player.metadata["xesam:url"] || "")))
     readonly property bool music: playing && lyricsAllowed
     property var lyrics: []
@@ -215,8 +215,9 @@ Scope {
                 }
             }
 
-            // ---------- [01] TIME ----------
+            // ---------- [01] TIME ----------   (desktop.clock, 2026-12-03)
             Widget {
+                visible: root.cfg.clock !== false
                 x: win.px(64); y: win.px(92)
                 width: childrenRect.width; height: childrenRect.height
                 dim: root.lofiOn ? 0.88 : 1
@@ -261,7 +262,7 @@ Scope {
             Widget {
                 id: playing
                 delay: 150
-                visible: root.music || (root.lofiOn && root.lofiTitle !== "")
+                visible: root.cfg.playing !== false && (root.music || (root.lofiOn && root.lofiTitle !== ""))
                 x: win.px(64); y: win.px(500)
                 width: win.px(470); height: win.px(320)
                 readonly property bool lofiOnly: !root.music

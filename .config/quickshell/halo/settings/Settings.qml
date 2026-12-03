@@ -171,6 +171,7 @@ Scope {
     // plugins (2026-12-03, common/Plugins.qml): bar plugins are modules "plugin:ID"; one not placed in a zone yet
     // shows at the end of the end zone, off — turning it on places it there
     readonly property var barPlugs: Plugins.ofKind("bar").map(p => "plugin:" + p.id)
+    function optional(id) { return barPlugs.indexOf(id) >= 0 }
     function placed(id) { return ["start", "end"].some(z => (get("bar." + z) || []).indexOf(id) >= 0) }
     function modOrder(z) {
         const raw = get("bar." + z)
@@ -180,7 +181,7 @@ Scope {
         return want.concat(rest).concat(z === "end" ? barPlugs.filter(id => !placed(id)) : [])
     }
     function modOn(id) {
-        if (id.startsWith("plugin:") && !placed(id)) return false
+        if (optional(id) && !placed(id)) return false
         return id === "cava" ? get("bar.cava") !== false : (get("bar.hidden") || []).indexOf(id) < 0
     }
     function modLabel(id) {
@@ -193,7 +194,7 @@ Scope {
     }
     function toggleMod(r) {
         if (r.mod === "cava") { set("bar.cava", !modOn("cava")); return }
-        if (r.mod.startsWith("plugin:") && !placed(r.mod)) {   // not in a zone yet: place it at the end, shown
+        if (optional(r.mod) && !placed(r.mod)) {   // not in a zone yet: place it at the end, shown
             set("bar.end", modOrder("end")); set("bar.hidden", (get("bar.hidden") || []).filter(x => x !== r.mod)); return
         }
         const h = (get("bar.hidden") || []).slice(), i = h.indexOf(r.mod)
@@ -273,7 +274,13 @@ Scope {
             { w: "button", id: "plugscan", label: "Look again", btn: "rescan", act: () => { Plugins.rescan(); root.toast = "plugins read again" } },
             { w: "info", id: "plugmem", label: "Memory", value: () => "only the ones on load · halo plugin cost" } ] }
         const broken = Plugins.bad.length ? [{ label: "NOT LOADED", rows: Plugins.bad.map(b => ({ w: "info", id: "bad:" + b.id, label: b.id, value: () => b.error })) }] : []
-        return [[{ label: "BAR", rows: plugRows("bar") }, { label: "DESKTOP", rows: plugRows("desktop") }],
+        // HALO's own pieces that work like plugins: switch them here too (2026-12-03)
+        const builtIn = { label: "BUILT IN", rows: [
+            { w: "toggle", id: "bi:cava", label: "Audio visualizer", note: "bar · opens the music panel", val: () => root.modOn("cava"), flip: () => root.toggleMod({ mod: "cava" }) },
+            { k: "desktop.clock", w: "toggle", label: "Clock", note: "desktop · time and date" },
+            { k: "desktop.playing", w: "toggle", label: "Synced lyrics", note: "desktop · song and lyrics" },
+            { k: "desktop.commits", w: "toggle", label: "GitHub commits", note: "desktop · contribution grid" } ] }
+        return [[builtIn, { label: "BAR", rows: plugRows("bar") }, { label: "DESKTOP", rows: plugRows("desktop") }],
                 [tools].concat(broken)]
     }
     function moveRow(r, dir) {   // shift ↑ ↓ / the arrows: true when it moved (the selection follows it)
@@ -497,7 +504,9 @@ Scope {
                 { k: "startup.restore", w: "seg" },
                 { k: "ui.hub", w: "toggle" } ] },
              { label: "DESKTOP", rows: [
-                { k: "desktop.enabled", w: "toggle", label: "Desktop clock and widgets" },
+                { k: "desktop.enabled", w: "toggle", label: "Desktop widgets (all)" },
+                { k: "desktop.clock", w: "toggle" },
+                { k: "desktop.playing", w: "toggle" },
                 { k: "desktop.notes", w: "toggle" },
                 { k: "desktop.commits", w: "toggle" },
                 { k: "shelf.downloads", w: "toggle" } ].concat(root.deskPlugRows()) },

@@ -477,6 +477,18 @@
       "desc": "Desktop plugins shown (ids in ~/.config/halo/plugins; halo plugin list)",
       "section": "Desktop"
     },
+    "desktop.clock": {
+      "type": "bool",
+      "default": true,
+      "desc": "Clock",
+      "section": "Desktop"
+    },
+    "desktop.playing": {
+      "type": "bool",
+      "default": true,
+      "desc": "Now playing and synced lyrics",
+      "section": "Desktop"
+    },
     "desktop.notes": {
       "type": "bool",
       "default": true,

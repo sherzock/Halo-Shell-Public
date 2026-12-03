@@ -4,6 +4,7 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- settings: HALO's own pieces in the Plugins section
 - settings: a Plugins section
 - plugins: your own bar modules and desktop widgets
 - hub: the battery's last 24 hours
