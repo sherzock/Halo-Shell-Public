@@ -4,6 +4,8 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- check-deps --plugins=A,B; cava out of HALO's own list
+- plugins: needs — what a plugin needs that HALO doesn't
 - system panel: no 'null°C · 0.0 GHz' on machines without those sensors
 - install.sh --yes --deps: the package manager doesn't ask either (--noconfirm, -y…)
 - system panel: an unknown GPU (a VM's) isn't 'integrated'

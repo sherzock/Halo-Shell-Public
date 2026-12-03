@@ -21,7 +21,8 @@
 #      ~/.config/hypr/hyprland.conf goes there too: Hyprland would read it instead of HALO's hyprland.lua.
 #   3. An empty ~/.config/hypr/settings.json (every setting at its default; Settings, Super+I, edits it); an
 #      existing one from an older HALO is moved to the current format (hypr/scripts/settings-migrate.py).
-#      HALO's plugins: a first install asks which (all optional), an update keeps your choice and offers new ones.
+#      HALO's plugins: a first install asks which (all optional), an update keeps your choice and offers new ones;
+#      what the chosen ones need (cava, git…) is checked and offered right there, not in step 1.
 #   4. `halo` and `rice` in ~/.local/bin, HALO's fonts in ~/.local/share/fonts/halo.
 #   5. ~/.local/state/halo/manifest (every file it installed, with its checksum) and install (version,
 #      where this copy lives), plus uninstall.sh in ~/.local/share/halo/.
@@ -101,6 +102,13 @@ true
 
 echo; echo "== 1. packages"
 deps="$HALO_SRC/tools/check-deps.sh"
+# pm_install PKG… — through this distro's package manager (sudo); false if it stopped
+pm_install() {
+  local pmcmd; read -ra pmcmd <<<"$PM_INSTALL"
+  ((YES)) && [[ -n $PM_YES ]] && pmcmd+=("$PM_YES")   # --yes: the package manager doesn't ask either
+  [[ $PM == apt ]] && run sudo apt update
+  run "${pmcmd[@]}" "$@" || { echo "  (the package manager stopped; what it did install stays — the check below says what's left)"; return 1; }
+}
 depsok=1; bash "$deps" --cmd || depsok=0
 mapfile -t need < <(bash "$deps" --pkgs req)
 mapfile -t extra < <(bash "$deps" --pkgs opt)
@@ -116,10 +124,7 @@ if [[ -n $PM_INSTALL ]] && ((${#need[@]} + ${#extra[@]})); then
   fi
 fi
 if ((${#take[@]})); then
-  read -ra pmcmd <<<"$PM_INSTALL"
-  ((YES)) && [[ -n $PM_YES ]] && pmcmd+=("$PM_YES")   # --yes: the package manager doesn't ask either
-  [[ $PM == apt ]] && run sudo apt update
-  run "${pmcmd[@]}" "${take[@]}" || echo "  (the package manager stopped; what it did install stays — the check below says what's left)"
+  pm_install "${take[@]}" || true
   ((DRY)) || { echo; depsok=1; bash "$deps" || depsok=0; }
 fi
 if ((!depsok)); then
@@ -241,6 +246,20 @@ elif ((!first)); then
 fi
 pick=()
 for i in "${!ids[@]}"; do ((on[i])) && pick+=("${ids[i]}"); done
+# what the picked plugins need (their plugin.json "needs": cava, git, /dev/uinput…) is asked here, not in step 1:
+# HALO itself doesn't need it. Never stops the install — a plugin without it says so (halo plugin list).
+if ((${#pick[@]})); then
+  plist=$(IFS=,; echo "${pick[*]}")
+  pout=$(bash "$deps" --plugins="$plist" --cmd 2>&1) || true
+  grep -q '^Everything' <<<"$pout" || sed 's/^/    /' <<<"$pout"
+  mapfile -t pneed < <(bash "$deps" --plugins="$plist" --pkgs req)
+  if ((${#pneed[@]})) && [[ -n $PM_INSTALL ]]; then
+    if [[ -n $DEPS ]]; then ((YES || DRY)) || ask "Install what those plugins need (${pneed[*]})?" || pneed=()
+    elif ((ASK)); then ask "Install what those plugins need (${pneed[*]})?" || pneed=()
+    else pneed=(); fi
+    ((${#pneed[@]})) && { pm_install "${pneed[@]}" || true; }
+  fi
+fi
 PLUGPY="$HOME/.config/quickshell/halo/tools/plugins.py"
 if ((DRY)); then echo "    would have: ${pick[*]:-none}"
 elif ((first)); then python3 "$PLUGPY" migrate --only "$(IFS=,; echo "${pick[*]}")"

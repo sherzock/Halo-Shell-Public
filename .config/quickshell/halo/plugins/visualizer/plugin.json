@@ -8,5 +8,6 @@
     { "key": "glow", "type": "bool", "default": true, "label": "Glow with the music" },
     { "key": "idle", "type": "seg", "default": "dots", "values": ["dots", "hide"],
       "labels": { "dots": "dim dots", "hide": "hidden" }, "label": "When nothing plays" }
-  ]
+  ],
+  "needs": [{ "cmd": "cava", "pkg": "cava", "what": "the sound bars" }]
 }

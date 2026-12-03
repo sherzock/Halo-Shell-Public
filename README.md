@@ -247,7 +247,6 @@ for what is missing (`.config/quickshell/halo/tools/check-deps.sh --cmd`).
 | `imagemagick` | wallpapers and thumbnails |
 | `ffmpeg` | wallpaper colours, recordings |
 | `awww` | the photo wallpaper (awww-daemon) |
-| `cava` | the visualizer plugin's sound bars |
 | `xdg-user-dirs` | the Downloads / Pictures folders in your language |
 | `fontconfig` | fonts |
 
@@ -318,7 +317,7 @@ Optional extras: `swh-plugins` (a limiter for the equaliser), `proton-vpn-gtk-ap
 
 **2. Run the installer.** `./install.sh --dry-run` shows what it would do; `./install.sh` does it, asking a few
 things on the way: whether to install missing packages (the only time it uses sudo) and which plugins you want —
-all optional, numbers to switch them, Enter to go on:
+all optional, numbers to switch them, Enter to go on; then what those plugins need, and only that:
 
 ```
     1 [ ] clicker     Autoclicker — clicks for you, only in the window you allow
@@ -416,10 +415,14 @@ The clock, now playing with synced lyrics, the commit grid, the bar's audio visu
 opens) and the repo viewer are plugins: installed by default, and Settings → Plugins switches each one off or
 uninstalls it (Del) — gone means gone: no code loaded, no key bound, no settings left. HALO also ships an
 autoclicker you can install from there. A plugin's settings show in that same tab while it's on.
+What only a plugin uses is its own business: `cava` for the visualizer, `git` for the repo viewer and the commit
+grid, write access to `/dev/uinput` for the autoclicker. The installer asks for them in its plugin step, for the
+plugins you picked; Settings → Plugins, `halo plugin list` and `halo doctor` say when one is missing.
 
 `halo plugin new "Load"` makes `~/.config/halo/plugins/load/` with a working bar module to start from
 (`--desktop` for a desktop widget). A plugin is a folder with `plugin.json` and its QML: a bar module, a desktop
-widget, a panel, an app of its own, keys, window rules and settings (`halo plugin` explains the format). It gets
+widget, a panel, an app of its own, keys, window rules, settings and what it needs (`needs`: commands with
+their package, devices to write; `halo plugin` explains the format). It gets
 HALO's colours, fonts and sizes through `halo`; only plugins that are on are loaded, inside the windows the
 shell already has — `halo plugin cost` measures what yours add. A plugin is code: install only what you trust.
 

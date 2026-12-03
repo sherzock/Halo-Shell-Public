@@ -44,6 +44,15 @@ while IFS= read -r l; do no "${l#*✗ }"; done < <(grep '✗' <<<"$deps")
 ((drc == 0)) && ok "everything HALO needs is installed"
 while IFS= read -r l; do ((QUIET)) || printf '  %s·%s optional, not installed: %s\n' "$D" "$N" "${l#*· }"; done < <(grep '^  · ' <<<"$deps")
 ((drc)) && [[ -n $fix ]] && printf '    %s→ %s%s\n' "$D" "$fix" "$N"
+# what the installed plugins need (their plugin.json "needs", 2026-12-03)
+plist=$(find "${XDG_CONFIG_HOME:-$HOME/.config}/halo/plugins" -mindepth 1 -maxdepth 1 \( -type d -o -type l \) -printf '%f,' 2>/dev/null)
+if [[ -n $plist ]]; then
+  pdeps="$("$HERE/check-deps.sh" --plugins="$plist" --cmd 2>&1)"
+  while IFS= read -r l; do no "plugin: ${l#*✗ }"; done < <(grep '✗' <<<"$pdeps")
+  while IFS= read -r l; do no "plugin: ${l#*! }"; done < <(grep '^  ! ' <<<"$pdeps")
+  pfix="$(grep -E '^(sudo|doas) |^Install with' <<<"$pdeps" | head -1)"
+  [[ -n $pfix ]] && printf '    %s→ %s%s\n' "$D" "$pfix" "$N"
+fi
 
 # ---------- login ----------
 head_ "Login"

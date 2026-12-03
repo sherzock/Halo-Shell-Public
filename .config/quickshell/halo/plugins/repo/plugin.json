@@ -3,5 +3,6 @@
   "description": "git, the HALO way: the repo of the focused terminal in a window",
   "app": { "run": "repo.sh" },
   "keys": [ { "desc": "Tools: Repo viewer (repo of the focused terminal)", "keys": "$MOD + K", "run": "repo.sh" } ],
-  "rules": [ { "title": "^(Repo( — .*)?)$", "class": "^(org.quickshell)$", "float": true, "size": "1760 1060", "center": true } ]
+  "rules": [ { "title": "^(Repo( — .*)?)$", "class": "^(org.quickshell)$", "float": true, "size": "1760 1060", "center": true } ],
+  "needs": [{ "cmd": "git", "pkg": "git", "what": "git itself" }]
 }

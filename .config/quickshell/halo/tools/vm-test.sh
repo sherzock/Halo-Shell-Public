@@ -105,7 +105,8 @@ if [[ -n $line ]]; then vm "$line --noconfirm >/dev/null" || die "installing the
 vm 'cd ~/halo-src && .config/quickshell/halo/tools/check-deps.sh --pacman' > "$OUT/deps.txt" 2>&1 || true
 
 say "install.sh"
-vm 'cd ~/halo-src && ./install.sh' > "$OUT/install.txt" 2>&1 || { tail -20 "$OUT/install.txt"; die "install.sh failed"; }
+# --deps: what the default plugins need (cava, git) — install.sh asks for it in its plugin step
+vm 'cd ~/halo-src && ./install.sh --yes --deps' > "$OUT/install.txt" 2>&1 || { tail -20 "$OUT/install.txt"; die "install.sh failed"; }
 grep -E 'new,|backed up|Done' "$OUT/install.txt" | sed 's/^/  /'
 
 say "ci-boot.sh (the CI's check: headless, before any login)"

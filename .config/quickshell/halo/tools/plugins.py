@@ -14,6 +14,7 @@
   plugins.py migrate [--only A,B]   once per user (startup.sh): the pieces that became plugins get installed;
                                     --only (install.sh's chooser): just those, "" = none
   plugins.py shipped                id, default 1/0, name, description of each plugin HALO ships (tab-separated)
+  plugins.py needs A,B              what those plugins need (check-deps.sh --plugins reads it)
 
 A plugin is a folder ~/.config/halo/plugins/ID/ (lowercase id) with plugin.json and its files. Everything a
 plugin adds lives there and goes when it is uninstalled or off: nothing of it stays in the shell.
@@ -30,7 +31,11 @@ plugin adds lives there and goes when it is uninstalled or off: nothing of it st
    "settings":[{"key": "lyrics", "type": "bool"|"seg"|"text"|"slider", "default": …, "label": "…",
                 "values": […], "labels": {…}, "min": 0, "max": 10, "step": 1}]
               → shown in Settings → Plugins while installed and on; saved as plugins.ID.KEY
-   "handles": ["island-music"]}                                    jobs the shell hands to whoever has them
+   "handles": ["island-music"],                                    jobs the shell hands to whoever has them
+   "needs":   [{"cmd": "cava", "pkg": "cava", "what": "the bars"},  what it needs that HALO itself doesn't (2026-12-03):
+               {"write": "/dev/uinput", "what": "…", "fix": "…"}]   a command (Arch's package name) or a device to
+              write; install.sh asks for them in its plugin step, check-deps.sh --plugins=A,B lists them, halo
+              plugin install / list and Settings → Plugins say what's missing}
 A bar item may set `away: true` (nothing to show now): its slot takes no room.
 Old manifests ({"kind": "bar"|"desktop", "entry": "Main.qml"}) still load.
 QML: bar / desktop items get `halo` (theme, sizes, `cfg` = this plugin's settings, …); the plugins HALO ships
@@ -144,12 +149,35 @@ def check(d, path):
                 raise ValueError("settings: {key, type, default, label}")
             out["settings"].append({k: s[k] for k in ("key", "type", "default", "label", "values", "labels",
                                                       "min", "max", "step", "unit") if k in s})
+        out["needs"] = []
+        for n in m.get("needs", []) if isinstance(m.get("needs", []), list) else []:
+            if not isinstance(n, dict) or not isinstance(n.get("what"), str):
+                raise ValueError("needs: {cmd, pkg, what} or {write, what, fix}")
+            if isinstance(n.get("cmd"), str) and re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", n["cmd"]) \
+                    and isinstance(n.get("pkg"), str) and re.fullmatch(r"[A-Za-z0-9_.+-]{1,60}", n["pkg"]):
+                out["needs"].append({"cmd": n["cmd"], "pkg": n["pkg"], "what": n["what"][:80]})
+            elif isinstance(n.get("write"), str) and re.fullmatch(r"/dev/[a-z0-9/_-]{1,40}", n["write"]):
+                out["needs"].append({"write": n["write"], "what": n["what"][:80], "fix": str(n.get("fix", ""))[:200]})
+            else:
+                raise ValueError("needs: {cmd, pkg, what} or {write, what, fix}")
         h = m.get("handles", [])
         out["handles"] = [x for x in h if isinstance(x, str)] if isinstance(h, list) else []
     except ValueError as e:
         return str(e)
     if not any(k in out for k in ("bar", "desktop", "panel", "app")):
         return "nothing to load: bar, desktop, panel or app"
+    return out
+
+
+def missing(m):
+    """what of a manifest's needs isn't there now: ["cava (package cava)", …]"""
+    import shutil
+    out = []
+    for n in m.get("needs", []):
+        if "cmd" in n and not shutil.which(n["cmd"]):
+            out.append(f"{n['cmd']} (package {n['pkg']}) — {n['what']}")
+        elif "write" in n and not os.access(n["write"], os.W_OK):
+            out.append(f"{n['write']} isn't writable for you — {n['what']}" + (f"; {n['fix']}" if n["fix"] else ""))
     return out
 
 
@@ -251,7 +279,7 @@ def cmd_json(_):
     off = off_list(settings())
     have = {pid for pid, _ in items}
     print(json.dumps({
-        "ok": [dict(m, enabled=pid not in off) for pid, m in items if isinstance(m, dict)],
+        "ok": [dict(m, enabled=pid not in off, missing=missing(m)) for pid, m in items if isinstance(m, dict)],
         "bad": [{"id": d, "error": m} for d, m in items if isinstance(m, str)],
         "available": [{"id": k, "name": m["name"], "description": m["description"]}
                       for k, m in shipped().items() if k not in have]}))
@@ -267,6 +295,8 @@ def cmd_list(_):
             parts = "+".join(k for k in ("bar", "desktop", "panel", "app") if k in m)
             print(f"  {'○' if pid in off else '●'} {pid:<14} {parts:<16} {m['name']}"
                   + (f" — {m['description']}" if m['description'] else "") + (" · HALO" if m["bundled"] else ""))
+            for x in missing(m):
+                print(f"      ! needs {x}")
     rest = [(k, m) for k, m in shipped().items() if k not in have]
     if rest:
         print("  not installed (halo plugin install ID):")
@@ -289,6 +319,8 @@ def install(pid, quiet=False):
     os.symlink(src, dst)
     if not quiet:
         print(f"{pid}: installed")
+        for x in missing(shipped()[pid]):
+            print(f"  ! it needs {x}")
     return True
 
 
@@ -448,6 +480,26 @@ def cmd_migrate(args):
     sync()
 
 
+def cmd_needs(args):
+    """needs of plugins A,B (installed or shipped), for check-deps.sh: "cmd pkg what" lines, "!PATH<tab>what<tab>fix"
+    for devices; each command once"""
+    have = dict((pid, m) for pid, m in scan() if isinstance(m, dict))
+    ship, seen = shipped(), set()
+    for pid in [x for a in args for x in a.split(",") if x]:
+        m = have.get(pid) or ship.get(pid)
+        if not m:
+            die(f"no plugin {pid!r}")
+        for n in m["needs"]:
+            k = n.get("cmd") or n.get("write")
+            if k in seen:
+                continue
+            seen.add(k)
+            if "cmd" in n:
+                print(f"{n['cmd']} {n['pkg']} {n['what']} ({m['name']})")
+            else:
+                print(f"!{n['write']}\t{n['what']} ({m['name']})\t{n['fix']}")
+
+
 def cmd_shipped(_):
     for k, m in shipped().items():
         print("\t".join([k, "1" if k in DEFAULTS else "0", m["name"], m["description"] or ""]))
@@ -456,7 +508,7 @@ def cmd_shipped(_):
 def main():
     cmds = {"json": cmd_json, "list": cmd_list, "install": cmd_install, "uninstall": cmd_uninstall,
             "enable": cmd_enable, "disable": lambda a: cmd_enable(a, False), "new": cmd_new, "run": cmd_run,
-            "cost": cmd_cost, "sync": lambda a: sync(), "migrate": cmd_migrate, "shipped": cmd_shipped}
+            "cost": cmd_cost, "sync": lambda a: sync(), "migrate": cmd_migrate, "shipped": cmd_shipped, "needs": cmd_needs}
     a = sys.argv[1:]
     if not a or a[0] not in cmds:
         print(__doc__.split("\n\n")[0] + "\n" + __doc__.split("\n\n")[1])

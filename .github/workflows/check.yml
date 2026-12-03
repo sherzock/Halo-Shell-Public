@@ -41,6 +41,10 @@ jobs:
         run: |
           line="$(bash .config/quickshell/halo/tools/check-deps.sh --pacman | grep '^sudo pacman' || true)"
           if [ -n "$line" ]; then ${line#sudo } --noconfirm; fi
+          # what the default plugins need (cava, git): install.sh asks for it in its plugin step
+          plugins="$(python3 .config/quickshell/halo/tools/plugins.py shipped | awk -F'\t' '$2 == 1 {print $1}' | paste -sd,)"
+          line="$(bash .config/quickshell/halo/tools/check-deps.sh --plugins="$plugins" --cmd | grep '^sudo pacman' || true)"
+          if [ -n "$line" ]; then ${line#sudo } --noconfirm; fi
       - name: install.sh as a user
         run: |
           useradd -m halo

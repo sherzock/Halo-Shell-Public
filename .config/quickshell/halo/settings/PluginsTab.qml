@@ -36,7 +36,9 @@ Scope {
     function plugParts(p) { return ["bar", "desktop", "panel", "app"].filter(k => !!p[k]).join(" + ") }
     function plugCols() {
         const inst = Plugins.list.length ? Plugins.list.map(p => ({ w: "toggle", id: "plug:" + p.id, plug: p.id, bundled: p.bundled,
-                label: p.name, note: plugParts(p) + (p.description ? " · " + p.description : ""),
+                label: p.name, note: plugParts(p) + (p.description ? " · " + p.description : "")
+                    // what it needs and isn't there (plugin.json "needs", 2026-12-03): cava, git, /dev/uinput…
+                    + (p.missing && p.missing.length ? " · needs " + p.missing.map(x => x.split(" ")[0]).join(", ") : ""),
                 val: () => root.plugOn(p.id), flip: () => root.flipPlug(p.id) }))
             : [{ w: "info", id: "noplug", label: "None installed", value: () => "install one on the right" }]
         const avail = Plugins.available.map(a => ({ w: "button", id: "avail:" + a.id, label: a.name, btn: "install",
