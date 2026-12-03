@@ -101,6 +101,11 @@ for l in "$HOME/.local/bin/halo" "$HOME/.local/bin/rice"; do
   [[ -L $l && "$(readlink "$l")" == "$HOME/.config/"* ]] && run rm -f "$l"
 done
 [[ -d $HOME/.local/share/fonts/halo ]] && run rm -rf "$HOME/.local/share/fonts/halo"
+# the plugins HALO installed are links into it (2026-12-03): they go; plugins you wrote stay in ~/.config/halo/plugins
+for l in "$HOME/.config/halo/plugins"/*; do
+  [[ -L $l && "$(readlink "$l")" == "$HOME/.config/quickshell/halo/plugins/"* ]] && run rm -f "$l"
+done
+run rm -f "$HOME/.config/hypr/plugins.lua"
 ((DRY)) || fc-cache -f >/dev/null 2>&1 || true
 command -v systemctl >/dev/null && run systemctl --user daemon-reload
 

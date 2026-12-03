@@ -6,7 +6,7 @@
 #      display, and the shell starts on it: quickshell -c halo, software rendering
 #   3. every part on demand is loaded too (halo load …), then `halo status`: no part may be "failed"
 #   4. every panel, opened over IPC the way the keybinds do (2026-12-02): launcher, hub (each tab), settings (each
-#      section), keys, themes, power, privacy, music, overview, setups, the notification centre and a popup, the
+#      section), keys, themes, power, privacy, the visualizer plugin's music panel, overview, setups, the notification centre and a popup, the
 #      shelf, welcome, the island's flashes. A screenshot each (grim): it must differ from the desktop before it
 #      (the panel drew something) and, once closed, the screen must be back (it really closed). The shots stay in
 #      $CI_BOOT_SHOTS (default /tmp/halo-ci-shots; the CI uploads them).
@@ -42,6 +42,7 @@ run() {
   export WAYLAND_DISPLAY=wayland-1 QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software
   export HALO_FORCE_DESKTOP=1   # no Hyprland workspace to be empty here: show the desktop as on an empty one
   unset HYPRLAND_INSTANCE_SIGNATURE DISPLAY
+  python3 "$HOME/.config/quickshell/halo/tools/plugins.py" migrate >/dev/null 2>&1   # the default plugins, as a first start
   quickshell -c halo >"$LOG" 2>&1 &
   local qs=$!
   local status=""
@@ -85,7 +86,7 @@ panels() {
     "themes|themes toggle x|themes close|$big"
     "power|power toggle x|power close|$big"
     "privacy|privacy toggle x|privacy close|$big"
-    "music|music toggle x|music close|$big"
+    "music|plugin toggle visualizer x|plugin close visualizer|$big"
     "overview|overview toggle x|overview close|$big"
     "setups|setups toggle x|setups close|$big"
     "notif-centre|notif toggleCenter|notif closeCenter|$card"

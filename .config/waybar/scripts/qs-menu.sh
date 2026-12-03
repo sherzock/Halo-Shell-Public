@@ -38,10 +38,12 @@ fi
 
 # Parts of the HALO shell (2026-11-25, was rice.service): open at once by IPC. If HALO isn't running, or the
 # call fails (still starting at login), the old panel is started on its own below, as before.
-declare -A RICE_PART=([music-menu]=music [power-menu]=power [keys-menu]=keys [setups-menu]=setups
+declare -A RICE_PART=([power-menu]=power [keys-menu]=keys [setups-menu]=setups
                       [welcome-menu]=welcome [overview]=overview [theme-center]=themes
                       [privacy-menu]=privacy [settings-menu]=settings)
 part="${RICE_PART[$name]:-}"
+# a HALO plugin's panel (2026-12-03): qs-menu.sh plugin:ID SIDE → quickshell ipc -c halo call plugin toggle ID SIDE
+[[ $name == plugin:* ]] && part=plugin
 if [[ -n $part ]] && systemctl --user is-active -q halo.service; then
     quickshell ipc -c halo call launcher close >/dev/null 2>&1 &
     quickshell ipc -c halo call notif closeCenter >/dev/null 2>&1 &
@@ -49,7 +51,8 @@ if [[ -n $part ]] && systemctl --user is-active -q halo.service; then
     if [[ $part == settings && -n ${SETTINGS_SECTION:-} ]]; then   # settings-menu.sh SECTION: open there
         timeout 2 quickshell ipc -c halo call settings open "$SETTINGS_SECTION" >/dev/null 2>&1 && r=opened
     else
-        r="$(timeout 2 quickshell ipc -c halo call "$part" toggle "$side${MENU_ORIGIN:+@$MENU_ORIGIN}" 2>/dev/null)"
+        target=("$part"); [[ $part == plugin ]] && target=(plugin toggle "${name#plugin:}") || target+=(toggle)
+        r="$(timeout 2 quickshell ipc -c halo call "${target[@]}" "$side${MENU_ORIGIN:+@$MENU_ORIGIN}" 2>/dev/null)"
     fi
     wait
     if [[ $r == opened || $r == closed ]]; then

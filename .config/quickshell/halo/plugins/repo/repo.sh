@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# repo.sh [PATH] (2026-11-24): SUPER+K with the HALO repo viewer (repo/Repo.qml). Port of hypr/scripts/repo.sh:
+# repo.sh [PATH] (2026-11-24; the repo plugin's launcher since 2026-12-03): SUPER+K with the HALO repo viewer (Repo.qml). Port of hypr/scripts/repo.sh:
 # without PATH it takes the repo of the focused window — the cwd of its deepest child process (kitty → zsh →
 # nvim). A bare repo (~/dotfiles, ~/halo) opens as itself. No repo → the viewer opens on its picker. If a
 # viewer of that repo is open already, it is focused instead.
-QML="$HOME/.config/quickshell/halo/repo/shell.qml"
+QML="$(dirname "$(readlink -f "$0")")/shell.qml"
 path="${1:-}"
 if [[ -z $path ]]; then
     pid=$(hyprctl activewindow -j 2>/dev/null | jq -r '.pid // empty')

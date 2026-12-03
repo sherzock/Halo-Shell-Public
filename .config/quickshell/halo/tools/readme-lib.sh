@@ -51,7 +51,8 @@ guard() {   # before every capture: no special workspace on screen, the focus on
 }
 close_all() {
     local p pids=()
-    for p in hub music keys settings themes privacy power welcome overview switcher launcher; do ipc "$p" close & pids+=($!); done
+    ipc plugin close visualizer &
+    for p in hub keys settings themes privacy power welcome overview switcher launcher; do ipc "$p" close & pids+=($!); done
     ipc notif closeCenter & pids+=($!)
     wait "${pids[@]}"   # only these: a bare `wait` also waits for the screen recorder
     sleep "${1:-0.7}"
@@ -201,8 +202,8 @@ lock_preview() {   # lock_preview SECONDS [UNLOCK_AFTER] — the lock screen in 
 }
 saver_preview() { "$T/screensaver.sh" start >/dev/null 2>&1; }   # start, not preview: a pointer move doesn't end it
 saver_stop() { "$T/screensaver.sh" stop >/dev/null 2>&1; }
-repo_viewer() { REPO_PATH="$HOME/halo" setsid -f quickshell -n -p "$HALO/repo/shell.qml" >/dev/null 2>&1; }
-repo_close() { pkill -f "^quickshell -n -p $HALO/repo/shell.qml"; sleep 0.5; }
+repo_viewer() { REPO_PATH="$HOME/halo" setsid -f quickshell -n -p "$HALO/plugins/repo/shell.qml" >/dev/null 2>&1; }
+repo_close() { pkill -f "^quickshell -n -p $HALO/plugins/repo/shell.qml"; sleep 0.5; }
 capture_frame() { SHOT_UI=frame SHOT_ACTION=copy SHOT_MODE=window setsid -f quickshell -n -p "$HALO/capture/shell.qml" >/dev/null 2>&1; }
 capture_close() { pkill -f "^quickshell -n -p $HALO/capture/shell.qml"; sleep 0.4; }
 type_query() {   # type_query TEXT — "types" into the launcher through IPC, a letter at a time

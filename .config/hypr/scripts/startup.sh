@@ -15,6 +15,10 @@ setsid -f wl-paste --watch cliphist -max-items "$max" store >/dev/null 2>&1
 [[ "${1:-}" == clip ]] && exit 0
 # an older settings.json (a manual pull, a restored copy) moves to the current format first (2026-11-30)
 python3 "$HOME/.config/hypr/scripts/settings-migrate.py" >/dev/null 2>&1
+# plugins (2026-12-03): once per user, the pieces that became plugins are installed as they were set; every start,
+# plugins.lua (their keys, rules, panels) is written again from what is installed
+python3 "$HOME/.config/quickshell/halo/tools/plugins.py" migrate >/dev/null 2>&1
+python3 "$HOME/.config/quickshell/halo/tools/plugins.py" sync >/dev/null 2>&1
 
 [[ "$(get '.region.tz_auto // false')" == true ]] && setsid -f "$HOME/.config/hypr/scripts/region.py" check >/dev/null 2>&1
 

@@ -396,12 +396,6 @@
       ],
       "section": "Notifications"
     },
-    "bar.cava": {
-      "type": "bool",
-      "default": true,
-      "desc": "Audio visualizer",
-      "section": "Bar"
-    },
     "bar.clock24": {
       "type": "bool",
       "default": false,
@@ -442,10 +436,9 @@
       "default": [
         "go",
         "workspaces",
-        "window",
-        "cava"
+        "window"
       ],
-      "desc": "Modules at the start of the bar (left / top), in order: go, workspaces, window, cava; bar plugins as plugin:ID",
+      "desc": "Modules at the start of the bar (left / top), in order: go, workspaces, window; plugin modules as plugin:ID",
       "section": "Bar"
     },
     "bar.end": {
@@ -456,7 +449,7 @@
         "battery",
         "notifications"
       ],
-      "desc": "Modules at the end of the bar (right / bottom), in order: modes, volume, battery, notifications; bar plugins as plugin:ID",
+      "desc": "Modules at the end of the bar (right / bottom), in order: modes, volume, battery, notifications; plugin modules as plugin:ID",
       "section": "Bar"
     },
     "bar.hidden": {
@@ -471,24 +464,6 @@
       "desc": "Desktop widget",
       "section": "Desktop"
     },
-    "desktop.plugins": {
-      "type": "list",
-      "default": [],
-      "desc": "Desktop plugins shown (ids in ~/.config/halo/plugins; halo plugin list)",
-      "section": "Desktop"
-    },
-    "desktop.clock": {
-      "type": "bool",
-      "default": true,
-      "desc": "Clock",
-      "section": "Desktop"
-    },
-    "desktop.playing": {
-      "type": "bool",
-      "default": true,
-      "desc": "Now playing and synced lyrics",
-      "section": "Desktop"
-    },
     "desktop.notes": {
       "type": "bool",
       "default": true,
@@ -499,12 +474,6 @@
       "type": "bool",
       "default": true,
       "desc": "Radar",
-      "section": "Desktop"
-    },
-    "desktop.commits": {
-      "type": "bool",
-      "default": true,
-      "desc": "Commit grid",
       "section": "Desktop"
     },
     "desktop.x": {
@@ -1005,6 +974,12 @@
       "default": [],
       "desc": "The welcome's four apps, a list of {key, kind, id, name} (id = a .desktop id); empty = your browser, files, terminal and editor from Settings → Apps",
       "section": "Startup"
+    },
+    "plugins.off": {
+      "type": "list",
+      "default": [],
+      "desc": "Installed plugins that are off (halo plugin list); their own settings are plugins.ID.KEY",
+      "section": "Plugins"
     }
   }
 }

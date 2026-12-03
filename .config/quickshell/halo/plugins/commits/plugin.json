@@ -1,0 +1,9 @@
+{
+  "name": "GitHub commits",
+  "description": "your commits of the last months, from every local repo, on the desktop",
+  "desktop": { "qml": "Commits.qml", "x": 900, "y": 660, "delay": 250, "lofiDim": 0.35 },
+  "settings": [
+    { "key": "months", "type": "seg", "default": 12, "values": [6, 12], "labels": { "6": "6 months", "12": "12 months" },
+      "label": "How far back" }
+  ]
+}

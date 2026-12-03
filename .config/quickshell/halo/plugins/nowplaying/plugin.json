@@ -1,0 +1,9 @@
+{
+  "name": "Now playing",
+  "description": "the song on the desktop, with its synced lyrics",
+  "desktop": { "qml": "NowPlaying.qml", "x": 64, "y": 500, "delay": 150 },
+  "settings": [
+    { "key": "lyrics", "type": "bool", "default": true, "label": "Synced lyrics" },
+    { "key": "browsers", "type": "bool", "default": true, "label": "YouTube Music in the browser" }
+  ]
+}

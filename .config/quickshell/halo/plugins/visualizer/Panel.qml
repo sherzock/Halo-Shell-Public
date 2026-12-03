@@ -1,10 +1,12 @@
+// Music panel of the "visualizer" plugin (2026-12-03: was music/Music.qml, a part of the shell; now it comes and
+// goes with the plugin — the bar's cava opens it, the island's music face too while the plugin is on).
 // Music (2026-11-24): the music screen, mockup 06 (Music.dc.html — drawn there in the paper theme; here every
 // colour is a Theme token, so it follows dark / light). Mockup px 1440×900, y from the screen top (the
 // window starts under the real 44 px bar). Behaviour ported from the old music-menu/Music.qml:
 //   - the player: music players before browsers (browsers only when nothing else); MPRIS position is
 //     polled (1 s, 10 Hz for the lyrics) because it isn't notified while it moves
 //   - output + player in the top right (audio-backend.sh, live via pactl subscribe)
-//   - the waveform is cava (~/.config/cava/music-menu.conf, 48 bars 0–16) mirrored, only while playing;
+//   - the waveform is cava (cava-panel.conf next to this file, 48 bars 0–16) mirrored, only while playing;
 //     the thin vertical line in it is the playhead
 //   - progress (click / drag seeks), previous / play / next
 //   - 10-band EQ (eq-backend.sh: state | toggle | preset NAME | band I DB): drag a band, double-click = 0 dB,
@@ -14,7 +16,7 @@
 // The spinning CD of the old menu is dropped: the orb stands in for the cover and breathes while it plays.
 // Keys: space play/pause · ←/→ track · ⇧←/⇧→ seek 5 s · E eq on/off · P next preset · ,/. choose a band,
 // ↑/↓ its gain, 0 flattens it · L lyrics · Esc close.
-// IPC "music": toggle(ALIGN) → opened | closed (qs-menu.sh contract), close().
+// IPC: quickshell ipc -c halo call plugin toggle visualizer ALIGN → opened | closed (qs-menu.sh contract) | close.
 // Everything that polls or animates runs only while open.
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -23,18 +25,19 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
-import "../common"
+import "../../common"
 
 Scope {
     id: root
     property bool open: false
     // opens on the monitor with focus (2026-11-26), and stays there while open
+    property var halo                       // from shell.qml: this plugin's settings (cfg) and the rest
     property var scr: Quickshell.screens[0]
     Connections { target: root; function onOpenChanged() { if (root.open) root.scr = Sys.focusedScreen } }
     function show() { open = true; audioP.running = true; eqP.running = true; lyricsWait.restart(); Sys.sound("open"); Qt.callLater(() => keys.forceActiveFocus()) }
     function hide() { if (!open) return; open = false; Sys.sound("close") }
-    // IPC (2026-12-03, memory): the handlers live in shell.qml, which loads this part on its first call; these are
-    // the functions it forwards to (the part is on demand: ~17 MB until first opened)
+    // IPC: shell.qml's "plugin" handler loads this panel on its first call and forwards to these (on demand:
+    // ~17 MB until first opened)
     readonly property QtObject ipc: QtObject {
         function toggle(align: string): string { if (root.open) { root.hide(); return "closed" } root.show(); return "opened" }
         function close(): void { root.hide() }
@@ -75,7 +78,7 @@ Scope {
     property var spectrum: []
     Process {
         running: root.playing && root.open
-        command: ["cava", "-p", Sys.home + "/.config/cava/music-menu.conf"]
+        command: ["cava", "-p", String(Qt.resolvedUrl("cava-panel.conf")).replace(/^file:\/\//, "")]
         stdout: SplitParser { onRead: (l) => root.spectrum = l.split(";").filter(v => v !== "").map(Number) }
         onRunningChanged: if (!running) root.spectrum = []
     }
@@ -146,7 +149,7 @@ Scope {
         id: win
         visible: root.open || stage.opacity > 0
         screen: root.scr
-        WlrLayershell.namespace: "music-menu"
+        WlrLayershell.namespace: "plugin-visualizer"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore   // full screen, over the bar (2026-11-25, the user's call)

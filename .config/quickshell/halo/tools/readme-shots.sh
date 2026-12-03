@@ -42,7 +42,7 @@ for mode in "${modes[@]}"; do
     ipc hub goto system; shot hub-system 6; close_all
 
     # music + lyrics
-    ipc music toggle ""; shot music 2.2; close_all
+    ipc plugin toggle visualizer ""; shot music 2.2; close_all
 
     # notifications: popups, then the centre (samples)
     ipc notif demoPop 2; sleep 0.3; ipc notif demoPop 0; shot notifications 1.2

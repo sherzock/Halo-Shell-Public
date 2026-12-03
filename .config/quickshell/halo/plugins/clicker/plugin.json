@@ -1,0 +1,6 @@
+{
+  "name": "Autoclicker",
+  "description": "clicks for you, only in the window you allow (Cookie Clicker by default)",
+  "app": { "run": "run.sh" },
+  "keys": [ { "desc": "Tools: Autoclicker start / stop", "keys": "$MOD + F9", "run": "run.sh", "args": ["toggle"] } ]
+}

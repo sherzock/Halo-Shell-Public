@@ -1,6 +1,8 @@
+// The "repo" plugin's app (2026-12-03: was halo/repo/, part of the shell tree; its key, window rule and launcher
+// come from plugin.json now and go with the plugin).
 // Repo (2026-11-24): the repo viewer, SUPER+K, mockup 13 / 13b (Repo.dc.html). Its own short-lived process,
-// like the old one: tools/repo.sh finds the repo of the focused terminal (deepest child's cwd) and runs
-// `quickshell -n -p …/halo/repo/shell.qml` with REPO_PATH. A FloatingWindow titled "Repo — NAME", so the
+// like the old one: repo.sh (next to this file) finds the repo of the focused terminal (deepest child's cwd) and runs
+// `quickshell -n -p …/plugins/repo/shell.qml` with REPO_PATH. A FloatingWindow titled "Repo — NAME", so the
 // existing Hyprland rule (repo-viewer: floating, large, centred) applies and repo.sh can focus it again.
 // Data and every action: waybar/scripts/git-backend.py (status, graph, branches, preview, scan, do …), the
 // same backend as the old viewer — no git logic here.
@@ -44,7 +46,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "../common"
+import "../../common"
 
 Scope {
     id: app

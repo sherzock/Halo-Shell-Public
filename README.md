@@ -247,7 +247,7 @@ for what is missing (`.config/quickshell/halo/tools/check-deps.sh --pacman`).
 | `imagemagick` | wallpapers and thumbnails |
 | `ffmpeg` | wallpaper colours, recordings |
 | `awww` | the photo wallpaper (awww-daemon) |
-| `cava` | the bar's sound bars |
+| `cava` | the visualizer plugin's sound bars |
 | `xdg-user-dirs` | the Downloads / Pictures folders in your language |
 | `fontconfig` | fonts |
 
@@ -381,14 +381,18 @@ Packages stay installed.
 `halo theme list` shows the themes you have. An import is checked before anything is kept: only a theme.json
 and one real image, nothing that runs.
 
-## Make your own
+## Plugins
+
+The clock, now playing with synced lyrics, the commit grid, the bar's audio visualizer (with the music screen it
+opens) and the repo viewer are plugins: installed by default, and Settings → Plugins switches each one off or
+uninstalls it (Del) — gone means gone: no code loaded, no key bound, no settings left. HALO also ships an
+autoclicker you can install from there. A plugin with settings gets its own section in Settings while it's on.
 
 `halo plugin new "Load"` makes `~/.config/halo/plugins/load/` with a working bar module to start from
-(`--desktop` for a desktop widget); `halo plugin enable load` puts it in the bar, or switch it on in Settings → Plugins
-(Bar & desktop → BAR MODULES moves it like any module). A plugin is one QML file plus `plugin.json`; it gets HALO's
-colours, fonts and sizes through `halo` and can use anything Quickshell has. Only plugins you turn on are
-loaded, inside the bar and desktop windows that already exist: `halo plugin cost` measures what yours add.
-A plugin is code: install only what you trust.
+(`--desktop` for a desktop widget). A plugin is a folder with `plugin.json` and its QML: a bar module, a desktop
+widget, a panel, an app of its own, keys, window rules and settings (`halo plugin` explains the format). It gets
+HALO's colours, fonts and sizes through `halo`; only plugins that are on are loaded, inside the windows the
+shell already has — `halo plugin cost` measures what yours add. A plugin is code: install only what you trust.
 
 ## When something breaks
 

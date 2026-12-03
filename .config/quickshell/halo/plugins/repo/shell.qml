@@ -1,4 +1,4 @@
-// The repo viewer's own short-lived process: tools/repo.sh runs `quickshell -n -p …/halo/repo/shell.qml` with
+// The repo viewer's own short-lived process (the repo plugin's app): repo.sh runs `quickshell -n -p …/plugins/repo/shell.qml` with
 // REPO_PATH. By URL: see wallpaper/shell.qml
 import Quickshell
 ShellRoot {

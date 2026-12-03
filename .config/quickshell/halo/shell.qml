@@ -35,7 +35,7 @@ ShellRoot {
     // opened; they load in 2–33 ms, so the first open isn't slower to the eye. Their IPC handlers live here
     // and forward to the part's `ipc`.
     // 2026-12-03: power, music and overview too (only IPC opens them; tools/mem-probe.sh: ~11 + 17 + 18 MB idle)
-    readonly property var lazy: ["settings", "keys", "themes", "welcome", "onboard", "power", "music", "overview"]   // onboard: first start (2026-11-30)
+    readonly property var lazy: ["settings", "keys", "themes", "welcome", "onboard", "power", "overview"]   // onboard: first start (2026-11-30)
     property var woken: ({})
     function want(k) { return on(k) && (lazy.indexOf(k) === -1 || woken[k] === true) }
     function wake(k) {
@@ -51,7 +51,7 @@ ShellRoot {
 
     // order = load order
     // the bar first (it is what you see), notifications next (D-Bus name)
-    readonly property var loaders: ({ wallpaper: wallpaper, bar: bar, notifications: notifications, osd: osd, launcher: launcher, hub: hub, desktop: desktop, shelf: shelf, power: power, welcome: welcome, privacy: privacy, music: music, overview: overview, switcher: switcher, keys: keys, themes: themes, settings: settings, onboard: onboard, safe: safe })
+    readonly property var loaders: ({ wallpaper: wallpaper, bar: bar, notifications: notifications, osd: osd, launcher: launcher, hub: hub, desktop: desktop, shelf: shelf, power: power, welcome: welcome, privacy: privacy, overview: overview, switcher: switcher, keys: keys, themes: themes, settings: settings, onboard: onboard, safe: safe })
     LazyLoader { id: wallpaper;     active: halo.on("wallpaper");     source: halo.part("wallpaper/Wallpaper.qml") }
     LazyLoader { id: bar;           active: halo.on("bar");           source: halo.part("bar/Bar.qml") }
     LazyLoader { id: notifications; active: halo.on("notifications"); source: halo.part("notifications/Notifications.qml") }
@@ -63,7 +63,6 @@ ShellRoot {
     LazyLoader { id: power;         active: halo.want("power");         source: halo.part("power/Power.qml") }
     LazyLoader { id: welcome;       active: halo.want("welcome");       source: halo.part("welcome/Welcome.qml") }
     LazyLoader { id: privacy;       active: halo.on("privacy");       source: halo.part("privacy/Privacy.qml") }
-    LazyLoader { id: music;         active: halo.want("music");         source: halo.part("music/Music.qml") }
     LazyLoader { id: overview;      active: halo.want("overview");      source: halo.part("overview/Overview.qml") }
     LazyLoader { id: switcher;      active: halo.on("switcher");      source: halo.part("switcher/Switcher.qml") }
     LazyLoader { id: keys;          active: halo.want("keys");          source: halo.part("keys/Keys.qml") }
@@ -153,10 +152,40 @@ ShellRoot {
         function toggle(align: string): string { const p = halo.wake("power"); return p ? p.ipc.toggle(align) : "off" }
         function close(): void { const it = halo.loaders.power.item; if (it) it.ipc.close() }
     }
+    // ---------- plugin panels (2026-12-03) ----------
+    // One LazyLoader per installed + enabled plugin with a panel (common/Plugins.qml), loaded on its first IPC call
+    // like the on-demand parts above; uninstalling or turning it off destroys it. The panel gets `halo`
+    // (PluginCtx: its settings…) and keeps the parts' contract: an `ipc` object with toggle(ARG) / close().
+    //   quickshell ipc -c halo call plugin toggle ID ARG → opened | closed | off (no such panel)
+    //   quickshell ipc -c halo call plugin close ID
+    property var plugWoken: ({})
+    property var plugSlots: ({})
+    Instantiator {
+        model: halo.on("plugins") ? Plugins.on("panel") : []
+        delegate: QtObject {
+            id: slot
+            required property var modelData
+            readonly property PluginCtx ctx: PluginCtx { pid: slot.modelData.id }
+            readonly property LazyLoader loader: LazyLoader {
+                active: halo.plugWoken[slot.modelData.id] === true
+                source: slot.modelData.panel.url
+                onItemChanged: if (item) item.halo = slot.ctx
+            }
+        }
+        onObjectAdded: (i, o) => { const m = Object.assign({}, halo.plugSlots); m[o.modelData.id] = o; halo.plugSlots = m }
+        onObjectRemoved: (i, o) => { const m = Object.assign({}, halo.plugSlots); delete m[o.modelData.id]
+                                     const w = Object.assign({}, halo.plugWoken); delete w[o.modelData.id]; halo.plugWoken = w; halo.plugSlots = m }
+    }
+    function wakePlugin(id) {
+        const s = plugSlots[id]
+        if (!s) return null
+        if (!plugWoken[id]) { const w = Object.assign({}, plugWoken); w[id] = true; plugWoken = w }
+        return s.loader.item
+    }
     IpcHandler {
-        target: "music"
-        function toggle(align: string): string { const p = halo.wake("music"); return p ? p.ipc.toggle(align) : "off" }
-        function close(): void { const it = halo.loaders.music.item; if (it) it.ipc.close() }
+        target: "plugin"
+        function toggle(id: string, arg: string): string { const p = halo.wakePlugin(id); return p && p.ipc ? p.ipc.toggle(arg) : "off" }
+        function close(id: string): void { const s = halo.plugSlots[id]; if (s && s.loader.item && s.loader.item.ipc) s.loader.item.ipc.close() }
     }
     IpcHandler {
         target: "overview"

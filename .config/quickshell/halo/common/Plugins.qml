@@ -1,32 +1,46 @@
 pragma Singleton
-// Plugins (2026-12-03): your own bar modules and desktop widgets, from ~/.config/halo/plugins (tools/plugins.py
-// checks each folder; only the valid ones come here). The bar loads "plugin:ID" entries of bar.start / bar.end,
-// the desktop the ids in desktop.plugins: a plugin nobody turned on is never loaded (no memory, no timers).
-// Read at start and again on `quickshell ipc -c halo call halo plugins` (halo plugin enable / new does it).
-// HALO_NO_PLUGINS=1 leaves them all out (halo plugin cost, safe mode-like debugging).
-//   list         [{id, name, kind, url, description}]
-//   bad          [{id, error}]: folders that are not valid plugins (Settings → Plugins says why)
-//   url(id)      the entry's file:// URL, or "" when there is no such plugin
-//   ofKind(kind) the plugins of one kind ("bar" | "desktop")
-// Each plugin gets `halo` (see context()): the theme, the bar's orientation and thickness, a size function.
+// Plugins (2026-12-03, v2 the same day): what ~/.config/halo/plugins holds, as tools/plugins.py checked it (only
+// valid ones come here, with `enabled` from settings plugins.off). A plugin nobody installed or turned on is
+// never loaded: no memory, no timers, no trace in the bar, the desktop, the panels or Settings.
+//   list            [{id, name, description, bundled, enabled, bar?, desktop?, panel?, app?, keys, settings, handles}]
+//   bad             [{id, error}]: folders that are not valid plugins (Settings → Plugins says why)
+//   available       [{id, name, description}]: what HALO ships and isn't installed
+//   on(kind)        the enabled plugins that have a bar / desktop / panel / app
+//   find(id), url(id) (its bar module's URL), handler(job) (the enabled plugin with a panel that handles job)
+//   cfg(id)         its settings: plugins.ID.KEY over the defaults of its plugin.json (live)
+// Read at start and on `quickshell ipc -c halo call halo plugins` (plugins.py sync, after any change).
+// HALO_NO_PLUGINS=1 leaves them all out (halo plugin cost, debugging).
 import QtQuick
 import Quickshell
 import Quickshell.Io
 
 Singleton {
     id: pl
-    readonly property bool off: (Quickshell.env("HALO_NO_PLUGINS") || "") === "1"
+    // off: HALO_NO_PLUGINS=1, or safe mode (the way out of a broken plugin, too)
+    readonly property bool off: (Quickshell.env("HALO_NO_PLUGINS") || "") === "1" || safeFile.loaded
+                                || (Quickshell.env("HALO_SKIP") || "").split(",").indexOf("plugins") >= 0
+    FileView { id: safeFile; path: Quickshell.env("HOME") + "/.local/state/halo/safe-mode"; blockLoading: true; printErrors: false }
     property var list: []
     property var bad: []
+    property var available: []
+    property bool loaded: false
     function rescan() { if (!off) scanP.running = true }
     function find(id) { return list.find(p => p.id === id) || null }
-    function url(id) { const p = find(id); return p ? p.url : "" }
-    function ofKind(kind) { return list.filter(p => p.kind === kind) }
+    function url(id) { const p = find(id); return p && p.bar ? p.bar.url : "" }
+    function on(kind) { return off ? [] : list.filter(p => p.enabled && !!p[kind]) }
+    function handler(job) { const p = off ? null : list.find(p => p.enabled && p.panel && p.handles.indexOf(job) >= 0); return p ? p.id : "" }
+    function cfg(id) {
+        const p = find(id), o = (Sys.cfg("plugins") || {})[id] || {}, out = {}
+        if (p) for (const s of p.settings) out[s.key] = o[s.key] !== undefined ? o[s.key] : s["default"]
+        return out
+    }
     Proc {
         id: scanP
         part: "plugins"
         running: !pl.off
         command: ["python3", Quickshell.shellDir + "/tools/plugins.py", "json"]
-        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); pl.list = j.ok || []; pl.bad = j.bad || [] } catch (e) { scanP.bad(e, text) } } }
+        stdout: StdioCollector { onStreamFinished: {
+            try { const j = JSON.parse(text); pl.list = j.ok || []; pl.bad = j.bad || []; pl.available = j.available || []; pl.loaded = true }
+            catch (e) { scanP.bad(e, text) } } }
     }
 }

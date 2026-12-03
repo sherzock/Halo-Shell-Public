@@ -7,7 +7,7 @@
 // Left: [go] = power menu (the old POWER slot; right-click = launcher). Workspace orbs: one 18 px orb travels
 // between the slots with a light trail (2026-11-25), active 18 px orb,
 // occupied 14 px ring, empty 10 px ring; click focuses, right-click opens setups (as before). Then the
-// workspace number / focused app, and cava (only while something plays, stops 4 s after — as before).
+// workspace number / focused app (cava: the visualizer plugin since 2026-12-03, see below).
 // Right: active modes as inverted chips (REC and PANIC red), then A.–D. and N.:
 //   A. network (click: wifi menu)  B. volume (scroll ±5, middle mute, click audio menu)
 //   C. battery (click battery menu) D. privacy: mic / cam / screen in use, red (middle: mute mic)
@@ -170,29 +170,6 @@ Scope {
     onTrackKeyChanged: if (playing && player.trackTitle) flash("music", {}, 4500)
     onPlayingChanged: if (player && player.trackTitle) flash("music", {}, 1500)
 
-    // --- cava: only while something plays; stops 4 s after (the bars fall flat first) ---
-    readonly property bool anyPlaying: Mpris.players.values.some(p => p.isPlaying)
-    property bool cavaWanted: anyPlaying
-    onAnyPlayingChanged: if (anyPlaying) { cavaStop.stop(); cavaWanted = true } else cavaStop.restart()
-    readonly property int cavaBars: 12
-    readonly property var cavaFlat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    Timer { id: cavaStop; interval: 4000; onTriggered: { root.cavaWanted = false; root.cava = root.cavaFlat } }
-    property var cava: cavaFlat
-    readonly property real cavaLevel: cava.reduce((a, v) => a + v, 0) / (cavaBars * 16)   // 0–1, for the glow
-    property string cavaRaw: ""
-    Process {
-        id: cavaProc
-        command: ["cava", "-p", Sys.home + "/.config/quickshell/halo/bar/cava.conf"]   // 12 bars, ascii 0–16, 30 fps
-        running: (Sys.cfg("bar").cava !== false) && !Sys.lite && !Shared.barHidden && root.cavaWanted
-        stdout: SplitParser {
-            onRead: (l) => {
-                if (l === root.cavaRaw) return
-                root.cavaRaw = l
-                root.cava = l.trim().split(/[ ;]/).filter(v => v !== "").slice(0, root.cavaBars).map(v => Math.max(0, Math.min(16, parseInt(v) || 0)))
-            }
-        }
-    }
-
     // ================= island state =================
     property string flashMode: ""
     property var flashData: ({})
@@ -300,15 +277,16 @@ Scope {
 
     // ================= layout (2026-11-30, settings bar.* / workspaces.style) =================
     // Position: top (default) | bottom | left | right. On the sides the bar is a column: the orbs stack, and the
-    // island, the window name and cava turn a quarter (they read bottom-up on the left, top-down on the right,
+    // island and the window name turn a quarter (they read bottom-up on the left, top-down on the right,
     // like a book's spine); A.VOL 62 becomes two lines. Style: edge (along the screen edge, as before) |
     // floating (a Panel off the edge, with the blueprint overshoot lines like every HALO panel) | compact
     // (thinner, smaller island). Modules: two zones (start = left / top, end = right / bottom), each in the order
     // of bar.start / bar.end (unknown ids dropped, missing ones appended); bar.hidden hides any of them or the
-    // island; cava keeps its own switch (bar.cava, shared with the old rice). Workspaces: orbs | numbers | both.
-    // Plugins (2026-12-03, common/Plugins.qml): "plugin:ID" in bar.start / bar.end loads that plugin's QML by URL
-    // in the module's slot, with `halo` (plugCtx) set on it. Only placed ones load; an unknown or broken one
-    // leaves no gap.
+    // island. Workspaces: orbs | numbers | both.
+    // Plugins (2026-12-03, common/Plugins.qml): every installed + enabled plugin with a bar module is "plugin:ID"
+    // in these zones — where bar.start / bar.end put it, else at the end of the zone its plugin.json asks for.
+    // Its QML loads by URL in the slot with `halo` (BarCtx); off / uninstalled = not loaded, nothing left here.
+    // The cava module was built in until then; it is the visualizer plugin now (with the music panel).
     readonly property var barCfg: Sys.cfg("bar")
     readonly property string pos: ["top", "bottom", "left", "right"].indexOf(barCfg.position) >= 0 ? barCfg.position : "top"
     readonly property bool vert: pos === "left" || pos === "right"
@@ -323,27 +301,31 @@ Scope {
     readonly property real turn: pos === "left" ? -90 : 90
     readonly property string wsStyle: ["orbs", "numbers", "both"].indexOf(Sys.cfg("workspaces").style) >= 0 ? Sys.cfg("workspaces").style : "orbs"
     readonly property var hiddenMods: Array.isArray(barCfg.hidden) ? barCfg.hidden : []
-    function shown(id) { return hiddenMods.indexOf(id) < 0 && (id !== "cava" || (barCfg.cava !== false && !Sys.lite)) }
-    readonly property var known: ({ start: ["go", "workspaces", "window", "cava"], end: ["modes", "volume", "battery", "notifications"] })
+    function shown(id) { return hiddenMods.indexOf(id) < 0 }
+    readonly property var known: ({ start: ["go", "workspaces", "window"], end: ["modes", "volume", "battery", "notifications"] })
     function isPlug(id) { return typeof id === "string" && id.startsWith("plugin:") }
+    readonly property var plugMods: Plugins.on("bar").map(p => ({ id: "plugin:" + p.id, zone: p.bar.zone }))
     function zone(z) {
-        const ok = id => known[z].indexOf(id) >= 0 || (isPlug(id) && Plugins.url(id.slice(7)) !== "" && Plugins.find(id.slice(7)).kind === "bar")
+        const ok = id => known[z].indexOf(id) >= 0 || plugMods.some(m => m.id === id)
         const want = Array.isArray(barCfg[z]) ? barCfg[z].filter((id, i, a) => ok(id) && a.indexOf(id) === i) : []
-        return want.concat(known[z].filter(id => want.indexOf(id) < 0)).filter(id => shown(id))
+        const placed = id => ["start", "end"].some(zz => Array.isArray(barCfg[zz]) && barCfg[zz].indexOf(id) >= 0)
+        // a plugin's module nobody placed yet goes at the end of the zone its plugin.json asks for
+        const fresh = plugMods.filter(m => m.zone === z && !placed(m.id)).map(m => m.id)
+        return want.concat(known[z].filter(id => want.indexOf(id) < 0)).concat(fresh).filter(id => shown(id))
     }
     // a module with nothing to show right now takes no room (no battery on a desktop, no mode on)
     readonly property bool anyMode: recStart > 0 || panicOn || lofiOn || gameOn || focusOn || awakeOn || ghostOn || privWord !== ""
     function present(id) { return id === "battery" ? !!hasBattery : id === "modes" ? anyMode : true }
-    // what a plugin sees of the bar (live: it follows the position / style)
-    readonly property QtObject plugCtx: QtObject {
-        readonly property var theme: Theme
-        readonly property var sys: Sys
+    // what a plugin sees of the bar (live: it follows the position / style), on top of PluginCtx (cfg, theme, sys)
+    component BarCtx: PluginCtx {
         readonly property bool vertical: root.vert
         readonly property string edge: root.pos
         readonly property real thick: root.thick
         readonly property bool compact: root.compact
         function s(n) { return Theme.s(n) }
     }
+    // the island's music face hands its click to a plugin that handles "island-music" (the visualizer's panel)
+    function openMusic() { const h = Plugins.handler("island-music"); if (h) Sys.script("qs-menu.sh", "plugin:" + h, "center") }
     readonly property var startMods: zone("start")
     readonly property var endMods: zone("end")
 
@@ -518,7 +500,7 @@ Scope {
             }
             // ---------- the modules ----------
             function comp(id) {
-                return ({ go: goC, workspaces: wsC, window: windowC, cava: cavaC, modes: modesC,
+                return ({ go: goC, workspaces: wsC, window: windowC, modes: modesC,
                           volume: volumeC, battery: batteryC, notifications: notifC })[id] || null
             }
             Component {
@@ -726,67 +708,6 @@ Scope {
                     }
                 }
             }
-            // cava (2026-11-25, redrawn — the user asked for "a gradient and nicer bars"): 12 round-capped bars
-            // that grow from the midline both ways, each a vertical gradient of the accent — bright core (orbMid,
-            // the orb's colour) → lilac → peri at the tips — over a faint glow that breathes with the level.
-            // Heights follow cava's 30 fps frames directly. Silent: a row of dim dots. Click → the music menu.
-            Component {
-                id: cavaC
-                Turn {
-                    Item {
-                        id: cavaBox
-                        width: cavaRow.width; height: Theme.s(20)
-                        readonly property color core: Theme.light ? Theme.peri : Theme.orbMid
-                        readonly property color mid: Theme.light ? Theme.peri2 : Theme.lilac
-                        readonly property color tip: Qt.alpha(Theme.light ? Theme.lilac : Theme.peri, 0.55)
-                        Glow {
-                            anchors.centerIn: parent
-                            width: parent.width * 1.8; height: Theme.s(40)
-                            color: Theme.peri
-                            strength: root.cavaWanted ? 0.03 + 0.14 * root.cavaLevel : 0
-                            falloff: 1
-                        }
-                        Row {
-                            id: cavaRow
-                            spacing: Theme.s(2)
-                            height: parent.height
-                            Repeater {
-                                model: root.cavaBars
-                                Item {
-                                    id: cb
-                                    required property int index
-                                    width: Theme.s(2.5); height: cavaRow.height
-                                    // a little taller in the middle of the row, so even flat music has a shape
-                                    readonly property real shape: 0.78 + 0.22 * Math.sin(Math.PI * (index + 0.5) / root.cavaBars)
-                                    // no Behavior on h / on the glow's strength (2026-11-26): cava sends a new frame
-                                    // every 33 ms, so a 90 ms animation never ended and Qt redrew the bar at the
-                                    // monitor's 240 Hz while music played (~11 % CPU). cava's noise_reduction smooths.
-                                    property real h: Math.max(width, cavaRow.height * shape * (root.cava[index] || 0) / 16)
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: parent.width; height: cb.h
-                                        radius: width / 2
-                                        opacity: root.cavaWanted ? 1 : 0.45
-                                        Behavior on opacity { NumberAnimation { duration: 400 } }
-                                        gradient: Gradient {
-                                            GradientStop { position: 0.0; color: cavaBox.tip }
-                                            GradientStop { position: 0.28; color: cavaBox.mid }
-                                            GradientStop { position: 0.5; color: cavaBox.core }
-                                            GradientStop { position: 0.72; color: cavaBox.mid }
-                                            GradientStop { position: 1.0; color: cavaBox.tip }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill: parent; anchors.margins: -Theme.s(6)
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Sys.script("music-menu.sh")   // a11y:ok the island / SUPER binds open it too
-                        }
-                    }
-                }
-            }
             Component {
                 id: modesC
                 Zone {
@@ -871,7 +792,7 @@ Scope {
                 Panel { visible: root.floating; anchors.fill: parent; padding: 0; fill: Qt.alpha(Theme.ink, 0.8) }
 
                 // everything but the panel's overshoot lines is cut at the bar's edge: the island's glow and cava's
-                // spilled past a floating / compact bar (2026-11-30)
+                // (now a plugin's) spilled past a floating / compact bar (2026-11-30)
                 Item {
                     id: clipBox
                     anchors.fill: parent
@@ -887,10 +808,13 @@ Scope {
                     y: root.vert ? root.pad : (parent.height - height) / 2
                     Repeater {
                         model: root.startMods
-                        Loader { id: ld; required property string modelData; visible: root.present(ld.modelData)
+                        Loader { id: ld; required property string modelData
+                                 // a plugin's item may set `away` (nothing to show now): the zone gives it no room
+                                 visible: root.present(ld.modelData) && !(item && item.away === true)
                                  sourceComponent: root.isPlug(modelData) ? null : bar.comp(modelData)
                                  source: root.isPlug(modelData) ? Plugins.url(modelData.slice(7)) : ""
-                                 onLoaded: if (root.isPlug(modelData) && item) item.halo = root.plugCtx }
+                                 BarCtx { id: ldc; pid: ld.modelData.slice(7) }
+                                 onLoaded: if (root.isPlug(modelData) && item) item.halo = ldc }
                     }
                 }
 
@@ -921,10 +845,13 @@ Scope {
                     y: root.vert ? parent.height - height - root.pad : (parent.height - height) / 2
                     Repeater {
                         model: root.endMods
-                        Loader { id: ld2; required property string modelData; visible: root.present(ld2.modelData)
+                        Loader { id: ld2; required property string modelData
+                                 // a plugin's item may set `away` (nothing to show now): the zone gives it no room
+                                 visible: root.present(ld2.modelData) && !(item && item.away === true)
                                  sourceComponent: root.isPlug(modelData) ? null : bar.comp(modelData)
                                  source: root.isPlug(modelData) ? Plugins.url(modelData.slice(7)) : ""
-                                 onLoaded: if (root.isPlug(modelData) && item) item.halo = root.plugCtx }
+                                 BarCtx { id: ld2c; pid: ld2.modelData.slice(7) }
+                                 onLoaded: if (root.isPlug(modelData) && item) item.halo = ld2c }
                     }
                 }
                 }
@@ -1127,7 +1054,7 @@ Scope {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: Sys.script(isl.mode === "music" ? "music-menu.sh" : "calendar-menu.sh")
+            onClicked: isl.mode === "music" ? root.openMusic() : Sys.script("calendar-menu.sh")
             onWheel: (w) => Sys.sh("pactl set-sink-volume @DEFAULT_SINK@ " + (w.angleDelta.y > 0 ? "+5%" : "-5%"))
         }
     }
@@ -1322,7 +1249,7 @@ Scope {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: Sys.script(vis.mode === "music" ? "music-menu.sh" : "calendar-menu.sh")
+            onClicked: vis.mode === "music" ? root.openMusic() : Sys.script("calendar-menu.sh")
             onWheel: (w) => Sys.sh("pactl set-sink-volume @DEFAULT_SINK@ " + (w.angleDelta.y > 0 ? "+5%" : "-5%"))
         }
     }

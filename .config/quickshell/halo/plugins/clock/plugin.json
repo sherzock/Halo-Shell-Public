@@ -1,0 +1,9 @@
+{
+  "name": "Clock",
+  "description": "the big clock and the date on the desktop",
+  "desktop": { "qml": "Clock.qml", "x": 64, "y": 92, "delay": 0, "lofiDim": 0.88 },
+  "settings": [
+    { "key": "date", "type": "bool", "default": true, "label": "The date under it" },
+    { "key": "seconds", "type": "bool", "default": false, "label": "Seconds" }
+  ]
+}

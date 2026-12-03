@@ -11,7 +11,7 @@ import html, os, shutil, subprocess, sys, datetime
 
 # name → (group, title, what it is, crop "WxH+X+Y" on 1920×1080 for the thumbnail or None)
 ITEMS = [
-    ("desktop", "Desktop", "Desktop", "clock, music, commits, notes — on an empty workspace", None),
+    ("desktop", "Desktop", "Desktop", "clock, now playing, commits (plugins), notes — on an empty workspace", None),
     ("launcher", "Launcher", "Launcher", "apps, files, calc, run, web — one field, prefixes", None),
     ("launcher-clip", "Launcher", "Clipboard", "history with search, images and pins", None),
     ("hub-today", "Hub", "Today", "agenda, weather, timer, quick toggles", "1280x720+320+0"),
@@ -27,7 +27,7 @@ ITEMS = [
     ("island-mode", "Island", "A mode", "focus, game, awake…", "560x90+680+0@center"),
     ("island-rec", "Island", "Recording", "", "560x90+680+0@center"),
     ("island-timer", "Island", "Timer", "", "560x90+680+0@center"),
-    ("music", "Screens", "Music", "player, waveform, 10-band EQ, lyrics", None),
+    ("music", "Screens", "Music", "player, waveform, 10-band EQ, lyrics — the visualizer plugin", None),
     ("privacy", "Screens", "Privacy", "DNS shield, ghost mode, clip guard, panic", None),
     ("power", "Screens", "Power", "lock, suspend, log out, reboot, shut down", None),
     ("overview", "Screens", "Overview", "every workspace, drag windows between them", None),

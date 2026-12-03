@@ -28,7 +28,7 @@ REQUIRED=(
   "magick imagemagick wallpapers and thumbnails"
   "ffmpeg ffmpeg wallpaper colours, recordings"
   "awww awww the photo wallpaper (awww-daemon)"
-  "cava cava the bar's sound bars"
+  "cava cava the visualizer plugin's sound bars"
   "xdg-user-dir xdg-user-dirs the Downloads / Pictures folders in your language"
   "fc-list fontconfig fonts"
 )

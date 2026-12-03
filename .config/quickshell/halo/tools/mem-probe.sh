@@ -41,7 +41,8 @@ probe() {   # probe LABEL SKIP OPEN(0|1) [ENV…]
       c() { quickshell ipc -c halo call "$@" >/dev/null 2>&1; sleep 0.8; }
       c onboard close; c welcome close
       c launcher open apps; c launcher close; for t in today control system wifi bt sound; do c hub goto $t; done; c hub close
-      for p in keys themes power privacy music overview; do c $p toggle x; c $p close; done
+      for p in keys themes power privacy overview; do c $p toggle x; c $p close; done
+      c plugin toggle visualizer x; c plugin close visualizer
       c settings open 1; c settings close; c notif toggleCenter; c notif closeCenter
       sleep 6
     fi
@@ -58,7 +59,7 @@ probe() {   # probe LABEL SKIP OPEN(0|1) [ENV…]
 read -r -a envs <<<"$extra"
 if [[ $mode == parts ]]; then
   probe "all parts" "" 0 "${envs[@]}"
-  for p in wallpaper bar notifications osd launcher hub desktop shelf power privacy music overview switcher; do
+  for p in wallpaper bar notifications osd launcher hub desktop shelf power privacy plugins overview switcher; do
     probe "without $p" "$p" 0 "${envs[@]}"
   done
 else

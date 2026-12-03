@@ -18,14 +18,16 @@
 // (settings-backend.sh apply keys → apply_binds()); the keys menu (Super+H) reads hyprctl, so it follows.
 // Also new: lite mode, sounds by kind, workspace slots / names, lock prompt / user name. The section area
 // scrolls (Keys is longer than the screen) and follows the chosen row.
-// Plugins (2026-12-03, 11th section, key -): every plugin of ~/.config/halo/plugins with its switch (bar ones are
-// also BAR MODULES rows, where they move), broken folders with the reason, open the folder / read it again.
+// Plugins (2026-12-03, 11th section, key -): the installed plugins with their switch (Del uninstalls one HALO
+// ships, after asking), HALO's plugins not installed with an install button, broken folders with the reason.
+// Each enabled plugin with settings adds its own section after it (plugin.json "settings", saved as
+// plugins.ID.KEY); off or uninstalled, the section and its keys are gone. Bar modules of plugins move in BAR MODULES.
 // Calendars (2026-11-30): Region → CALENDARS lists every calendar (⏎ / ← → show or hide it, Del removes an .ics
 // one after asking) and "Add a calendar" takes an iCal link: agenda-backend.py add-url downloads it first and
 // only keeps it if it is a calendar. The links stay in ~/.config/hypr/calendars.txt (private, never tracked).
 // The bar (2026-11-30): position, style, and BAR MODULES — every module of the bar in its order (start zone,
 // the island, end zone): ⏎ / ← → shows or hides it, Shift + ↑ ↓ (or the arrows beside it) moves it within its
-// zone. Saved in bar.start / bar.end / bar.hidden (cava keeps bar.cava). Notifications: the corner.
+// zone. Saved in bar.start / bar.end / bar.hidden (plugin modules too). Notifications: the corner.
 // 2026-12-02 (the last two that needed settings.json): Notifications → APPS, every app that has sent a
 // notification (notifications/Notifications.qml keeps their names in ~/.local/state/hypr-notifications/apps.json;
 // the history and the rules add theirs) with its mode normal / quiet / mute (← →), del forgets it; and
@@ -81,7 +83,17 @@ Scope {
     // ---------- settings.json + schema ----------
     readonly property string backend: Sys.scripts + "/settings-backend.sh"
     FileView { id: schemaFile; path: Sys.home + "/.config/hypr/settings.schema.json"; blockLoading: true; printErrors: false }
-    readonly property var schema: { try { return JSON.parse(schemaFile.text()).keys || {} } catch (e) { return {} } }
+    readonly property var baseSchema: { try { return JSON.parse(schemaFile.text()).keys || {} } catch (e) { return {} } }
+    // + each enabled plugin's settings (plugin.json) as plugins.ID.KEY (2026-12-03): they exist here only while
+    // the plugin is installed and on
+    readonly property var schema: {
+        const out = Object.assign({}, baseSchema)
+        for (const p of Plugins.list.filter(p => p.enabled))
+            for (const st of p.settings)
+                out["plugins." + p.id + "." + st.key] = { type: st.type === "bool" ? "bool" : st.type === "slider" ? "number" : "string",
+                    "default": st["default"], desc: st.label || st.key, enum: st.values, min: st.min, max: st.max, step: st.step }
+        return out
+    }
     FileView { id: cfgFile; path: Sys.home + "/.config/hypr/settings.json"; blockLoading: true; printErrors: false }
     property var cfg: { try { return JSON.parse(cfgFile.text()) } catch (e) { return {} } }
     function get(path) {
@@ -165,25 +177,21 @@ Scope {
     }
     // ---------- bar modules ----------
     readonly property var modLabels: ({ go: "[go] power menu", workspaces: "Workspaces", window: "Workspace and app name",
-        cava: "Audio visualizer", island: "Island · clock and events", modes: "Mode chips (game, focus…)",
+        island: "Island · clock and events", modes: "Mode chips (game, focus…)",
         volume: "A. Volume", battery: "B. Battery", notifications: "N. Notifications" })
-    readonly property var modZones: ({ start: ["go", "workspaces", "window", "cava"], end: ["modes", "volume", "battery", "notifications"] })
-    // plugins (2026-12-03, common/Plugins.qml): bar plugins are modules "plugin:ID"; one not placed in a zone yet
-    // shows at the end of the end zone, off — turning it on places it there
-    readonly property var barPlugs: Plugins.ofKind("bar").map(p => "plugin:" + p.id)
-    function optional(id) { return barPlugs.indexOf(id) >= 0 }
+    readonly property var modZones: ({ start: ["go", "workspaces", "window"], end: ["modes", "volume", "battery", "notifications"] })
+    // plugins (2026-12-03, common/Plugins.qml): an enabled plugin's bar module is "plugin:ID", in the same order
+    // the bar uses: where bar.start / bar.end put it, else at the end of the zone its plugin.json asks for
+    readonly property var plugMods: Plugins.on("bar").map(p => ({ id: "plugin:" + p.id, zone: p.bar.zone }))
     function placed(id) { return ["start", "end"].some(z => (get("bar." + z) || []).indexOf(id) >= 0) }
     function modOrder(z) {
         const raw = get("bar." + z)
-        const ok = id => modZones[z].indexOf(id) >= 0 || barPlugs.indexOf(id) >= 0
+        const ok = id => modZones[z].indexOf(id) >= 0 || plugMods.some(m => m.id === id)
         const want = Array.isArray(raw) ? raw.filter((id, i, a) => ok(id) && a.indexOf(id) === i) : []
         const rest = modZones[z].filter(id => want.indexOf(id) < 0)
-        return want.concat(rest).concat(z === "end" ? barPlugs.filter(id => !placed(id)) : [])
+        return want.concat(rest).concat(plugMods.filter(m => m.zone === z && !placed(m.id)).map(m => m.id))
     }
-    function modOn(id) {
-        if (optional(id) && !placed(id)) return false
-        return id === "cava" ? get("bar.cava") !== false : (get("bar.hidden") || []).indexOf(id) < 0
-    }
+    function modOn(id) { return (get("bar.hidden") || []).indexOf(id) < 0 }
     function modLabel(id) {
         if (!id.startsWith("plugin:")) return modLabels[id]
         const p = Plugins.find(id.slice(7)); return (p ? p.name : id.slice(7)) + " · plugin"
@@ -193,10 +201,6 @@ Scope {
         return modOrder("start").map(id => row(id, "start")).concat([row("island", "")]).concat(modOrder("end").map(id => row(id, "end")))
     }
     function toggleMod(r) {
-        if (r.mod === "cava") { set("bar.cava", !modOn("cava")); return }
-        if (optional(r.mod) && !placed(r.mod)) {   // not in a zone yet: place it at the end, shown
-            set("bar.end", modOrder("end")); set("bar.hidden", (get("bar.hidden") || []).filter(x => x !== r.mod)); return
-        }
         const h = (get("bar.hidden") || []).slice(), i = h.indexOf(r.mod)
         if (i < 0) h.push(r.mod); else h.splice(i, 1)
         set("bar.hidden", h)
@@ -249,40 +253,56 @@ Scope {
         const o = hubOrder()
         return o.map((id, i) => ({ w: "order", id: "hub:" + id, tab: id, label: hubLabels[id], pos: i }))
     }
-    function deskPlugRows() {
-        return Plugins.ofKind("desktop").map(p => ({ w: "toggle", id: "dplug:" + p.id, label: p.name + " · plugin",
-            val: () => (root.get("desktop.plugins") || []).indexOf(p.id) >= 0,
-            flip: () => { const l = (root.get("desktop.plugins") || []).filter(x => x !== p.id)
-                          root.set("desktop.plugins", (root.get("desktop.plugins") || []).indexOf(p.id) >= 0 ? l : l.concat([p.id])) } }))
+    // ---------- Plugins (2026-12-03, v2): installed ones on / off, HALO's not installed, broken folders ----------
+    // On / off = settings plugins.off (+ plugins.py sync: Hyprland's keys and rules follow); install / uninstall
+    // run plugins.py (a link to halo/plugins/ID; uninstalling forgets its settings and its place in the bar).
+    // Del on an installed one uninstalls it (asks); your own plugins aren't deleted from here.
+    function plugOn(id) { return (get("plugins.off") || []).indexOf(id) < 0 }
+    function flipPlug(id) {
+        const off = (get("plugins.off") || []).filter(x => x !== id)
+        set("plugins.off", plugOn(id) ? off.concat([id]) : off)
+        plugSyncT.restart()
     }
-    // ---------- Plugins (2026-12-03): every plugin in ~/.config/halo/plugins, on / off ----------
-    // A bar plugin on = placed in a zone and not hidden (the same thing as its BAR MODULES row, where it also
-    // moves); a desktop one = in desktop.plugins. Broken folders are listed with the reason, not loaded.
-    function barPlugOn(id) { return modOn("plugin:" + id) }
-    function plugRows(kind) {
-        const ps = Plugins.ofKind(kind)
-        if (!ps.length) return [{ w: "info", id: "noplug:" + kind, label: "None yet", value: () => "halo plugin new NAME" + (kind === "desktop" ? " --desktop" : "") }]
-        return ps.map(p => ({ w: "toggle", id: "plug:" + p.id, label: p.name, note: p.description || p.id,
-            val: () => kind === "bar" ? root.barPlugOn(p.id) : (root.get("desktop.plugins") || []).indexOf(p.id) >= 0,
-            flip: () => kind === "bar" ? root.toggleMod({ mod: "plugin:" + p.id })
-                                       : root.deskPlugRows().find(r => r.id === "dplug:" + p.id).flip() }))
+    Timer { id: plugSyncT; interval: 400; onTriggered: root.plugRun(["sync"], "") }
+    Proc {
+        id: plugP
+        part: "settings"
+        property string done: ""
+        onExited: (code) => { cfgFile.reload(); Plugins.rescan(); if (plugP.done) root.toast = code === 0 ? plugP.done : "that didn't work · halo plugin list" }
     }
+    function plugRun(args, done) {
+        if (plugP.running) return
+        plugP.done = done
+        plugP.command = ["python3", Sys.home + "/.config/quickshell/halo/tools/plugins.py"].concat(args)
+        plugP.running = true
+    }
+    function plugParts(p) { return ["bar", "desktop", "panel", "app"].filter(k => !!p[k]).join(" + ") }
     function plugCols() {
-        const tools = { label: "PLUGINS", rows: [
+        const inst = Plugins.list.length ? Plugins.list.map(p => ({ w: "toggle", id: "plug:" + p.id, plug: p.id, bundled: p.bundled,
+                label: p.name, note: plugParts(p) + (p.description ? " · " + p.description : ""),
+                val: () => root.plugOn(p.id), flip: () => root.flipPlug(p.id) }))
+            : [{ w: "info", id: "noplug", label: "None installed", value: () => "install one on the right" }]
+        const avail = Plugins.available.map(a => ({ w: "button", id: "avail:" + a.id, label: a.name, btn: "install",
+                act: () => root.plugRun(["install", a.id], a.name + " installed") }))
+        const tools = { label: "YOUR OWN", rows: [
             { w: "info", id: "plugdir", label: "Folder", value: () => "~/.config/halo/plugins" },
             { w: "button", id: "plugopen", label: "Open the folder", btn: "open", act: () => { Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/.config/halo/plugins\" && xdg-open \"$HOME/.config/halo/plugins\""]) } },
-            { w: "button", id: "plugscan", label: "Look again", btn: "rescan", act: () => { Plugins.rescan(); root.toast = "plugins read again" } },
-            { w: "info", id: "plugmem", label: "Memory", value: () => "only the ones on load · halo plugin cost" } ] }
+            { w: "button", id: "plugscan", label: "Look again", btn: "rescan", act: () => root.plugRun(["sync"], "plugins read again") },
+            { w: "info", id: "plugnew", label: "Start one", value: () => "halo plugin new NAME" } ] }
         const broken = Plugins.bad.length ? [{ label: "NOT LOADED", rows: Plugins.bad.map(b => ({ w: "info", id: "bad:" + b.id, label: b.id, value: () => b.error })) }] : []
-        // HALO's own pieces that work like plugins: switch them here too (2026-12-03)
-        const builtIn = { label: "BUILT IN", rows: [
-            { w: "toggle", id: "bi:cava", label: "Audio visualizer", note: "bar · opens the music panel", val: () => root.modOn("cava"), flip: () => root.toggleMod({ mod: "cava" }) },
-            { k: "desktop.clock", w: "toggle", label: "Clock", note: "desktop · time and date" },
-            { k: "desktop.playing", w: "toggle", label: "Synced lyrics", note: "desktop · song and lyrics" },
-            { k: "desktop.commits", w: "toggle", label: "GitHub commits", note: "desktop · contribution grid" } ] }
-        return [[builtIn, { label: "BAR", rows: plugRows("bar") }, { label: "DESKTOP", rows: plugRows("desktop") }],
-                [tools].concat(broken)]
+        return [[{ label: "INSTALLED · DEL UNINSTALLS", rows: inst }],
+                (avail.length ? [{ label: "FROM HALO", rows: avail }] : []).concat([tools]).concat(broken)]
     }
+    function uninstallPlug(r) {
+        if (!r.bundled) { toast = "your own plugin: delete its folder to remove it"; return }
+        ask("Uninstall " + r.label + "? Its settings go with it; you can install it again.", () => root.plugRun(["uninstall", r.plug], r.label + " uninstalled"))
+    }
+    // a section for each enabled plugin that has settings, after Plugins: the settings come and go with it
+    readonly property var plugSections: Plugins.list.filter(p => p.enabled && p.settings.length).map(p => ({
+        title: p.name, sub: "plugin · " + (p.description || p.id), plugin: p.id,
+        cols: [[{ label: "SETTINGS", rows: p.settings.map(st => ({ k: "plugins." + p.id + "." + st.key,
+            w: st.type === "bool" ? "toggle" : st.type, label: st.label || st.key, values: st.values, labels: st.labels, step: st.step,
+            fmt: st.unit ? (v => v + " " + st.unit) : undefined })) }]] }))
     function moveRow(r, dir) {   // shift ↑ ↓ / the arrows: true when it moved (the selection follows it)
         if (!r) return false
         if (r.w === "module") return moveMod(r, dir)
@@ -504,12 +524,9 @@ Scope {
                 { k: "startup.restore", w: "seg" },
                 { k: "ui.hub", w: "toggle" } ] },
              { label: "DESKTOP", rows: [
-                { k: "desktop.enabled", w: "toggle", label: "Desktop widgets (all)" },
-                { k: "desktop.clock", w: "toggle" },
-                { k: "desktop.playing", w: "toggle" },
+                { k: "desktop.enabled", w: "toggle", label: "Desktop widgets" },
                 { k: "desktop.notes", w: "toggle" },
-                { k: "desktop.commits", w: "toggle" },
-                { k: "shelf.downloads", w: "toggle" } ].concat(root.deskPlugRows()) },
+                { k: "shelf.downloads", w: "toggle" } ] },
              { label: "HUB", rows: [
                 { k: "hub.default", w: "seg", values: root.hubTabs, labels: { today: "today", control: "control", system: "system", wifi: "wi-fi", bt: "bt", sound: "sound" }, label: "Clock opens" } ].concat(root.hubRows()) }] ] },
         { title: "Apps", sub: "defaults, capture, clipboard", cols: [
@@ -568,9 +585,11 @@ Scope {
                 { w: "button", label: "Import settings", btn: "import…", act: () => Quickshell.execDetached(["bash", root.backend, "import"]) },
                 { w: "button", label: "Reset everything", btn: "reset…", danger: true, act: () => root.ask("Reset every setting to the HALO defaults? Your export stays.", () => Quickshell.execDetached(["bash", root.backend, "reset-all"])) } ] }] ] },
         { title: "Keys", sub: "every shortcut, your way", keys: true, cols: root.keyCols },
-        { title: "Plugins", sub: "your own modules and widgets", cols: root.plugCols() }
-    ]
+        { title: "Plugins", sub: "install, switch, uninstall", cols: root.plugCols() }
+    ].concat(plugSections)
     readonly property var cur: sections[sec]
+    // the section list's row pitch (mockup px): 40, tighter once plugin sections would reach the footer (2026-12-03)
+    readonly property real navStep: Math.min(40, 580 / Math.max(1, sections.length))
     // the rows of this section in key order (column 1 then column 2)
     readonly property var flat: { const out = []; for (const col of cur.cols) for (const g of col) for (const r of g.rows) out.push(r); return out }
     property string toast: ""
@@ -672,7 +691,7 @@ Scope {
                     Text { x: win.px(27); y: win.px(28); text: "[go]"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(20); font.letterSpacing: -win.px(20) * 0.04; color: Theme.glow }
                     Text { x: win.px(26); y: win.px(40); text: "SETTINGS"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(46); font.letterSpacing: -win.px(46) * 0.06; color: Theme.glow }
                     Rectangle {   // gliding selection
-                        x: win.px(17); y: win.px(118) + root.sec * win.px(40); width: win.px(236); height: win.px(41)
+                        x: win.px(17); y: win.px(118) + root.sec * win.px(root.navStep); width: win.px(236); height: win.px(root.navStep + 1)
                         color: Qt.alpha(Theme.peri, 0.14); border.width: 1; border.color: root.inRows ? Qt.alpha(Theme.lilac, 0.5) : Theme.lilac
                         Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
                     }
@@ -682,7 +701,7 @@ Scope {
                             id: nv
                             required property var modelData
                             required property int index
-                            x: win.px(17); y: win.px(118) + index * win.px(40); width: win.px(236); height: win.px(41)
+                            x: win.px(17); y: win.px(118) + index * win.px(root.navStep); width: win.px(236); height: win.px(root.navStep + 1)
                             Text { x: win.px(10); anchors.verticalCenter: parent.verticalCenter; text: String(nv.index + 1).padStart(2, "0"); font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted }
                             Text { x: win.px(38); anchors.verticalCenter: parent.verticalCenter; text: nv.modelData.title; font.family: Theme.display; font.weight: root.sec === nv.index ? Font.Bold : Font.Normal; font.pixelSize: win.px(16); font.letterSpacing: -win.px(16) * 0.03; color: Theme.glow }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.sec = nv.index; root.inRows = false; root.row = 0; keys.forceActiveFocus() } }
@@ -818,6 +837,7 @@ Scope {
                     else if (k === Qt.Key_Left) root.change(r, -1)
                     else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) root.press(r)
                     else if (k === Qt.Key_Delete && r && r.app !== undefined) root.forgetApp(r.app)
+                    else if (k === Qt.Key_Delete && r && r.plug !== undefined) root.uninstallPlug(r)
                     else if (k === Qt.Key_Delete && r && r.w === "cal" && r.cid !== "local")
                         root.ask("Remove the calendar " + r.label + "?", () => root.calRun(["remove-url", r.cid], "removed"))
                     else return

@@ -184,14 +184,18 @@ Scope {
         { title: "keyboard shortcuts", kw: "keys binds cheatsheet help", cmd: ws + "qs-menu.sh keys-menu" },
         { title: "overview", kw: "workspaces expose", cmd: ws + "qs-menu.sh overview" },
         { title: "system monitor", kw: "task manager cpu ram processes", cmd: ws + "qs-menu.sh sysmon-menu center" },
-        { title: "repo viewer", kw: "git branches merge conflicts graph commits", cmd: ht + "repo.sh" },
         { title: "setups", kw: "layouts workspaces code study gaming", cmd: ws + "setups-menu.sh" },
         { title: "privacy", kw: "camera mic dns shield", cmd: ws + "privacy-menu.sh" },
         { title: "restore last session", kw: "reopen apps previous", cmd: "python3 " + hs + "session.py restore" },
         { title: "restart the shell", kw: "halo reload quickshell", fn: "reload" },
         { title: "power menu", kw: "shutdown reboot restart log out", cmd: ws + "power-menu.sh" },
         { title: "suspend", kw: "sleep", cmd: "systemctl suspend" }
-    ]
+    ].concat(plugActions)
+    // plugins with an app (2026-12-03): one action each while installed and on (the repo viewer, the clicker…)
+    readonly property var plugActions: Plugins.on("app").map(p => ({ title: p.name.toLowerCase(), kw: "plugin " + p.description,
+                                                                    cmd: "python3 " + ht + "plugins.py run " + p.id }))
+    // ctrl+⏎ on a repo opens it in the repo plugin, when it is there
+    readonly property bool repoApp: Plugins.on("app").some(p => p.id === "repo")
     function doFn(fn) {
         if (fn === "dark" || fn === "light") { Theme.setMode(fn); run(ht + "apply-theme.sh " + fn) }   // HALO + the apps (HALO's apply-theme; the old one is gone, 2026-11-30)
         else if (fn === "dnd") Shared.notifRequest("toggleDnd")
@@ -397,7 +401,7 @@ Scope {
         if (!r || r.type === "none") return
         let close = true
         if (r.type === "file") run(alt ? "xdg-open " + q(r.dir ? r.path : r.path.replace(/\/[^/]*$/, "")) : "xdg-open " + q(r.path))
-        else if (r.type === "project") run(alt ? ht + "repo.sh " + q(r.path) : hs + "app.sh run --cwd " + q(r.path) + " nvim .")
+        else if (r.type === "project") run(alt && repoApp ? "python3 " + ht + "plugins.py run repo " + q(r.path) : hs + "app.sh run --cwd " + q(r.path) + " nvim .")
         else if (r.type === "zen") {
             const addr = r.tab && !alt ? zenWindowFor(r.title) : ""
             if (addr) Hyprland.dispatch(`hl.dsp.focus({window="address:${addr}"})`)
@@ -822,7 +826,7 @@ Scope {
             Text {
                 x: win.px(676); y: win.height - win.px(34) - height
                 text: root.mode === "clip" ? "↑↓ move · ⏎ copy · ⇧del remove · ctrl+z undo · esc clear"
-                    : ({ files: "⏎ open · ctrl+⏎ open the folder", projects: "⏎ nvim in kitty · ctrl+⏎ repo viewer",
+                    : ({ files: "⏎ open · ctrl+⏎ open the folder", projects: root.repoApp ? "⏎ nvim in kitty · ctrl+⏎ repo viewer" : "⏎ nvim in kitty",
                          zen: "⏎ jumps to the tab (or opens it)", glyphs: "⏎ types it · ctrl+⏎ only copies",
                          event: "⏎ adds it to the agenda" })[root.kind]
                       || (root.cur && root.cur.type === "app" ? "↑↓ move · ⏎ run · ctrl+f " + (root.cur.fav ? "unpin" : "pin") + " · ctrl+h " + (root.cur.hidden ? "show" : "hide") + " · esc clear"

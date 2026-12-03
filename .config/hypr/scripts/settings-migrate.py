@@ -20,7 +20,7 @@ import json
 import os
 import sys
 
-LATEST = 1
+LATEST = 2
 SETTINGS = os.path.expanduser("~/.config/hypr/settings.json")
 BACKUPS = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"),
                        "halo", "settings-backups")
@@ -80,7 +80,35 @@ def to_1(cfg):
     return []
 
 
-STEPS = {1: to_1}
+def to_2(cfg):
+    # v2 (2026-12-03): the cava module, the desktop clock, now playing and the commit grid became plugins
+    # (quickshell/halo/plugins; plugins.py migrate installs them). Their on/off switches move to plugins.off, the
+    # cava module's place in the bar becomes the visualizer plugin's, desktop.plugins (v1 plugins) goes.
+    notes, off = [], []
+    bar, desk = cfg.get("bar"), cfg.get("desktop")
+    if isinstance(bar, dict):
+        if bar.get("cava") is False:
+            off.append("visualizer")
+        for z in ("start", "end", "hidden"):
+            if isinstance(bar.get(z), list) and "cava" in bar[z]:
+                bar[z] = ["plugin:visualizer" if x == "cava" else x for x in bar[z]]
+                notes.append(f"bar.{z}: cava → plugin:visualizer")
+        notes += drop(cfg, "bar.cava", "the visualizer plugin")
+    if isinstance(desk, dict):
+        for key, pid in (("commits", "commits"), ("clock", "clock"), ("playing", "nowplaying")):
+            if desk.get(key) is False:
+                off.append(pid)
+            notes += drop(cfg, "desktop." + key, f"the {pid} plugin")
+        notes += drop(cfg, "desktop.plugins", "plugins switch in Settings → Plugins now")
+    if off:
+        pl = cfg.setdefault("plugins", {}) if isinstance(cfg.get("plugins", {}), dict) else {}
+        cfg["plugins"] = pl
+        pl["off"] = sorted(set((pl.get("off") if isinstance(pl.get("off"), list) else []) + off))
+        notes.append("plugins.off: " + ", ".join(sorted(set(off))))
+    return notes
+
+
+STEPS = {1: to_1, 2: to_2}
 
 
 def migrate(cfg):

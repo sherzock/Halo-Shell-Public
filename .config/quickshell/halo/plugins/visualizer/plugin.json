@@ -1,0 +1,12 @@
+{
+  "name": "Audio visualizer",
+  "description": "cava in the bar; it opens the music panel",
+  "bar": { "qml": "Bar.qml", "zone": "start" },
+  "panel": { "qml": "Panel.qml", "layer": "plugin-visualizer" },
+  "handles": ["island-music"],
+  "settings": [
+    { "key": "glow", "type": "bool", "default": true, "label": "Glow that breathes with the music" },
+    { "key": "idle", "type": "seg", "default": "dots", "values": ["dots", "hide"],
+      "labels": { "dots": "dim dots", "hide": "hidden" }, "label": "When nothing plays" }
+  ]
+}

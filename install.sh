@@ -92,6 +92,10 @@ else run sh -c "echo '{}' > \"\$HOME/.config/hypr/settings.json\""; echo "  sett
 # an older HALO's settings.json moves to this version's format (a copy goes to ~/.local/state/halo/settings-backups)
 if ((DRY)); then python3 "$REPO/.config/hypr/scripts/settings-migrate.py" --check "$HOME/.config/hypr/settings.json" | sed 's/^/  would migrate: /'
 else python3 "$HOME/.config/hypr/scripts/settings-migrate.py" | sed 's/^/  /'; fi
+# plugins (2026-12-03): the ones HALO installs by default (clock, now playing, commits, the visualizer, the repo
+# viewer), once; links in ~/.config/halo/plugins, so they update with HALO. Then halo plugin list / Settings → Plugins.
+if ((DRY)); then echo "  would install the default plugins (if this is the first time)"
+else python3 "$HOME/.config/quickshell/halo/tools/plugins.py" migrate && echo "  plugins: $(ls "$HOME/.config/halo/plugins" 2>/dev/null | paste -sd' ')"; fi
 
 echo; echo "== 4. commands and fonts"
 run mkdir -p "$HOME/.local/bin" "$HOME/.local/share/fonts/halo"

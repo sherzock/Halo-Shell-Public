@@ -47,7 +47,7 @@ for t in today control system sound; do ipc hub goto "$t"; [[ $t == system ]] &&
 close_all 0.8
 
 # 5. music + lyrics
-ipc music toggle ""; sleep 4.5; close_all 0.8
+ipc plugin toggle visualizer ""; sleep 4.5; close_all 0.8
 
 # 6. notifications
 for i in 2 4 0; do ipc notif demoPop "$i"; sleep 0.9; done
@@ -73,7 +73,7 @@ HALO_MODE=light "$HS/startpage.py" >/dev/null 2>&1
 sleep 1.5
 ipc hub goto today; sleep 2.4; close_all 0.6
 ipc launcher open apps; sleep 1; type_query "term"; sleep 1.4; close_all 0.6
-ipc music toggle ""; sleep 3; close_all 0.6
+ipc plugin toggle visualizer ""; sleep 3; close_all 0.6
 zen_startpage; sleep 4; zen_close
 
 # 10. lock → "welcome back."

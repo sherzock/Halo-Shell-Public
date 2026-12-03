@@ -446,6 +446,31 @@ apply_settings()
 -- editable) for the Settings panel; the keys menu (Super+H) reads `hyprctl binds`, so it shows the change.
 local mainMod = "$MOD"
 local bind_list, bind_live = {}, {}
+-- Plugins (2026-12-03): ~/.config/hypr/plugins.lua, written by quickshell/halo/tools/plugins.py sync from the
+-- installed + enabled HALO plugins: their keys (bound here like ours, editable in Settings → Keys), their window
+-- rules and their panels' layers (closed on a click outside, below). apply_plugins() reads it again (plugins.py
+-- runs `hyprctl eval 'apply_plugins()'` after any change); an uninstalled plugin leaves nothing bound.
+local plugin_cfg = { binds = {}, rules = {}, layers = {} }
+local function load_plugins()
+    local ok, t = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/plugins.lua")
+    plugin_cfg = { binds = {}, rules = {}, layers = {} }
+    if ok and type(t) == "table" then
+        for _, k in ipairs({ "binds", "rules", "layers" }) do
+            if type(t[k]) == "table" then plugin_cfg[k] = t[k] end
+        end
+    end
+end
+load_plugins()
+local function all_binds()
+    local all = {}
+    for _, b in ipairs(bind_list) do all[#all + 1] = b end
+    for _, b in ipairs(plugin_cfg.binds) do
+        if type(b.keys) == "string" and type(b.cmd) == "string" and type(b.desc) == "string" then
+            all[#all + 1] = { keys = b.keys, action = hl.dsp.exec_cmd(b.cmd), opts = { desc = b.desc } }
+        end
+    end
+    return all
+end
 local FIXED = { ["Privacy: Panic (mute mic, unplug camera, wipe clipboard, lock)"] = true }
 local function bind(keys, action, opts)
     bind_list[#bind_list + 1] = { keys = keys, action = action, opts = opts or {} }
@@ -457,14 +482,15 @@ function apply_binds()
     local mod = k.mod == "ALT" and "ALT" or "SUPER"
     local over = type(k.binds) == "table" and k.binds or {}
     local count = {}
-    for _, b in ipairs(bind_list) do
+    local list = all_binds()
+    for _, b in ipairs(list) do
         local d = b.opts.desc
         if d then count[d] = (count[d] or 0) + 1 end
     end
     for _, h in ipairs(bind_live) do pcall(function() h:remove() end) end
     bind_live = {}
     local out = {}
-    for _, b in ipairs(bind_list) do
+    for _, b in ipairs(list) do
         local d = b.opts.desc
         local default = b.keys:gsub("%$MOD", mod)
         local editable = d ~= nil and count[d] == 1 and not FIXED[d]
@@ -595,7 +621,6 @@ bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true,
 bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("~/.config/hypr/scripts/theme-center.sh"), { desc = "System: Themes and wallpapers" })
 -- System settings panel (screen, windows, input, power, notifications, bar)
 bind(mainMod .. " + I", hl.dsp.exec_cmd("~/.config/waybar/scripts/settings-menu.sh"), { desc = "System: Settings" })
-bind(mainMod .. " + K", hl.dsp.exec_cmd("~/.config/quickshell/halo/tools/repo.sh"), { desc = "Tools: Repo viewer (repo of the focused terminal)" })
 -- Control centre: toggles, volume, brightness, music and battery in one panel (quickshell/control-menu)
 bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.config/waybar/scripts/control-menu.sh"), { desc = "System: Control center" })
 bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("quickshell ipc -c halo call notif reply"), { desc = "Notifications: Reply to latest message" })
@@ -738,15 +763,6 @@ hl.window_rule({
     center = true,
 })
 
--- Repo viewer (Super+K, quickshell/repo, scripts/repo.sh): floating and large, centred
-hl.window_rule({
-    name   = "repo-viewer",
-    match  = { class = "^(org.quickshell)$", title = "^(Repo( — .*)?)$" },
-    float  = true,
-    size   = "1760 1060",
-    center = true,
-})
-
 -- Pinned screenshot (Pin button of the screenshot notice, halo/capture/Pin.qml): floating, on every
 -- workspace, opaque and bottom right
 hl.window_rule({
@@ -834,7 +850,7 @@ hl.layer_rule({ name = "anim-osd",   match = { namespace = "^osd$" },           
 hl.layer_rule({ name = "anim-overview", match = { namespace = "^overview$" },     animation = "fade" })
 -- Drawer panels: they come out from under the bar animating themselves (common/DropPanel.qml);
 -- Hyprland only fades the layer (with slide top they went through the translucent bar)
-hl.layer_rule({ name = "anim-drop", match = { namespace = "^((music|wifi|bt|audio|battery|calendar|power|keys|sysmon|privacy|setups|control)-menu|hub)$" }, animation = "fade" })
+hl.layer_rule({ name = "anim-drop", match = { namespace = "^((wifi|bt|audio|battery|calendar|power|keys|sysmon|privacy|setups|control)-menu|hub|plugin-[a-z0-9-]+)$" }, animation = "fade" })
 hl.layer_rule({ name = "anim-welcome", match = { namespace = "^welcome-menu$" },  animation = "popin 90%" })   -- centred: doesn't drop from the top
 -- Screensaver (scripts/screensaver.sh): above the bar (lower order = higher), no entry animation (it does its own fade)
 hl.layer_rule({ name = "screensaver", match = { namespace = "^(screensaver|boot-intro)$" }, order = -20, no_anim = true })
@@ -877,7 +893,7 @@ end)
 -- it is still the same process: that way the menu's own module closes it (without reopening it)
 -- and the new menu that another module opens isn't killed.
 -- Quickshell panels: the layer's namespace is the name of its config (quickshell -n -c NAME)
-local qs_panels = { "window-switcher", "theme-center", "music-menu", "wifi-menu", "bt-menu",
+local qs_panels = { "window-switcher", "theme-center", "wifi-menu", "bt-menu",
                     "audio-menu", "battery-menu", "calendar-menu", "power-menu", "settings-menu", "keys-menu",
                     "welcome-menu", "sysmon-menu", "privacy-menu", "setups-menu", "control-menu", "hub" }
 local menus = {
@@ -888,9 +904,9 @@ local menus = {
                 -- never by killing its process (bar_close: what happens if the click lands on the bar)
                 { namespace = "notifications-menu", close = "quickshell ipc -c halo call notif closeCenter",
                   bar_close = "sh -c 'sleep 0.3; quickshell ipc -c halo call notif closeCenter'" } }
--- Drawer panels (common/DropPanel.qml and music-menu): asked through IPC to slide up under the bar
+-- Drawer panels (common/DropPanel.qml): asked through IPC to slide up under the bar
 -- before leaving; if they don't answer, pkill as always
-local drawer_panels = { ["music-menu"] = true, ["wifi-menu"] = true, ["bt-menu"] = true, ["audio-menu"] = true,
+local drawer_panels = { ["wifi-menu"] = true, ["bt-menu"] = true, ["audio-menu"] = true,
                         ["battery-menu"] = true, ["calendar-menu"] = true, ["power-menu"] = true, ["keys-menu"] = true,
                         ["sysmon-menu"] = true, ["privacy-menu"] = true, ["setups-menu"] = true,
                         ["control-menu"] = true, ["hub"] = true }
@@ -898,7 +914,7 @@ local drawer_panels = { ["music-menu"] = true, ["wifi-menu"] = true, ["bt-menu"]
 -- IPC: their layer's pid is the whole shell, so the pid-kill below must never see them. If rice isn't
 -- running the same panel runs alone (quickshell -c NAME, target "panel") and the fallbacks apply.
 -- HALO (2026-11-25): same namespaces, IPC on -c halo; privacy and settings are parts too now.
-local rice_parts = { ["hub"] = "hub", ["music-menu"] = "music", ["power-menu"] = "power", ["keys-menu"] = "keys",
+local rice_parts = { ["hub"] = "hub", ["power-menu"] = "power", ["keys-menu"] = "keys",
                      ["setups-menu"] = "setups", ["welcome-menu"] = "welcome", ["theme-center"] = "themes",
                      ["window-switcher"] = "switcher", ["privacy-menu"] = "privacy", ["settings-menu"] = "settings" }
 for _, n in ipairs(qs_panels) do
@@ -929,13 +945,27 @@ local function panel_rect(ns, l)
     if not top or not h then return l end
     return { x = l.x, y = l.y + top, w = l.w, h = h }
 end
+-- plugin panels (plugins.lua layers): closed through the shell's "plugin" IPC, like the parts
+local plugin_menus = {}
+local function plugin_menu_list()
+    plugin_menus = {}
+    for _, l in ipairs(plugin_cfg.layers) do
+        if type(l.namespace) == "string" and type(l.close) == "string" then
+            plugin_menus[#plugin_menus + 1] = { namespace = l.namespace, close = l.close, bar_close = "sh -c \"sleep 0.25; " .. l.close .. "\"" }
+        end
+    end
+end
+plugin_menu_list()
 local function close_menus_on_outside_click()
     local p = hl.get_cursor_pos()
     if not p then return end
     local on_bar = false
     for _, l in ipairs(hl.get_layers({ namespace = "bar" })) do if inside(p, l) then on_bar = true end end
     local pids = {}
-    for _, m in ipairs(menus) do
+    local all = {}
+    for _, m in ipairs(menus) do all[#all + 1] = m end
+    for _, m in ipairs(plugin_menus) do all[#all + 1] = m end
+    for _, m in ipairs(all) do
         local layers = hl.get_layers({ namespace = m.namespace })
         local hit = false
         for _, l in ipairs(layers) do if inside(p, panel_rect(m.namespace, l)) then hit = true end end
@@ -953,3 +983,36 @@ local function close_menus_on_outside_click()
 end
 hl.bind("mouse:272", close_menus_on_outside_click, { non_consuming = true })
 hl.bind("mouse:273", close_menus_on_outside_click, { non_consuming = true })
+
+-- Plugins (2026-12-03, see load_plugins above): read plugins.lua again and apply it — keys, window rules (each
+-- one named plugin-ID-N; a rule of a plugin that is gone is switched off), the panels closed on a click outside
+local plugin_rules = {}
+local function apply_plugin_rules()
+    local want = {}
+    for _, r in ipairs(plugin_cfg.rules) do
+        if type(r.name) == "string" and type(r.title) == "string" then
+            want[r.name] = true
+            if plugin_rules[r.name] then
+                pcall(function() plugin_rules[r.name]:set_enabled(true) end)
+            else
+                local spec = { name = r.name, match = { title = r.title } }
+                if type(r.class) == "string" then spec.match.class = r.class end
+                if r.float then spec.float = true end
+                if r.center then spec.center = true end
+                if type(r.size) == "string" then spec.size = r.size end
+                local ok, h = pcall(hl.window_rule, spec)
+                if ok and h then plugin_rules[r.name] = h end
+            end
+        end
+    end
+    for name, h in pairs(plugin_rules) do
+        if not want[name] then pcall(function() h:set_enabled(false) end) end
+    end
+end
+apply_plugin_rules()
+function apply_plugins()
+    load_plugins()
+    apply_plugin_rules()
+    plugin_menu_list()
+    apply_binds()
+end

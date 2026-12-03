@@ -74,6 +74,9 @@ def validate(path):
     errors, warnings = [], []
     for key, v in flatten(cfg, schema=keys).items():
         s = keys.get(key)
+        # plugins.ID.KEY (2026-12-03): a plugin's own settings, declared in its plugin.json (tools/plugins.py checks it)
+        if s is None and key.startswith("plugins.") and key.count(".") >= 2:
+            continue
         if s is None:
             near = difflib.get_close_matches(key, keys, n=1, cutoff=0.75)
             errors.append(f"{key}: unknown key" + (f" (did you mean {near[0]}?)" if near else ""))
