@@ -11,7 +11,9 @@
   plugins.py json                   what the shell reads (common/Plugins.qml)
   plugins.py sync                   rewrite ~/.config/hypr/plugins.lua (keys, window rules, panels) and tell
                                     Hyprland and the shell; every command above that changes something runs it
-  plugins.py migrate                once per user (startup.sh): the pieces that became plugins get installed
+  plugins.py migrate [--only A,B]   once per user (startup.sh): the pieces that became plugins get installed;
+                                    --only (install.sh's chooser): just those, "" = none
+  plugins.py shipped                id, default 1/0, name, description of each plugin HALO ships (tab-separated)
 
 A plugin is a folder ~/.config/halo/plugins/ID/ (lowercase id) with plugin.json and its files. Everything a
 plugin adds lives there and goes when it is uninstalled or off: nothing of it stays in the shell.
@@ -425,13 +427,20 @@ def cmd_cost(_):
         subprocess.run([probe, "--label", label] + (["--env", env] if env else []))
 
 
-def cmd_migrate(_):
+def cmd_migrate(args):
     """once per user: install the default plugins (the pieces that were part of the shell until 2026-12-03). Their
-    settings (cava's place in the bar, what was switched off) are moved by hypr/scripts/settings-migrate.py v2."""
+    settings (cava's place in the bar, what was switched off) are moved by hypr/scripts/settings-migrate.py v2.
+    --only A,B (2026-12-03, install.sh): the ones the person picked instead of the defaults"""
     mark = os.path.join(STATE, "plugins-migrated")
     if os.path.exists(mark):
         return
-    for pid in DEFAULTS:
+    pick = DEFAULTS
+    if args[:1] == ["--only"]:
+        pick = [x for x in (args[1] if len(args) > 1 else "").split(",") if x]
+        bad = [x for x in pick if x not in shipped()]
+        if bad:
+            die(f"HALO doesn't ship {', '.join(bad)} (plugins.py shipped)")
+    for pid in pick:
         if os.path.isdir(os.path.join(SHIPPED, pid)) and not os.path.lexists(os.path.join(DIR, pid)):
             install(pid, quiet=True)
     os.makedirs(STATE, exist_ok=True)
@@ -439,10 +448,15 @@ def cmd_migrate(_):
     sync()
 
 
+def cmd_shipped(_):
+    for k, m in shipped().items():
+        print("\t".join([k, "1" if k in DEFAULTS else "0", m["name"], m["description"] or ""]))
+
+
 def main():
     cmds = {"json": cmd_json, "list": cmd_list, "install": cmd_install, "uninstall": cmd_uninstall,
             "enable": cmd_enable, "disable": lambda a: cmd_enable(a, False), "new": cmd_new, "run": cmd_run,
-            "cost": cmd_cost, "sync": lambda a: sync(), "migrate": cmd_migrate}
+            "cost": cmd_cost, "sync": lambda a: sync(), "migrate": cmd_migrate, "shipped": cmd_shipped}
     a = sys.argv[1:]
     if not a or a[0] not in cmds:
         print(__doc__.split("\n\n")[0] + "\n" + __doc__.split("\n\n")[1])

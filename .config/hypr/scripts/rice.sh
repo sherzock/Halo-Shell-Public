@@ -84,6 +84,19 @@ for it in ET.fromstring(sys.stdin.read()).iter("item"):
 }
 
 update() {
+  # not Arch (2026-12-03): no pacman caches to roll back from — the distro's own upgrade, shown first, then the checks
+  . "$HOME/.config/quickshell/halo/tools/distro.sh"; halo_distro
+  if [[ $PM != pacman ]]; then
+    [[ -n $PM_UPGRADE ]] || { warn "don't know how to update $DISTRO_NAME: use its package manager"; return 1; }
+    say "$DISTRO_NAME: $PM_UPGRADE   (rice rollback works on Arch only)"
+    bash -c "$PM_UPGRADE" || return 1
+    "$HERE/rice-doctor.sh" || true
+    return 0
+  fi
+  # the AUR helper there is (yay, else paru), else plain pacman
+  local helper=(sudo pacman -Syu) aurq=(true)
+  if command -v yay >/dev/null; then helper=(yay -Syu); aurq=(yay -Qua)
+  elif command -v paru >/dev/null; then helper=(paru -Syu); aurq=(paru -Qua); fi
   local snap=1
   [[ ${1:-} == --no-snapshot ]] && snap=0
   mkdir -p "$UPD"
@@ -92,7 +105,7 @@ update() {
 
   head_ "1/5  Pending"
   local repo aur
-  repo=$(checkupdates 2>/dev/null); aur=$( { yay -Qua 2>/dev/null || true; } )
+  repo=$(checkupdates 2>/dev/null); aur=$( { "${aurq[@]}" 2>/dev/null || true; } )
   if [[ -z $repo && -z $aur ]]; then say "  ${G}✓${N} up to date"; return 0; fi
   [[ -n $repo ]] && printf '%s\n' "$repo" | sed 's/^/  /'
   [[ -n $aur ]] && printf '%s\n' "$aur" | sed 's/^/  AUR /'
@@ -131,7 +144,7 @@ update() {
 
   head_ "4/5  Upgrade"
   local t0; t0=$(date +%s)
-  yay -Syu
+  "${helper[@]}"
   local rc=$?
   pacman -Q > "$dir/after.txt"
   # name old new (new "-" = removed, old "-" = newly installed)
@@ -184,6 +197,7 @@ cached() {
 }
 
 rollback() {
+  command -v pacman >/dev/null || { warn "rollback needs pacman's package cache (Arch); use your distro's own tools"; return 1; }
   local dry=0; [[ ${1:-} == --dry-run ]] && { dry=1; shift; }
   local id="${1:-$(ls -1 "$UPD" 2>/dev/null | tail -1)}"
   local dir="$UPD/$id"

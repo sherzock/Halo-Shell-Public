@@ -6,7 +6,8 @@
 #   apply idle     → rewrites ~/.config/hypr/hypridle.conf with the times and restarts hypridle
 #   apply night    → re-applies the night light (temperature) if it's on
 #   info           → JSON with machine data (system, CPU, memory, disk, packages)
-#   updates        → number of pending updates (checkupdates + AUR with yay)
+#   updates        → number of pending updates: {repo, aur, tool} (2026-12-03: any distro, tools/distro.sh —
+#                    tool = pacman / dnf / zypper / apt…; repo -1 = this one can't be counted)
 #   brightness [N] → current brightness in % (or set it to N %)
 #   profile [P]    → current power profile (or set it: power-saver / balanced / performance)
 #   nightlight     → on/off
@@ -20,6 +21,8 @@
 #   import         → picks a .json with zenity, validates it and makes it settings.json (and applies everything)
 #   reset-all      → empty settings.json (everything at its default) and applies everything; saves an export first
 set -uo pipefail
+# shellcheck source=../tools/distro.sh
+. "$(dirname "$(readlink -f "$0")")/../tools/distro.sh"; halo_distro
 HYPR="$HOME/.config/hypr"
 JSON="$HYPR/settings.json"
 
@@ -121,7 +124,7 @@ info() {
     --arg cpu "$(awk -F': ' '/model name/{print $2; exit}' /proc/cpuinfo | sed 's/([^)]*)//g; s/  */ /g')" \
     --arg gpu "$(lspci 2>/dev/null | sed -n 's/.*\(VGA\|3D\)[^:]*: //p' | sed 's/Corporation //; s/ (rev .*//' | grep -v " Device " | paste -sd '|' -)" \
     --arg hypr "$(hyprctl version -j 2>/dev/null | jq -r '.tag // .version // ""')" \
-    --arg pkgs "$(pacman -Qq | wc -l)" \
+    --arg pkgs "$(halo_pkg_count)" \
     --argjson memTotal "${mem[0]:-0}" --argjson memUsed "${mem[1]:-0}" \
     --argjson diskTotal "${disk[0]:-0}" --argjson diskUsed "${disk[1]:-0}" \
     '{host: $host, os: $os, kernel: $kernel, uptime: $uptime, cpu: $cpu, gpu: ($gpu | split("|")),
@@ -130,11 +133,11 @@ info() {
 }
 
 updates() {
-  local repo aur
-  repo="$(checkupdates 2>/dev/null | wc -l)"
+  local repo tool aur=0
+  read -r repo tool < <(halo_updates)
   # yay -Qua exits with 1 when there's nothing; with pipefail that added an extra "0" (invalid JSON)
-  aur=0; command -v yay >/dev/null && aur="$( { yay -Qua 2>/dev/null || true; } | wc -l)"
-  jq -cn --argjson r "$repo" --argjson a "$aur" '{repo: $r, aur: $a}'
+  [[ $tool == pacman ]] && command -v yay >/dev/null && aur="$( { yay -Qua 2>/dev/null || true; } | wc -l)"
+  jq -cn --argjson r "${repo:--1}" --argjson a "$aur" --arg t "$tool" '{repo: $r, aur: $a, tool: $t}'
 }
 
 case "${1:-}" in

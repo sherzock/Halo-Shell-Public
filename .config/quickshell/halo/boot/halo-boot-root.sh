@@ -54,7 +54,7 @@ initramfs() {
     else echo "plymouth: no mkinitcpio / dracut found — rebuild the initramfs yourself" >&2; fi
 }
 if [[ $what == plymouth || $what == all ]] && ! command -v plymouth-set-default-theme >/dev/null; then
-    echo "plymouth: not installed — skipped (pacman -S plymouth to have the boot animation)"
+    echo "plymouth: not installed — skipped (install the plymouth package to have the boot animation)"
 elif [[ $what == plymouth || $what == all ]]; then
     D=/usr/share/plymouth/themes/halo
     copy "$SRC/plymouth" "$D" '^h[0-9]+\.png$|^halo\.script$'

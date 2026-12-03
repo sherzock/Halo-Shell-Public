@@ -8,7 +8,7 @@
 # Usage: sudo ~/.config/hypr/scripts/privacy-root-setup.sh [--shield-off | --remove]
 #   --remove      (2026-11-30, uninstall.sh) normal DNS, camera connected, the previous host name,
 #                 dnscrypt-proxy stopped with its original config; removes the helper, sudoers and the drop-in. The
-#                 packages (mat2, dnscrypt-proxy) stay: pacman -Rns them if you don't want them
+#                 packages (mat2, dnscrypt-proxy) stay: remove them with your package manager if unwanted
 #   --shield-off  installs everything but leaves the system DNS as it was (arch-restore/install.sh: on a
 #                 fresh install it's turned on later from the privacy menu, Super+O)
 set -euo pipefail
@@ -34,11 +34,21 @@ if [[ ${1:-} == --remove ]]; then
   rmdir /etc/systemd/system/dnscrypt-proxy.service.d 2>/dev/null || true
   systemctl daemon-reload
   rm -f "$HELPER" "$SUDOERS"; rm -rf /var/lib/hypr-privacy
-  echo "privacy root parts removed (mat2 and dnscrypt-proxy stay installed: pacman -Rns them if unwanted)"; exit 0
+  echo "privacy root parts removed (mat2 and dnscrypt-proxy stay installed: remove them with your package manager if unwanted)"; exit 0
 fi
 
 echo "==> Paquetes"
-pacman -S --needed --noconfirm mat2 dnscrypt-proxy
+# any distro (2026-12-03, tools/distro.sh): this one's package manager, without its "sudo " (this runs as root)
+# shellcheck source=/dev/null
+. "$(dirname "$(readlink -f "$0")")/../../quickshell/halo/tools/distro.sh"; halo_distro
+case $PM in
+  pacman) pacman -S --needed --noconfirm mat2 dnscrypt-proxy ;;
+  dnf)    dnf install -y mat2 dnscrypt-proxy ;;
+  zypper) zypper --non-interactive install mat2 dnscrypt-proxy ;;
+  apt)    apt-get install -y mat2 dnscrypt-proxy ;;
+  *)      command -v mat2 >/dev/null && command -v dnscrypt-proxy >/dev/null ||
+            { echo "install mat2 and dnscrypt-proxy with your package manager, then run this again"; exit 1; } ;;
+esac
 
 echo "==> Helper de root"
 install -o root -g root -m 755 "$BASE/scripts/privacy-helper-root.sh" "$HELPER"

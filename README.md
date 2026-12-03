@@ -222,7 +222,7 @@ Settings → Keys changes any shortcut, or makes Alt the main key.
 ## Dependencies
 
 All from Arch's official repos (`pacman -S`); `install.sh` checks them and prints the line
-for what is missing (`.config/quickshell/halo/tools/check-deps.sh --pacman`).
+for what is missing (`.config/quickshell/halo/tools/check-deps.sh --cmd`).
 
 **Required**
 
@@ -293,19 +293,44 @@ It needs the packages below; `./try.sh --fresh` starts over from a clean copy.
 > HALO was made on one Arch laptop and is now meant to work on others, laptops and desktops alike. Read the
 > scripts before you run them; the installer backs up everything it replaces.
 
-**1. Packages.** Hyprland 0.57 or newer (the config is Lua) and Quickshell, both in Arch's `extra` repo.
-The installer checks the rest and prints the `pacman` line for what's missing; to see it first:
+**1. Packages.** Hyprland 0.57 or newer (the config is Lua), Quickshell and systemd. The installer checks
+the rest and prints the install line for your distro; with `--deps` (or a yes when it asks) it runs it. To see
+it first:
 
 ```sh
 git clone <this repo's URL> ~/halo-src && cd ~/halo-src
-.config/quickshell/halo/tools/check-deps.sh --pacman
+.config/quickshell/halo/tools/check-deps.sh --cmd
 ```
+
+| Distro | Packages |
+|---|---|
+| Arch, EndeavourOS, CachyOS, Manjaro | everything in the official repos (`pacman`) — where HALO is made and tested |
+| Fedora | `dnf`, by command path; Hyprland 0.57 from a Hyprland COPR, Quickshell in Fedora 44+ (or its COPR), `awww` from source |
+| openSUSE Tumbleweed | `zypper`, by command path; Quickshell from OBS `home:AvengeMedia:danklinux` |
+| Debian, Ubuntu | no Hyprland 0.57 in their repos yet: it has to be built from source; the rest by `apt` |
+| Void, Artix, Gentoo with OpenRC | not supported: HALO's shell and helpers are systemd user services |
+| NixOS | the packages through your configuration; `install.sh` only copies files |
+
+Only Arch has been tried; the rest follow from each distro's packages — reports are welcome.
 
 Optional extras: `swh-plugins` (a limiter for the equaliser), `proton-vpn-gtk-app` (ghost mode),
 `zen-browser-bin` from the AUR (the default browser; any browser works, Settings → Apps).
 
-**2. Run the installer.** `./install.sh --dry-run` shows what it would do; `./install.sh` does it. It never uses
-sudo. What it changes in your home:
+**2. Run the installer.** `./install.sh --dry-run` shows what it would do; `./install.sh` does it, asking a few
+things on the way: whether to install missing packages (the only time it uses sudo) and which plugins you want —
+all optional, numbers to switch them, Enter to go on:
+
+```
+    1 [ ] clicker     Autoclicker — clicks for you, only in the window you allow
+    2 [x] clock       Clock — the big clock and the date on the desktop
+    …
+```
+
+First it looks at the machine and only warns: the distro, the GPUs (NVIDIA without modesetting, nouveau),
+laptop or desktop, a missing Hyprland entry for the login screen, another bar or notification daemon enabled
+as a user service. Options: `--yes` (no questions: default plugins), `--deps` / `--deps=all` (install the
+missing packages, the optional ones too), `--plugins=clock,repo` (or `default`, `all`, `none`), `--force`.
+Everything it prints is also kept in `~/.local/state/halo/install.log`. What it changes in your home:
 
 - the files of this repo, at the same paths (`~/.config/hypr`, `~/.config/quickshell/halo`,
   `~/.config/quickshell/halo/backends`, `~/.config/systemd/user`, a few app themes);
@@ -350,7 +375,11 @@ only where GRUB is used (systemd-boot has no themes), Plymouth's initramfs is re
 **Desktops:** brightness keys dim the monitor itself over DDC/CI with `ddcutil` (Settings → Display →
 Brightness: auto picks it when there is no laptop backlight). It needs the `i2c-dev` module once:
 `echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf && sudo modprobe i2c-dev`.
-**NVIDIA:** on a laptop or desktop with two GPUs, the shell loads only Mesa's EGL when every screen is on the
+**GPUs:** NVIDIA, AMD and Intel all work; the system panel shows the NVIDIA or AMD card's load, temperature and
+memory, and only "integrated" for Intel (it has no load counter without root). With an NVIDIA card as the only
+GPU, `hyprland.lua` sets the variables Hyprland's wiki asks for (`LIBVA_DRIVER_NAME`, `__GLX_VENDOR_LIBRARY_NAME`,
+`NVD_BACKEND`; `HALO_NO_NVIDIA_ENV=1` skips it); NVIDIA's driver needs `nvidia_drm.modeset=1`, the installer
+says so if it's off. On a laptop or desktop with two GPUs, the shell loads only Mesa's EGL when every screen is on the
 Intel / AMD GPU (it saves memory; `tools/qs-run.sh`). Screens on the NVIDIA card, or a crash right after start,
 keep the normal setup. To force either way: `HALO_EGL=default` or `HALO_EGL=mesa` in `~/.config/environment.d/halo.conf`.
 **Fingerprint:** with `fprintd` and a finger enrolled (`fprintd-enroll`), the lock also takes the fingerprint.
@@ -419,6 +448,8 @@ are very welcome:
 - several monitors, and desktops (brightness over DDC/CI)
 - fingerprint unlock
 - fan control on HP models other than the OMEN, and EndeavourOS / other Arch-based systems
+- Fedora, openSUSE, Debian / Ubuntu (the installer knows their package managers, nobody has run HALO there yet),
+  and a desktop whose only GPU is NVIDIA
 
 ## FAQ
 

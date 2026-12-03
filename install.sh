@@ -1,47 +1,133 @@
 #!/usr/bin/env bash
-# install.sh — puts HALO in your home. Read it before you run it; it never uses sudo.
+# install.sh — puts HALO in your home. Read it before you run it. It uses sudo only to install packages, and only
+# when you say so (--deps, or a yes when it asks).
 #
-#   ./install.sh             check the packages, back up what it would replace, copy HALO into ~
-#   ./install.sh --dry-run   only say what it would do
-#   ./install.sh --force     go on even if a required package is missing
+#   ./install.sh                  asks what it needs to (missing packages, which plugins), then installs
+#   ./install.sh --dry-run        only say what it would do
+#   ./install.sh --yes            no questions: the default plugins, packages only with --deps
+#   ./install.sh --deps[=all]     install the missing packages HALO needs with your package manager (sudo);
+#                                 =all: the optional ones too. Asks first, unless --yes.
+#   ./install.sh --plugins=LIST   which of HALO's plugins: ids with commas (clock,repo), default, all or none.
+#                                 On an update HALO's plugins become exactly that list.
+#   ./install.sh --force          go on even if something HALO needs is missing
 #
 # What it does, in order:
-#   1. tools/check-deps.sh: lists missing packages (and the pacman line to get them).
+#   0. Looks at this machine: the distro and its package manager (tools/distro.sh), the GPUs and NVIDIA's driver
+#      setup, laptop or desktop, systemd, a Hyprland entry at the login screen, other bars or notification
+#      daemons that would start beside HALO. It only warns; it changes nothing there.
+#   1. tools/check-deps.sh: missing packages, with the install line for your distro; runs it if you say so.
 #   2. Every file of this repo goes to the same path under ~. A file that is already there and differs is
 #      moved first to ~/halo-backup-DATE/ (same path), so nothing of yours is lost. An old
 #      ~/.config/hypr/hyprland.conf goes there too: Hyprland would read it instead of HALO's hyprland.lua.
 #   3. An empty ~/.config/hypr/settings.json (every setting at its default; Settings, Super+I, edits it); an
 #      existing one from an older HALO is moved to the current format (hypr/scripts/settings-migrate.py).
+#      HALO's plugins: a first install asks which (all optional), an update keeps your choice and offers new ones.
 #   4. `halo` and `rice` in ~/.local/bin, HALO's fonts in ~/.local/share/fonts/halo.
 #   5. ~/.local/state/halo/manifest (every file it installed, with its checksum) and install (version,
 #      where this copy lives), plus uninstall.sh in ~/.local/share/halo/.
 # Running it again over an older HALO is an update (`halo update` does that): files you never touched are
 # replaced quietly, files you changed are backed up first, files HALO no longer ships are taken away
-# (backed up if you had changed them). 2026-11-30.
+# (backed up if you had changed them). Everything it prints also goes to ~/.local/state/halo/install.log.
 # Nothing starts until you log in to Hyprland: hyprland.lua starts the shell (halo.service) and the helpers.
+# 2026-11-30; 2026-12-03: other distros, NVIDIA / no NVIDIA, the plugin chooser, --deps, --yes, the log.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-DRY=0 FORCE=0
+HALO_SRC="$REPO/.config/quickshell/halo"
+DRY=0 FORCE=0 YES=0 DEPS="" PLUGINS=""
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY=1 ;;
     --force) FORCE=1 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    --yes|-y) YES=1 ;;
+    --deps) DEPS=req ;;
+    --deps=all) DEPS=all ;;
+    --plugins=*) PLUGINS=${a#--plugins=} ;;
+    -h|--help) sed -n '2,35p' "$0"; exit 0 ;;
     *) echo "unknown option: $a (see --help)" >&2; exit 2 ;;
   esac
 done
+# questions only on a terminal, never in a dry run or with --yes
+ASK=0; [[ -t 0 && -t 1 ]] && ((!YES && !DRY)) && ASK=1
+ask() { local a; read -r -p "  $1 [y/N] " a </dev/tty || return 1; [[ $a == [yY]* ]]; }
+STATE="$HOME/.local/state/halo"
+if ((!DRY)); then
+  mkdir -p "$STATE"
+  { echo; echo "=== $(date -Iseconds) install.sh $*"; } >> "$STATE/install.log"
+  exec > >(tee -a "$STATE/install.log") 2>&1; TEE=$!
+  trap 'exec 1>&- 2>&-; wait "$TEE" 2>/dev/null || true' EXIT
+fi
 run() { if ((DRY)); then printf '  would: %s\n' "$*"; else "$@"; fi }
 
-echo "== 1. packages"
-if ! bash "$REPO/.config/quickshell/halo/tools/check-deps.sh" --pacman; then
+echo "== 0. this machine"
+# shellcheck source=/dev/null
+. "$HALO_SRC/tools/distro.sh"; halo_distro
+warn() { echo "  ! $*"; }
+form=desktop; compgen -G "/sys/class/power_supply/BAT*" >/dev/null && form=laptop
+echo "  $DISTRO_NAME · ${PM:-no package manager HALO knows} · $form"
+[[ $DISTRO_FAMILY == arch ]] || echo "  HALO is made and tested on Arch; elsewhere the packages differ (step 1 says which and where)"
+# GPUs: NVIDIA needs its driver's modesetting for Hyprland; alone it also needs a few variables (hyprland.lua
+# sets them by itself when the NVIDIA card is the only one); with an Intel / AMD beside it HALO leaves it asleep
+declare -A gv=()
+gl=()
+while read -r card vendor driver; do
+  gv[$vendor]=1; gl+=("$(tr a-z A-Z <<<"${vendor:0:1}")${vendor:1} ($driver)")
+  if [[ $vendor == nvidia ]]; then
+    case $driver in
+      nvidia) [[ "$(cat /sys/module/nvidia_drm/parameters/modeset 2>/dev/null)" == Y ]] ||
+                warn "NVIDIA: nvidia_drm modesetting is off — Hyprland needs it: add nvidia_drm.modeset=1 to the kernel command line" ;;
+      nouveau) warn "NVIDIA on nouveau: it works, but slow and hot; NVIDIA's own driver (nvidia-open) suits Hyprland better" ;;
+      none) warn "NVIDIA card $card has no driver loaded" ;;
+    esac
+  fi
+done < <(halo_gpus)
+echo "  GPU: $(IFS=+; echo "${gl[*]:-none found}" | sed 's/+/ + /g')"
+if [[ -n ${gv[nvidia]:-} && -z ${gv[intel]:-}${gv[amd]:-} ]]; then echo "  NVIDIA alone: hyprland.lua sets NVIDIA's variables for Hyprland by itself"
+elif [[ -n ${gv[nvidia]:-} ]]; then echo "  two GPUs: HALO draws on the integrated one and leaves the NVIDIA asleep when nothing needs it"
+elif [[ -n ${gv[virtual]:-} && ${#gv[@]} == 1 ]]; then echo "  virtual GPU: software rendering — fine to try HALO, slow to use it"
+fi
+((${#gv[@]})) || warn "no GPU found in /sys/class/drm"
+[[ -d /run/systemd/system ]] || warn "no systemd: HALO's shell and helpers are systemd user services (step 1 stops here)"
+compgen -G "/usr/share/wayland-sessions/hyprland*.desktop" >/dev/null ||
+  warn "no Hyprland entry for a login screen (/usr/share/wayland-sessions): start it from a text console with: Hyprland"
+# other shells' pieces that run as user services would start beside HALO (two bars, two notification daemons)
+if command -v systemctl >/dev/null; then
+  for u in waybar mako dunst swaync hyprpaper swww ags eww; do
+    [[ "$(systemctl --user is-enabled "$u.service" 2>/dev/null)" == enabled ]] &&
+      warn "$u.service is enabled: it would start beside HALO — systemctl --user disable --now $u"
+  done
+fi
+true
+
+echo; echo "== 1. packages"
+deps="$HALO_SRC/tools/check-deps.sh"
+depsok=1; bash "$deps" --cmd || depsok=0
+mapfile -t need < <(bash "$deps" --pkgs req)
+mapfile -t extra < <(bash "$deps" --pkgs opt)
+# what to install now: --deps says it, else a question per group (only on a terminal)
+take=()
+if [[ -n $PM_INSTALL ]] && ((${#need[@]} + ${#extra[@]})); then
+  if [[ -n $DEPS ]]; then
+    take=("${need[@]}"); [[ $DEPS == all ]] && take+=("${extra[@]}")
+    ((YES || DRY || !${#take[@]})) || ask "Install ${#take[@]} package(s) now with: $PM_INSTALL …?" || take=()
+  elif ((ASK)); then
+    ((${#need[@]})) && ask "Install the ${#need[@]} package(s) HALO needs now ($PM_INSTALL …)?" && take+=("${need[@]}")
+    ((${#extra[@]})) && ask "And the ${#extra[@]} optional one(s), one feature each?" && take+=("${extra[@]}")
+  fi
+fi
+if ((${#take[@]})); then
+  read -ra pmcmd <<<"$PM_INSTALL"
+  [[ $PM == apt ]] && run sudo apt update
+  run "${pmcmd[@]}" "${take[@]}" || echo "  (the package manager stopped; what it did install stays — the check below says what's left)"
+  ((DRY)) || { echo; depsok=1; bash "$deps" || depsok=0; }
+fi
+if ((!depsok)); then
   if ((FORCE)); then echo "(going on: --force)"
   elif ((DRY)); then echo "(a real install would stop here; --force goes on anyway)"
-  else echo; echo "Install the missing packages and run this again (or add --force)."; exit 1; fi
+  else echo; echo "Install the missing packages and run this again (or add --deps, or --force)."; exit 1; fi
 fi
 
 echo; echo "== 2. files"
-STATE="$HOME/.local/state/halo"
 MANIFEST="$STATE/manifest"            # "sha256  path" of every file the last install put in ~
 BACKUP="$HOME/halo-backup-$(date +%Y%m%d-%H%M%S)"
 backed=0 copied=0 updated=0 removed=0
@@ -110,10 +196,60 @@ else run sh -c "echo '{}' > \"\$HOME/.config/hypr/settings.json\""; echo "  sett
 # an older HALO's settings.json moves to this version's format (a copy goes to ~/.local/state/halo/settings-backups)
 if ((DRY)); then python3 "$REPO/.config/hypr/scripts/settings-migrate.py" --check "$HOME/.config/hypr/settings.json" | sed 's/^/  would migrate: /'
 else python3 "$HOME/.config/hypr/scripts/settings-migrate.py" | sed 's/^/  /'; fi
-# plugins (2026-12-03): the ones HALO installs by default (clock, now playing, commits, the visualizer, the repo
-# viewer), once; links in ~/.config/halo/plugins, so they update with HALO. Then halo plugin list / Settings → Plugins.
-if ((DRY)); then echo "  would install the default plugins (if this is the first time)"
-else python3 "$HOME/.config/quickshell/halo/tools/plugins.py" migrate && echo "  plugins: $(ls "$HOME/.config/halo/plugins" 2>/dev/null | paste -sd' ')"; fi
+# plugins (2026-12-03): HALO's optional pieces (clock, now playing, the visualizer, the repo viewer…), links in
+# ~/.config/halo/plugins so they update with HALO. A first install asks which (or --plugins); an update keeps what
+# you have and offers only the ones that are new since the last install (plugins-offered); --plugins on an
+# update makes HALO's plugins exactly that list. Later: Settings → Plugins, or halo plugin list.
+echo "  plugins:"
+PDIR="${XDG_CONFIG_HOME:-$HOME/.config}/halo/plugins"
+ids=() names=() descs=() on=()
+while IFS=$'\t' read -r id def name desc; do ids+=("$id"); names+=("$name"); descs+=("$desc"); on+=("$def"); done \
+  < <(python3 "$HALO_SRC/tools/plugins.py" shipped)
+first=1; [[ -e $STATE/plugins-migrated ]] && first=0
+have() { [[ -L $PDIR/$1 ]]; }
+if [[ -n $PLUGINS ]]; then
+  for i in "${!ids[@]}"; do
+    case $PLUGINS in default) ;; all) on[i]=1 ;; none) on[i]=0 ;; *) [[ ",$PLUGINS," == *",${ids[i]},"* ]] && on[i]=1 || on[i]=0 ;; esac
+  done
+  if [[ $PLUGINS != default && $PLUGINS != all && $PLUGINS != none ]]; then
+    for x in ${PLUGINS//,/ }; do [[ " ${ids[*]} " == *" $x "* ]] || { echo "  HALO doesn't ship a plugin '$x' (it has: ${ids[*]})"; exit 2; }; done
+  fi
+elif ((first && ASK)); then
+  echo "    HALO ships these, all optional (Settings → Plugins or halo plugin … change them later):"
+  while :; do
+    for i in "${!ids[@]}"; do
+      printf '    %d %s %-11s %s — %s\n' $((i + 1)) "$( ((on[i])) && echo '[x]' || echo '[ ]')" "${ids[i]}" "${names[i]}" "${descs[i]}"
+    done
+    read -r -p "    numbers to switch (e.g. 2 5), a = all, n = none, Enter = that's it: " a </dev/tty || break
+    [[ -z $a ]] && break
+    case $a in
+      a|all) for i in "${!ids[@]}"; do on[i]=1; done ;;
+      n|none) for i in "${!ids[@]}"; do on[i]=0; done ;;
+      *) for n in $a; do [[ $n =~ ^[0-9]+$ ]] && ((n >= 1 && n <= ${#ids[@]})) && on[n-1]=$((1 - on[n-1])); done ;;
+    esac
+  done
+elif ((!first)); then
+  # an update: what you have stays; HALO's plugins added since the last install are offered once
+  offered=" $(cat "$STATE/plugins-offered" 2>/dev/null | tr '\n' ' ') "
+  for i in "${!ids[@]}"; do
+    on[i]=0; have "${ids[i]}" && on[i]=1
+    [[ -s $STATE/plugins-offered && $offered != *" ${ids[i]} "* ]] && ! have "${ids[i]}" || continue
+    if ((ASK)) && ask "New plugin: ${names[i]} — ${descs[i]}. Install it?"; then on[i]=1
+    else echo "    new: ${ids[i]} — ${names[i]} (halo plugin install ${ids[i]})"; fi
+  done
+fi
+pick=()
+for i in "${!ids[@]}"; do ((on[i])) && pick+=("${ids[i]}"); done
+PLUGPY="$HOME/.config/quickshell/halo/tools/plugins.py"
+if ((DRY)); then echo "    would have: ${pick[*]:-none}"
+elif ((first)); then python3 "$PLUGPY" migrate --only "$(IFS=,; echo "${pick[*]}")"
+else
+  for i in "${!ids[@]}"; do
+    if ((on[i])) && ! have "${ids[i]}"; then python3 "$PLUGPY" install "${ids[i]}" | sed 's/^/    /'
+    elif ((!on[i])) && have "${ids[i]}" && [[ -n $PLUGINS ]]; then python3 "$PLUGPY" uninstall "${ids[i]}" | sed 's/^/    /'; fi
+  done
+fi
+((DRY)) || { printf '%s\n' "${ids[@]}" > "$STATE/plugins-offered"; echo "    $(ls "$PDIR" 2>/dev/null | paste -sd' ' || true)"; }
 
 echo; echo "== 4. commands and fonts"
 run mkdir -p "$HOME/.local/bin" "$HOME/.local/share/fonts/halo"
@@ -148,6 +284,7 @@ fi
 cat <<'EOF'
 
 Done. Log in to Hyprland (choose it in your login screen) and HALO starts.
+  halo plugin list                 the plugins (Settings → Plugins too)
   Super+H   every keybinding        Super+I   Settings (keys, look, power, sounds…)
   halo status | logs | restart     from a terminal
   halo version | update | report   which HALO this is · get the newest · a bug report to paste

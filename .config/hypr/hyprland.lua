@@ -187,6 +187,26 @@ end)
 -------------------------------
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+-- NVIDIA alone (2026-12-03, desktops whose only GPU is an NVIDIA on NVIDIA's driver): the variables the Hyprland
+-- wiki asks for. Not with an Intel / AMD GPU beside it (laptops like this one): there the NVIDIA sleeps and these
+-- would send VA-API / GLX to it. Not on nouveau. HALO_NO_NVIDIA_ENV=1 (environment.d) skips it.
+do
+    local p = io.popen([[for c in /sys/class/drm/card[0-9]*; do case $c in *-*) continue ;; esac
+        printf '%s %s\n' "$(cat "$c/device/vendor" 2>/dev/null)" "$(basename "$(readlink "$c/device/driver")" 2>/dev/null)"; done]])
+    local nv, other = false, false
+    if p then
+        for line in p:lines() do
+            local v, d = line:match("^(%S*) (%S*)")
+            if v == "0x10de" and d == "nvidia" then nv = true elseif v and v ~= "" then other = true end
+        end
+        p:close()
+    end
+    if nv and not other and not os.getenv("HALO_NO_NVIDIA_ENV") then
+        hl.env("LIBVA_DRIVER_NAME", "nvidia")
+        hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+        hl.env("NVD_BACKEND", "direct")
+    end
+end
 -- ssh-agent.socket (systemd user): passphrase once per session (terminals, repo viewer). Also in environment.d.
 -- ssh-agent's socket (2026-11-27: only when the ssh-agent.socket unit is enabled — otherwise this would point
 -- elsewhere's SSH_AUTH_SOCK, e.g. GNOME Keyring's, at a socket that doesn't exist)

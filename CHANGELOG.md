@@ -4,6 +4,13 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- system panel: an unknown GPU (a VM's) isn't 'integrated'
+- hints without pacman; privacy root setup installs through any distro's manager
+- updates and package count on any distro; rice update without yay
+- system panel: AMD and Intel GPUs, not always 'NVIDIA'
+- hyprland.lua: NVIDIA's variables when it is the only GPU
+- plugins.py: shipped (for install.sh's chooser), migrate --only LIST
+- tools: distro.sh — check-deps, the doctor say the install line of any distro
 - git-backend: split into the gitbackend package
 - repo: split the viewer's Repo.qml into its panes
 - settings: split Settings.qml into the model, the rows and two tabs' logic

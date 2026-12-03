@@ -439,7 +439,7 @@ Scope {
                 { w: "button", label: "Shell", btn: "restart", act: () => root.ask("Restart the HALO shell? Open panels close.", () => Quickshell.execDetached(["quickshell", "ipc", "-c", "halo", "call", "halo", "reload"])) } ] }],
             [{ label: "SOFTWARE", rows: [
                 { w: "info", label: "Packages", value: () => String(root.info.packages || "…") },
-                { w: "button", label: "Updates", btn: "", btnFn: () => root.updates === null ? "checking…" : ((root.updates.repo || 0) + (root.updates.aur || 0)) + " · update…",
+                { w: "button", label: "Updates", btn: "", btnFn: () => root.updates === null ? "checking…" : root.updates.repo < 0 ? "update…" : ((root.updates.repo || 0) + (root.updates.aur || 0)) + " · update…",
                   act: () => { root.hide(); Quickshell.execDetached([Sys.hyprScripts + "/app.sh", "run", "--hold", Sys.home + "/.local/bin/rice", "update"]) } } ] },
              { label: "LOCK SCREEN", rows: [
                 { k: "lock.engine", w: "seg", values: ["halo", "hyprlock"], labels: { halo: "halo", hyprlock: "hyprlock" }, label: "Lock screen" },

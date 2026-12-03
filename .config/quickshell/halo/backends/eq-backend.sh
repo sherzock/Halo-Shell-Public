@@ -193,7 +193,7 @@ case "$cmd" in
   state)
     jq -c --argjson on "$(is_on && echo true || echo false)" --argjson bands "$BANDS" --argjson presets "$PRESETS" \
       '{on: $on, preset, gains, open: (.open // true), bands: $bands, presets: $presets}' "$STATE" ;;
-  limiter) echo "installed: $([[ -r $LIMITER_SO ]] && echo yes || echo "no (sudo pacman -S swh-plugins)") · wanted: $(wanted_graph) · running: $(running_graph)" ;;
+  limiter) echo "installed: $([[ -r $LIMITER_SO ]] && echo yes || echo "no (package swh-plugins, or swh-plugins / ladspa-swh-plugins elsewhere)") · wanted: $(wanted_graph) · running: $(running_graph)" ;;
   on) turn_on ;;
   off) turn_off ;;
   toggle) if is_on; then turn_off; else turn_on; fi ;;

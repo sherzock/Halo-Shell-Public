@@ -10,7 +10,7 @@ print=0
 notify() { notify-send -a "Scrub" -h boolean:suppress-sound:true -h string:x-canonical-private-synchronous:scrub "$@" || true; }
 
 if ! command -v mat2 >/dev/null; then
-    notify "mat2 isn't installed" "Run privacy-root-setup.sh (or: sudo pacman -S mat2)"
+    notify "mat2 isn't installed" "Run privacy-root-setup.sh (or install the mat2 package)"
     exit 1
 fi
 

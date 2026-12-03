@@ -14,10 +14,23 @@ import sys
 import time
 
 INTERVAL = 1.5
-# the NVIDIA GPU, by vendor + display class (2026-11-27: was this laptop's 0000:02:00.0); "" when there is none
-GPU_PCI = next((f"/sys/bus/pci/devices/{d}" for d in sorted(os.listdir("/sys/bus/pci/devices"))
-                if open(f"/sys/bus/pci/devices/{d}/vendor").read().strip() == "0x10de"
-                and open(f"/sys/bus/pci/devices/{d}/class").read().startswith("0x03")), "")
+# the GPUs, by vendor + display class (2026-11-27: was this laptop's NVIDIA at 0000:02:00.0). 2026-12-03: AMD and
+# Intel too. The one shown is the NVIDIA, else an AMD (its own sysfs counters), else the Intel (no load counter
+# without root); "hybrid" = more than one, so the panel can say "dGPU asleep" only where that means something.
+VENDORS = {"0x10de": "nvidia", "0x1002": "amd", "0x8086": "intel"}
+def _gpus():
+    out = []
+    for d in sorted(os.listdir("/sys/bus/pci/devices")):
+        base = f"/sys/bus/pci/devices/{d}"
+        try:
+            if open(f"{base}/class").read().startswith("0x03"):
+                out.append((VENDORS.get(open(f"{base}/vendor").read().strip(), "other"), base))
+        except OSError:
+            pass
+    return out
+GPUS = _gpus()
+GPU_VENDOR, GPU_PCI = next(((v, b) for want in ("nvidia", "amd", "intel", "other") for v, b in GPUS if v == want), ("", ""))
+HYBRID = len(GPUS) > 1
 PAGE = os.sysconf("SC_PAGE_SIZE")
 TICKS = os.sysconf("SC_CLK_TCK")
 NCPU = os.cpu_count() or 1
@@ -130,19 +143,33 @@ def cmdline_name(pid, fallback):
     return os.path.basename(raw) or fallback
 
 
+def amd_gpu():
+    # amdgpu's own counters; read only while it is awake (reading them can wake a sleeping dGPU)
+    num = lambda p: int(read(p, "0").strip() or 0)
+    hw = next((f"{GPU_PCI}/hwmon/{h}" for h in sorted(os.listdir(f"{GPU_PCI}/hwmon"))), "") if os.path.isdir(f"{GPU_PCI}/hwmon") else ""
+    return {"awake": True, "util": num(f"{GPU_PCI}/gpu_busy_percent"), "temp": num(f"{hw}/temp1_input") / 1000 if hw else 0,
+            "watts": num(f"{hw}/power1_average") / 1e6 if hw else 0,
+            "memUsed": num(f"{GPU_PCI}/mem_info_vram_used") / 1048576, "memTotal": num(f"{GPU_PCI}/mem_info_vram_total") / 1048576}
+
+
 def gpu():
+    base = {"vendor": GPU_VENDOR, "hybrid": HYBRID}
+    if GPU_VENDOR in ("intel", "other", ""):
+        return dict(base, awake=GPU_VENDOR != "", status="no counters" if GPU_VENDOR else "absent")
     status = read(f"{GPU_PCI}/power/runtime_status").strip()
-    if status != "active":
-        return {"awake": False, "status": status or "absent"}
+    if status not in ("active", ""):   # "" = no runtime PM there (a desktop card): always awake
+        return dict(base, awake=False, status=status)
+    if GPU_VENDOR == "amd":
+        return dict(base, **amd_gpu())
     try:
         out = subprocess.run(
             ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,power.draw,memory.used,memory.total",
              "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=3).stdout
         u, t, p, mu, mt = [x.strip() for x in out.strip().split(",")]
         num = lambda x: float(x) if x.replace(".", "", 1).isdigit() else 0
-        return {"awake": True, "util": num(u), "temp": num(t), "watts": num(p), "memUsed": num(mu), "memTotal": num(mt)}
+        return dict(base, awake=True, util=num(u), temp=num(t), watts=num(p), memUsed=num(mu), memTotal=num(mt))
     except Exception:
-        return {"awake": True}
+        return dict(base, awake=True)
 
 
 def meminfo():

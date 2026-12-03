@@ -149,9 +149,11 @@ Scope {
         const tm = (weather.days || [])[0]
         return n.temp + "° " + (n.desc || "").toLowerCase() + (tm && tm.rain >= 30 ? " · rain tmrw " + tm.rain + "%" : "")
     }
+    // tool (2026-12-03): pacman / dnf / zypper / apt…; repo -1 = this distro's updates can't be counted
     readonly property string updatesText: updates === null ? "checking…"
+        : updates.repo < 0 ? "—"
         : (updates.repo + updates.aur) === 0 ? "all up to date"
-        : (updates.repo + updates.aur) + " ready · " + [updates.repo ? "pacman" : "", updates.aur ? "aur" : ""].filter(x => x).join(" + ")
+        : (updates.repo + updates.aur) + " ready · " + [updates.repo ? (updates.tool || "pacman") : "", updates.aur ? "aur" : ""].filter(x => x).join(" + ")
     readonly property var statsL: [
         info.bat !== undefined ? "BAT " + info.bat + "%" : "",
         stats.disk !== undefined ? "DISK " + stats.disk + "%" : "",

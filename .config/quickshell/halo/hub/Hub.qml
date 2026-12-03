@@ -139,7 +139,7 @@ Scope {
                 hub.sm = d
                 const h = hub.hist, push = (a, v) => a.concat([v]).slice(-hub.histLen)
                 hub.hist = { cpu: push(h.cpu, d.cpu), mem: push(h.mem, 100 * d.memUsed / Math.max(1, d.memTotal)),
-                             gpu: push(h.gpu, d.gpu && d.gpu.awake ? d.gpu.util : 0), net: push(h.net, d.netRx + d.netTx) }
+                             gpu: push(h.gpu, d.gpu && d.gpu.awake ? (d.gpu.util || 0) : 0), net: push(h.net, d.netRx + d.netTx) }
             }
         }
     }

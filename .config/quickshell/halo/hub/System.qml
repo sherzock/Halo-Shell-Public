@@ -65,8 +65,9 @@ FocusScope {
                           sub: s ? s.cores.length + " threads · " + s.temp + "°C · " + s.freq.toFixed(1) + " GHz" : "" },
                         { k: "MEMORY", val: s ? v.hub.bytes(s.memUsed) : "…", h: v.hist.mem, max: 100,
                           sub: s ? "of " + v.hub.bytes(s.memTotal) + " · swap " + (s.swapUsed > 0 ? v.hub.bytes(s.swapUsed) : "0") : "" },
-                        { k: "GPU", val: g && g.awake ? Math.round(g.util) + "%" : "—", h: v.hist.gpu, max: 100,
-                          sub: !s ? "" : g && g.awake ? "dGPU " + Math.round(g.temp) + "°C · " + g.watts.toFixed(1) + " W" : "iGPU · dGPU asleep" },
+                        { k: "GPU", val: g && g.awake && g.util !== undefined ? Math.round(g.util) + "%" : "—", h: v.hist.gpu, max: 100,
+                          sub: !s || !g ? "" : g.util !== undefined ? (g.hybrid ? "dGPU " : "") + Math.round(g.temp) + "°C · " + (g.watts || 0).toFixed(1) + " W"
+                             : g.awake ? (g.vendor === "" ? "none found" : g.vendor === "intel" ? "integrated · no load counter" : "no load counter") : (g.hybrid ? "iGPU · dGPU asleep" : "asleep") },
                         { k: "NETWORK", val: s ? v.hub.rate(s.netRx + s.netTx) : "…", h: v.hist.net, max: netMax,
                           sub: s ? "↓ " + v.hub.rate(s.netRx) + " · ↑ " + v.hub.rate(s.netTx) : "" }
                     ]
@@ -152,8 +153,11 @@ FocusScope {
                         { k: "FANS", val: !s ? "…" : fans.length ? Math.max(...fans).toLocaleString(Qt.locale("fr_FR"), "f", 0) + " rpm" : "off",
                           sub: s ? (fans.length + " of " + s.fans.length + " spinning") : "" },
                         { k: "DISK /", val: d ? d.pct + "% · " + v.hub.bytes(d.used) : "…", sub: d ? "of " + v.hub.bytes(d.size) + (s ? " · nvme " + s.nvmeTemp + "°C" : "") : "" },
-                        { k: "NVIDIA", val: !s ? "…" : g && g.awake ? "awake · " + Math.round(g.temp) + "°C" : "asleep",
-                          sub: g && g.awake ? v.hub.bytes(g.memUsed * 1048576) + " of " + v.hub.bytes(g.memTotal * 1048576) : "read only if awake" }
+                        // the GPU's own row (2026-12-03: was always "NVIDIA"; AMD / Intel / none elsewhere)
+                        { k: g && g.vendor ? (g.vendor === "nvidia" ? "NVIDIA" : g.vendor === "amd" ? "AMD GPU" : g.vendor === "intel" ? "INTEL GPU" : "GPU") : "GPU",
+                          val: !s ? "…" : !g || !g.vendor ? "none" : g.util !== undefined ? "awake · " + Math.round(g.temp) + "°C" : g.awake ? (g.vendor === "intel" ? "integrated" : "—") : "asleep",
+                          sub: g && g.memTotal ? v.hub.bytes(g.memUsed * 1048576) + " of " + v.hub.bytes(g.memTotal * 1048576)
+                             : g && !g.awake ? "read only if awake" : "" }
                     ]
                 }
                 Rectangle {

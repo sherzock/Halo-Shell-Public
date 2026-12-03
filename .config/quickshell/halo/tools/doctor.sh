@@ -38,8 +38,8 @@ HYPR_LUA="$HOME/.config/hypr/hyprland.lua"
 
 # ---------- packages ----------
 head_ "Packages"
-deps="$("$HERE/check-deps.sh" --pacman 2>&1)"; drc=$?
-fix="$(grep '^sudo pacman' <<<"$deps")"
+deps="$("$HERE/check-deps.sh" --cmd 2>&1)"; drc=$?
+fix="$(grep -E '^(sudo|doas) |^Install with' <<<"$deps" | head -1)"   # this distro's line (tools/distro.sh)
 while IFS= read -r l; do no "${l#*✗ }"; done < <(grep '✗' <<<"$deps")
 ((drc == 0)) && ok "everything HALO needs is installed"
 while IFS= read -r l; do ((QUIET)) || printf '  %s·%s optional, not installed: %s\n' "$D" "$N" "${l#*· }"; done < <(grep '^  · ' <<<"$deps")
@@ -52,7 +52,7 @@ for f in /usr/share/wayland-sessions/*.desktop; do
   name="$(sed -n 's/^Name=//p' "$f" | head -1)"; ex="$(sed -n 's/^Exec=//p' "$f" | head -1)"; prog="${ex%% *}"
   if has "$prog" || [[ -x $prog ]]; then ok "login entry '$name' → $prog"
   else no "login entry '$name' runs $prog, which is not installed: picking it at the login screen fails" \
-          "install what provides it (pacman -F $(basename "$prog")) or pick another entry at the login screen"; fi
+          "install what provides it (pacman -F / dnf provides / apt-file search $(basename "$prog")) or pick another entry at the login screen"; fi
 done
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
   if systemctl --user is-active -q graphical-session.target; then ok "graphical-session.target is active (services follow the session)"
@@ -144,7 +144,7 @@ if has fc-list; then
   fams="$(sed -nE 's/.*readonly property string (display|mono|serif): *"([^"]+)".*/\2/p' "$HERE/../common/Theme.qml")"
   miss=()
   while IFS= read -r f; do [[ -n $f ]] && ! fc-list -q "$f" && miss+=("$f"); done <<<"$fams"
-  if ((${#miss[@]})); then no "fonts HALO draws with are missing: ${miss[*]}" "install.sh puts them in ~/.local/share/fonts; or pacman -S the matching ttf-* packages"
+  if ((${#miss[@]})); then no "fonts HALO draws with are missing: ${miss[*]}" "install.sh puts them in ~/.local/share/fonts; or install the matching font packages"
   else ok "HALO's fonts: $(paste -sd, <<<"$fams" | sed 's/,/, /g')"; fi
 fi
 

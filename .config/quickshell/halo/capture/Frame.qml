@@ -61,7 +61,7 @@ Scope {
             save: 'mkdir -p "$2" && timeout 5 grim -l 1 -g "$1" "$3" && wl-copy --type image/png < "$3"',
             // satty missing: no editor, so copy the shot and say so (notify-send) rather than lose it
             edit: 'if ! command -v satty >/dev/null; then f=$(mktemp --suffix=.png) && timeout 5 grim -l 1 -g "$1" "$f" && wl-copy --type image/png < "$f"; rm -f "$f"; '
-                + 'notify-send -a Capture "satty isn\'t installed" "The capture was copied instead. Install it: sudo pacman -S satty"; exit 0; fi; '
+                + 'notify-send -a Capture "satty isn\'t installed" "The capture was copied instead. Install the satty package"; exit 0; fi; '
                 + 'mkdir -p "$2" && timeout 5 grim -l 1 -g "$1" - | satty --filename - --output-filename "$3" '
                 + '--early-exit --init-tool brush --copy-command "wl-copy --type image/png"'
         }[action]
