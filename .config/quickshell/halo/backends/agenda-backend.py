@@ -8,6 +8,11 @@
 #   agenda-backend.py add-url URL            adds an .ics link to calendars.txt once it downloads as a calendar
 #                                            → JSON {"id", "name"}; on failure exit 1 and the reason on stderr
 #   agenda-backend.py remove-url CAL         takes that link out of calendars.txt (and its cached copy)
+#   agenda-backend.py remind                 reminders (2026-12-10): run every minute by the shell (shell.qml); a
+#                                            notice region.remind minutes (settings.json, 0 = off, default 10)
+#                                            before each timed event, and one for the day's all-day events from
+#                                            09:00. Each event once (~/.local/state/halo/agenda-reminded.json);
+#                                            what started while the laptop slept is not announced late.
 # add-url / remove-url (2026-11-30): Settings → Region → Calendars, so nobody has to open calendars.txt.
 # month also returns "calendars": [{"id", "name", "on"}]; hidden ones (HIDDEN) add no events
 # anywhere (menu, hyprlock…) and their .ics aren't even downloaded.
@@ -17,7 +22,7 @@
 # or Google's "secret address in iCal format"). Downloaded every 15 min
 # to ~/.cache/hypr/calendars. A minimal .ics reader, standard library only: DTSTART with TZID,
 # UTC or date, RRULE (DAILY/WEEKLY/MONTHLY/YEARLY with INTERVAL, COUNT, UNTIL and weekly BYDAY) and EXDATE.
-import datetime as dt, hashlib, json, os, re, sys, time, urllib.request, uuid
+import datetime as dt, hashlib, json, os, re, subprocess, sys, time, urllib.request, uuid
 from zoneinfo import ZoneInfo
 
 LOCAL = os.path.expanduser("~/.local/share/hypr/events.json")
@@ -312,6 +317,61 @@ def collect(first, last):
     return res
 
 
+REMINDED = os.path.expanduser("~/.local/state/halo/agenda-reminded.json")
+SETTINGS = os.path.expanduser("~/.config/hypr/settings.json")
+
+
+def remind_lead():
+    try:
+        with open(SETTINGS) as f:
+            v = (json.load(f).get("region") or {}).get("remind", 10)
+        return max(0, int(v))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 10
+
+
+def remind():
+    lead = remind_lead()
+    if not lead or os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "halo-demo")):
+        return
+    now = dt.datetime.now(TZ)
+    today = now.date()
+    try:
+        with open(REMINDED) as f:
+            done = json.load(f)
+    except (OSError, ValueError):
+        done = {}
+    keep = (today - dt.timedelta(days=1)).isoformat()
+    done = {k: d for k, d in done.items() if d >= keep}
+    due = []
+    for e in collect(today, today + dt.timedelta(days=1)):
+        key = f"{e['date']} {e['time']} {e['title']}"
+        if key in done:
+            continue
+        if e["time"]:
+            h, m = map(int, e["time"].split(":"))
+            start = dt.datetime.combine(dt.date.fromisoformat(e["date"]), dt.time(h, m), TZ)
+            mins = (start - now).total_seconds() / 60
+            if not -1 < mins <= lead:
+                continue
+            n = round(mins)
+            due.append((key, f"{e['time']} · {e['title']}", "now" if n <= 0 else f"in {n} min"))
+        elif e["date"] == today.isoformat() and now.hour >= 9:
+            due.append((key, e["title"], "today, all day"))
+    if not due:
+        return
+    for key, title, body in due:
+        done[key] = key[:10]
+        # in its own session: --wait holds until the button or the close; "Open" shows the day in the hub
+        subprocess.Popen(["sh", "-c", '[ "$(notify-send -a Calendar -i x-office-calendar -A open=Open --wait "$1" "$2")" = open ] '
+                          '&& quickshell ipc -c halo call hub goto today', "sh", title, body],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    os.makedirs(os.path.dirname(REMINDED), exist_ok=True)
+    with open(REMINDED + ".tmp", "w") as f:
+        json.dump(done, f, ensure_ascii=False)
+    os.replace(REMINDED + ".tmp", REMINDED)
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "month"
     if cmd == "add":
@@ -326,6 +386,9 @@ def main():
         return
     if cmd == "remove":
         save_local([e for e in load_local() if e["id"] != sys.argv[2]])
+        return
+    if cmd == "remind":
+        remind()
         return
     if cmd == "calendars":
         print(json.dumps(calendars(), ensure_ascii=False))

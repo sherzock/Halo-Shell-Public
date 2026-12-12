@@ -202,14 +202,23 @@ ShellRoot {
     Connections {
         target: Hyprland
         function onRawEvent(e) {
-            if (/^(workspace|focusedmon|openwindow|closewindow|movewindow|fullscreen|monitoradded|monitorremoved)/.test(e.name))
+            // a new window or a float toggle: read its state at once (Sys.hasTiled: the desktop waits for it)
+            if (/^(openwindow|changefloatingmode)/.test(e.name)) Hyprland.refreshToplevels()
+            if (/^(workspace|focusedmon|openwindow|closewindow|movewindow|changefloatingmode|fullscreen|monitoradded|monitorremoved)/.test(e.name))
                 resync.restart()
         }
     }
-    Timer { id: resync; interval: 300; onTriggered: { Hyprland.refreshWorkspaces(); Hyprland.refreshToplevels() } }
+    Timer { id: resync; interval: 300; running: true; onTriggered: { Hyprland.refreshWorkspaces(); Hyprland.refreshToplevels() } }
     Timer {
         interval: 60000; running: true; repeat: true
         onTriggered: { Hyprland.refreshMonitors(); Hyprland.refreshWorkspaces(); Hyprland.refreshToplevels() }
+    }
+
+    // event reminders (2026-12-10): the agenda backend sends a notice before each event (region.remind minutes,
+    // Settings → Region); it remembers what it announced, so a minute's tick is all it needs
+    Timer {
+        interval: 60000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: Quickshell.execDetached(["python3", Sys.backends + "/agenda-backend.py", "remind"])
     }
 
     // load stamp (2026-11-27): `halo restart PART` only re-creates a part from the code already compiled, so it

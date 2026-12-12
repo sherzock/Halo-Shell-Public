@@ -11,6 +11,10 @@
 // image itself or a word — ZIP, PDF, DIR…, the name, "file · Screenshots" / "new download · just now").
 // Keyboard (SUPER+Y opens it with the keyboard): ↑/↓ choose, ⏎ open, C copy, Del remove, V paste the
 // clipboard, S strip metadata, X clear all, Esc close. Mouse: hover keeps it open, leaving closes it.
+// Tidy downloads (2026-12-11, the user): a minute after a download finishes (the browser's own "open" still finds
+// it) backends/downloads-sort.py moves it into its kind's subfolder of Downloads (Images, Documents, Archives…;
+// settings shelf.sort_downloads) and the shelf row follows it; every hour the same script may offer to trash
+// downloads never opened in shelf.old_downloads days (it asks at most once a week).
 // IPC "shelf" keeps the old names: toggle | open | close | paste | clear.
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -80,6 +84,7 @@ Scope {
 
     // new downloads → shelf (the old watcher, settings shelf.downloads)
     readonly property bool watchDownloads: (Sys.cfg("shelf") || {}).downloads !== false
+    readonly property bool sortDownloads: (Sys.cfg("shelf") || {}).sort_downloads !== false
     property string downloadsDir: ""
     Process {
         running: true
@@ -94,7 +99,9 @@ Scope {
     function isTemp(n) { const l = n.toLowerCase(); return tempExts.some(e => l.endsWith(e)) }
     FolderListModel {
         id: dlModel
-        folder: root.watchDownloads && root.downloadsDir ? "file://" + root.downloadsDir : ""
+        // never the home itself (a user-dirs.dirs that points Downloads at ~): every file there would be "new"
+        folder: (root.watchDownloads || root.sortDownloads) && root.downloadsDir && root.downloadsDir.replace(/\/$/, "") !== Sys.home
+                ? "file://" + root.downloadsDir : ""
         showDirs: false
         showHidden: false
         property var known: null          // name → true; null until the first scan (what is there is old)
@@ -122,15 +129,49 @@ Scope {
                 if (!(n in k)) { delete p[n]; continue }                                         // gone
                 if (root.tempExts.some(e => (n + e) in k)) { wait = true; continue }             // still downloading
                 if (k[n] > 0) {
-                    root.addFile(root.downloadsDir + "/" + n, "download")
-                    root.flash("downloaded.")
-                    if (!win.open) win.show("peek")
+                    if (root.watchDownloads) {
+                        root.addFile(root.downloadsDir + "/" + n, "download")
+                        root.flash("downloaded.")
+                        if (!win.open) win.show("peek")
+                    }
+                    if (root.sortDownloads) root.toSort = root.toSort.concat([{ path: root.downloadsDir + "/" + n, at: Date.now() + 60000 }])
                 }
                 delete p[n]
             }
             dlModel.pending = p
             if (wait) restart()
         }
+    }
+
+    // ---------- tidy downloads ----------
+    property var toSort: []            // [{path, at}]: sorted from `at` on, one at a time
+    Timer {
+        interval: 10000; repeat: true; running: root.toSort.length > 0 && !sortProc.running
+        onTriggered: {
+            const due = root.toSort.find(x => x.at <= Date.now())
+            if (!due) return
+            root.toSort = root.toSort.filter(x => x !== due)
+            sortProc.from = due.path
+            sortProc.command = ["python3", Sys.backends + "/downloads-sort.py", "sort", due.path]
+            sortProc.running = true
+        }
+    }
+    Proc { part: "shelf"
+        id: sortProc
+        property string from: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const to = text.trim()
+                if (!to || to === sortProc.from) return
+                for (let i = 0; i < items.count; i++)
+                    if (items.get(i).path === sortProc.from) items.setProperty(i, "path", to)
+                root.save()
+            }
+        }
+    }
+    Timer {   // old downloads never opened: the script decides whether a week has passed
+        interval: 3600000; repeat: true; running: true; triggeredOnStart: true
+        onTriggered: Quickshell.execDetached(["python3", Sys.backends + "/downloads-sort.py", "remind"])
     }
 
     // ---------- open / copy / scrub ----------

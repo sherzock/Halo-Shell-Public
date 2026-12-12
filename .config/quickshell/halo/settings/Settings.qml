@@ -391,7 +391,9 @@ Scope {
              { label: "DESKTOP", rows: [
                 { k: "desktop.enabled", w: "toggle", label: "Desktop widgets" },
                 { k: "desktop.notes", w: "toggle" },
-                { k: "shelf.downloads", w: "toggle" } ] },
+                { k: "shelf.downloads", w: "toggle" },
+                { k: "shelf.sort_downloads", w: "toggle" },
+                { k: "shelf.old_downloads", w: "seg", labels: { "0": "never", "30": "30 days", "60": "60 days", "90": "90 days" } } ] },
              { label: "HUB", rows: [
                 { k: "hub.default", w: "seg", values: root.hubTabs, labels: { today: "today", control: "control", system: "system", wifi: "wi-fi", bt: "bt", sound: "sound" }, label: "Clock opens" } ].concat(root.hubRows()) }] ] },
         { title: "Apps", sub: "defaults, capture, clipboard", cols: [
@@ -420,7 +422,8 @@ Scope {
             [{ label: "DATES", rows: [
                 { k: "region.date", w: "seg", labels: { iso: "2026-11-24", dmy: "24/11/2026", mdy: "11/24/2026" } },
                 { k: "region.week_start", w: "seg", labels: { "1": "monday", "0": "sunday" } },
-                { k: "region.tz_auto", w: "toggle", label: "Check the time zone at login" } ] },
+                { k: "region.tz_auto", w: "toggle", label: "Check the time zone at login" },
+                { k: "region.remind", w: "seg", label: "Remind me of events", labels: { "0": "off", "5": "5 min", "10": "10 min", "15": "15 min", "30": "30 min" } } ] },
              { label: "CALENDARS", rows: root.calRows() }],
             [{ label: "WEATHER", rows: [
                 { k: "weather.city", w: "text", label: "City (empty = by IP)" },

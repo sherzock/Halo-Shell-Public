@@ -228,12 +228,14 @@ Scope {
                 }
                 Text {
                     x: win.px(205); y: win.py(428); width: win.px(560); elide: Text.ElideRight
-                    text: root.player && root.player.trackTitle ? "[" + root.player.trackTitle + "]" : "[nothing playing]"
+                    text: root.player && root.player.trackTitle ? "[" + Sys.oneLine(root.player.trackTitle) + "]" : "[nothing playing]"
+                    textFormat: Text.PlainText; maximumLineCount: 1
                     font.family: Theme.serif; font.pixelSize: win.px(46); color: Theme.glow
                 }
                 Text {
                     anchors.right: parent.right; anchors.rightMargin: parent.width - win.px(993); y: win.py(461); width: win.px(220); horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft
-                    text: root.player ? [root.player.trackArtist, root.player.trackAlbum].filter(x => x).map(x => "[" + x + "]").join(" · ") : ""
+                    text: root.player ? [root.player.trackArtist, root.player.trackAlbum].filter(x => x).map(x => "[" + Sys.oneLine(x) + "]").join(" · ") : ""
+                    textFormat: Text.PlainText; maximumLineCount: 1
                     font.family: Theme.mono; font.pixelSize: win.px(11); color: Theme.soft
                 }
 

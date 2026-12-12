@@ -10,6 +10,7 @@
 //   lofi (halo/backends/lofi-mode.sh writes $XDG_RUNTIME_DIR/lofi-mode): warm light + slow light dust
 //   (mockup 02b, drawn by the wallpaper's horizon shader) instead of the old pixel rain; widgets whose
 //   plugin.json has lofiDim step back here.
+// 2026-12-10: "empty" = no tiled window (Sys.hasTiled); floating windows stay on top of a desktop that keeps going.
 // Dropped on purpose (CLAUDE.md): the live spinning X and the radar.
 // Layers: "desktop-widget" (Bottom, no input) for all this; Notes.qml adds "desktop-notes" (input).
 // Motion: widgets rise 10 px when the desktop shows.
@@ -32,7 +33,7 @@ Scope {
     readonly property var mon: scr ? Hyprland.monitorFor(scr) : null
     readonly property var ws: mon ? mon.activeWorkspace : null
     // HALO_FORCE_DESKTOP=1 (2026-12-03): shown without Hyprland too (the CI's headless display, the VM's screenshots)
-    readonly property bool empty: Quickshell.env("HALO_FORCE_DESKTOP") === "1" || (ws !== null && ws.toplevels.values.length === 0)
+    readonly property bool empty: Quickshell.env("HALO_FORCE_DESKTOP") === "1" || (ws !== null && !Sys.hasTiled(ws))
     property bool forceHidden: false
     property bool notesHidden: false
     readonly property bool shown: enabled && empty && !forceHidden

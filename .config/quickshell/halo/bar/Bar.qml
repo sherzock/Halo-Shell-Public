@@ -2,6 +2,8 @@
 // it alone. Behaviour ported from the old bar/Bar.qml; the look is new (DESIGN.md "Bar" / "Island").
 //
 //   [go] ●○○·  01 / app  ılıl        ( island )        LOFI GAME… MIC  A.VOL 64  B.BAT 84%  N.3
+// (2026-12-11: status pieces restyled — small quiet labels, bright values, a level hairline under VOL / BAT,
+//  "84% AC" / FULL / "VOL —", N. lit only when there is something, 1 px dividers between pieces)
 // (2026-11-25: no NET / PRIV slots — the user's call; Wi-Fi lives in the hub, privacy opens from the hub)
 //
 // Left: [go] = power menu (the old POWER slot; right-click = launcher). Workspace orbs: one 18 px orb travels
@@ -162,6 +164,18 @@ Scope {
             Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }
         }
     }
+    // a 1 px divider in the middle of the gap before every module (2026-12-11, the reference's thin column rules):
+    // a child of the module's Loader, hidden on the zone's first one (it sits at 0) and on an empty one
+    component Sep: Rectangle {
+        readonly property Item ld: parent
+        readonly property real gap: Theme.s(root.vert ? 14 : 16)
+        visible: ld !== null && ld.width > 0 && ld.height > 0 && (root.vert ? ld.y > 0 : ld.x > 0)
+        x: root.vert ? (ld.width - width) / 2 : -gap / 2
+        y: root.vert ? -gap / 2 : (ld.height - height) / 2
+        width: root.vert ? Theme.s(12) : 1
+        height: root.vert ? 1 : Theme.s(12)
+        color: Theme.hairline
+    }
     // "A.VOL 62": letter + label in glow, value soft; two lines on a side bar
     component Slot: Item {
         id: sl
@@ -175,15 +189,52 @@ Scope {
         signal rightClicked()
         signal middleClicked()
         signal scrolled(int dir)
+        property string note: ""         // a small word after the value (battery: AC)
+        property bool dim: false         // the value is "off" (muted)
+        property string widest: ""       // the value's room is kept at least this wide: 9 → 10 doesn't push the row
         implicitWidth: root.vert ? root.thick : hrow.implicitWidth
         implicitHeight: root.vert ? vcol.implicitHeight + Theme.s(6) : root.thick
+        // horizontal (2026-12-11): the label small and quiet, the value bright and a step bigger, the level as a
+        // hairline under the row — the eye reads the numbers, not the letters
         Row {
             id: hrow
             visible: !root.vert
-            anchors.verticalCenter: parent.verticalCenter
-            Mono { text: sl.letter + "."; color: Theme.glow; font.weight: Font.Medium }
-            Dot { visible: sl.dot }
-            Mono { text: sl.label + (sl.value !== "" ? " " + sl.value : ""); color: sl.alarm ? Theme.alarmSoft : Theme.soft }
+            y: (parent.height - height) / 2 - Theme.s(2)
+            spacing: Theme.s(5)
+            Mono {
+                anchors.baseline: valT.baseline
+                text: sl.letter + "." + sl.label; color: Theme.muted; size: Theme.fsLabel
+                font.letterSpacing: Theme.s(0.6)
+            }
+            Dot { visible: sl.dot; anchors.verticalCenter: valT.verticalCenter }
+            Mono {
+                id: valT
+                text: sl.value; size: Theme.fsMeta + 1; font.weight: Font.Medium
+                width: Math.max(implicitWidth, wideM.advanceWidth)
+                color: sl.alarm ? Theme.alarmSoft : sl.dim ? Theme.muted : Theme.glow
+                TextMetrics { id: wideM; font: valT.font; text: sl.widest }
+            }
+            Mono {
+                visible: sl.note !== ""
+                anchors.baseline: valT.baseline
+                text: sl.note; color: Theme.muted; size: Theme.fsLabel - 1
+            }
+        }
+        Rectangle {
+            visible: !root.vert && sl.level >= 0
+            x: hrow.x; y: hrow.y + hrow.height + Theme.s(3)
+            width: hrow.width; height: 1
+            color: Qt.alpha(Theme.glow, 0.12)
+            Rectangle {
+                height: 1
+                width: parent.width * Math.max(0, Math.min(1, sl.level))
+                Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: sl.alarm ? Theme.alarm : Theme.peri }
+                    GradientStop { position: 1; color: sl.alarm ? Theme.alarmSoft : Theme.glow }
+                }
+            }
         }
         Column {
             id: vcol
@@ -494,7 +545,8 @@ Scope {
             Component {
                 id: volumeC
                 Slot {
-                    letter: "A"; label: "VOL"; value: st.muted ? "mute" : String(st.vol)
+                    letter: "A"; label: "VOL"; value: st.muted ? (root.vert ? "mute" : "—") : String(st.vol)
+                    dim: st.muted; widest: "100"
                     level: st.muted ? 0 : st.vol / 100
                     onScrolled: (dir) => Sys.sh("pactl set-sink-volume @DEFAULT_SINK@ " + (dir > 0 ? "+5%" : "-5%"))
                     onLeftClicked: Sys.script("audio-menu.sh")
@@ -505,7 +557,12 @@ Scope {
                 id: batteryC
                 Slot {
                     visible: st.hasBattery
-                    letter: "B"; label: "BAT"; value: st.battPct + "%" + (st.plugged ? "+" : "")
+                    letter: "B"; label: "BAT"
+                    // plugged: "84% AC", or FULL once it's there (was "100%+")
+                    readonly property bool full: st.plugged && st.battPct >= 99
+                    value: full ? "FULL" : st.battPct + "%" + (root.vert && st.plugged ? "+" : "")
+                    note: !root.vert && st.plugged && !full ? "AC" : ""
+                    widest: "100%"
                     alarm: !st.plugged && st.battPct <= 10
                     level: st.battPct / 100
                     onLeftClicked: Sys.script("battery-menu.sh")
@@ -514,10 +571,37 @@ Scope {
             Component {
                 id: notifC
                 Item {
-                    implicitWidth: root.vert ? root.thick : nTxt.implicitWidth + Theme.s(4)
+                    id: nItem
+                    readonly property bool quiet: Shared.dnd || Shared.autoQuiet !== ""
+                    readonly property bool some: Shared.notifCount > 0
+                    implicitWidth: root.vert ? root.thick : nRow.implicitWidth + Theme.s(4)
                     implicitHeight: root.vert ? nTxt.implicitHeight + Theme.s(8) : root.thick
+                    // horizontal (2026-12-11): "N." quiet; the count lights up with a dot only when there is
+                    // something — N.0 used to shine as bright as N.5
+                    Row {
+                        id: nRow
+                        visible: !root.vert
+                        anchors.centerIn: parent
+                        anchors.verticalCenterOffset: -Theme.s(2)
+                        spacing: Theme.s(3)
+                        Mono { anchors.baseline: nVal.baseline; text: "N."; color: Theme.muted; size: Theme.fsLabel }
+                        Rectangle {
+                            visible: nItem.some && !nItem.quiet
+                            anchors.verticalCenter: nVal.verticalCenter
+                            width: Theme.s(5); height: width; radius: width / 2
+                            color: Theme.peri
+                        }
+                        Mono {
+                            id: nVal
+                            size: Theme.fsMeta + 1
+                            text: Shared.dnd ? "DND" : Shared.autoQuiet !== "" ? "QUIET" : String(Shared.notifCount)
+                            color: nItem.quiet || nItem.some ? Theme.glow : Theme.muted
+                            font.weight: nItem.some || nItem.quiet ? Font.Bold : Font.Normal
+                        }
+                    }
                     Mono {
                         id: nTxt
+                        visible: root.vert
                         anchors.centerIn: parent
                         text: Shared.dnd ? "N.DND" : Shared.autoQuiet !== "" ? (root.vert ? "N.QT" : "N.QUIET") : "N." + Shared.notifCount
                         color: Theme.glow; font.weight: Font.Bold
@@ -582,6 +666,7 @@ Scope {
                                  sourceComponent: root.isPlug(modelData) ? null : bar.comp(modelData)
                                  source: root.isPlug(modelData) ? Plugins.url(modelData.slice(7)) : ""
                                  BarCtx { id: ldc; pid: ld.modelData.slice(7) }
+                                 Sep {}
                                  onLoaded: if (root.isPlug(modelData) && item) item.halo = ldc }
                     }
                 }
@@ -621,6 +706,7 @@ Scope {
                                  sourceComponent: root.isPlug(modelData) ? null : bar.comp(modelData)
                                  source: root.isPlug(modelData) ? Plugins.url(modelData.slice(7)) : ""
                                  BarCtx { id: ld2c; pid: ld2.modelData.slice(7) }
+                                 Sep {}
                                  onLoaded: if (root.isPlug(modelData) && item) item.halo = ld2c }
                     }
                 }

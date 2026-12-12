@@ -28,6 +28,7 @@ Item {
         font.family: Theme.mono; font.pixelSize: Theme.s(size)
         color: bright ? Theme.darkGlow : Theme.darkSoft
         elide: Text.ElideRight
+        textFormat: Text.PlainText; maximumLineCount: 1   // a title is never markup, never two lines
     }
     readonly property string mode: isl.st.islandMode
     readonly property Item face: mode === "music" ? musicF : mode === "level" ? levelF : mode === "charge" ? chargeF
@@ -101,10 +102,10 @@ Item {
                 Orb { size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter; glowReach: 0.5; variant: "peri" }
                 IT {
                     bright: true
-                    text: isl.st.player ? (isl.st.player.isPlaying ? "" : "❚❚  ") + (isl.st.player.trackTitle || "") : ""
+                    text: isl.st.player ? (isl.st.player.isPlaying ? "" : "❚❚  ") + Sys.oneLine(isl.st.player.trackTitle) : ""
                     width: Math.min(implicitWidth, Theme.s(200))
                 }
-                IT { text: isl.st.player ? isl.st.player.trackArtist || "" : ""; width: Math.min(implicitWidth, Theme.s(120)) }
+                IT { text: isl.st.player ? Sys.oneLine(isl.st.player.trackArtist) : ""; width: Math.min(implicitWidth, Theme.s(120)) }
             }
             Face {
                 id: levelF

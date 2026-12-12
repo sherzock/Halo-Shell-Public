@@ -21,8 +21,15 @@
 //     Notifications → APPS lists them for their mode, also once the history is cleared or for muted apps
 //   - history in ~/.local/state/hypr-notifications/history.json (archived = no actions) and the state
 //     file $XDG_RUNTIME_DIR/hypr-notifications.json for old scripts
+// Later (2026-12-11, the user): every card has "later" → 10 min · 1 hour · tomorrow (09:00); the notification
+//   leaves and comes back then, sent again with notify-send (so it pops up, sounds and lands in the history like
+//   new; its buttons don't survive: the app that made them has moved on). Kept in
+//   ~/.local/state/hypr-notifications/snoozed.json, so a restart or a reboot doesn't lose them; what fell due
+//   while the shell was off comes back at its start. Centre: L, then 1 / 2 / 3 (Esc cancels).
+// Back from silence (2026-12-11): when do not disturb, quiet hours or fullscreen end with notifications held,
+//   one card sums them up ("while in fullscreen · 3 Discord · 1 Calendar", open → the centre) instead of nothing.
 // Centre (not mocked; same language): a panel under the bar, grouped by app, keyboard first —
-//   ↑/↓ select · Enter open · Del dismiss · ⇧Del clear all (undo 5 s) · / search · D DND · Esc close.
+//   ↑/↓ select · Enter open · L later · Del dismiss · ⇧Del clear all (undo 5 s) · / search · D DND · Esc close.
 // IPC target "notif" keeps the old names: toggleCenter closeCenter toggleDnd setDndOn isDnd setPrivate
 // clear reply setOffset.
 pragma ComponentBehavior: Bound
@@ -116,7 +123,61 @@ Scope {
     readonly property bool fsNow: ncfg.dnd_fullscreen !== false && !!Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen
     readonly property string autoWhy: quietNow ? "quiet hours" : fsNow ? "fullscreen" : ""
     readonly property bool silenced: dnd || autoWhy !== ""
-    onSilencedChanged: if (!silenced) held = 0
+    property var heldApps: ({})        // app → count, for the summary when the silence ends
+    property string lastWhy: ""
+    onSilencedChanged: {
+        if (silenced) return
+        if (held > 0 && !centerOpen) {
+            const parts = Object.keys(heldApps).sort((a, b) => heldApps[b] - heldApps[a]).map(a => heldApps[a] + " " + a)
+            backToast.show("while " + (lastWhy === "fullscreen" ? "in fullscreen" : lastWhy === "quiet hours" ? "in quiet hours" : "on do not disturb")
+                           + " · " + parts.slice(0, 3).join(" · ") + (parts.length > 3 ? " · +" + (parts.length - 3) : ""), "open", 9000)
+        }
+        held = 0; heldApps = {}
+    }
+
+    // ---- later (snooze) ----
+    property int snoozeFor: -1         // the card showing its 10 min · 1 hour · tomorrow choice
+    property var snoozed: []           // [{app, summary, body, icon, image, urgency, at}]
+    FileView { id: snoozeFile; path: root.stateDir + "/snoozed.json"; blockLoading: true; printErrors: false }
+    function loadSnoozed() { try { snoozed = JSON.parse(snoozeFile.text() || "[]") } catch (e) { snoozed = [] } }
+    function saveSnoozed() {
+        Quickshell.execDetached(["mkdir", "-p", root.stateDir])
+        snoozeFile.setText(JSON.stringify(snoozed) + "\n")
+    }
+    function snooze(n, what) {
+        snoozeFor = -1
+        if (!n) return
+        const at = new Date()
+        if (what === "tomorrow") { at.setDate(at.getDate() + 1); at.setHours(9, 0, 0, 0) }
+        else at.setTime(at.getTime() + what * 60000)
+        if (!demo) {
+            const img = /^(\/|file:\/\/)/.test(n.image || "") ? String(n.image).replace(/^file:\/\//, "") : ""
+            snoozed = snoozed.concat([{ app: n.appName || "", summary: n.summary || "", body: n.body || "", icon: n.appIcon || "",
+                                        image: img, urgency: Number(n.urgency), at: at.getTime() }])
+            saveSnoozed()
+        }
+        popups.drop(n.id)
+        n.dismiss()
+        Sys.sound("close")
+    }
+    function wakeSnoozed() {
+        const t = Date.now(), due = snoozed.filter(x => x.at <= t)
+        if (!due.length) return
+        snoozed = snoozed.filter(x => x.at > t)
+        saveSnoozed()
+        for (const x of due) {
+            const args = ["notify-send", "-a", x.app || "Later", "-u", x.urgency === 0 ? "low" : x.urgency === 2 ? "critical" : "normal"]
+            if (x.icon) args.push("-i", x.icon)
+            if (x.image) args.push("-h", "string:image-path:" + x.image)
+            Quickshell.execDetached(args.concat(["--", x.summary || x.app || "Later", x.body || ""]))
+        }
+    }
+    Timer { interval: 20000; running: root.snoozed.length > 0; repeat: true; triggeredOnStart: true; onTriggered: root.wakeSnoozed() }
+    readonly property string snoozeNext: {
+        if (!snoozed.length) return ""
+        const t = Math.min.apply(null, snoozed.map(x => x.at)), d = new Date(t)
+        return snoozed.length + " later · next " + (d.toDateString() === new Date(now).toDateString() ? Sys.hm(d) : "tomorrow " + Sys.hm(d))
+    }
 
     function setDnd(on) {
         dnd = on
@@ -134,11 +195,11 @@ Scope {
         if (String(stateOut.path) !== "") stateOut.setText(JSON.stringify({ count: visibleCount, dnd: dnd, auto: autoWhy, held: held }) + "\n")
     }
     onVisibleCountChanged: publish()
-    onDndChanged: publish()
-    onAutoWhyChanged: publish()
+    onDndChanged: { publish(); if (dnd) lastWhy = "do not disturb" }
+    onAutoWhyChanged: { publish(); if (autoWhy !== "") lastWhy = autoWhy }
     onHeldChanged: publish()
     onListChanged: saveTimer.restart()
-    Component.onCompleted: { Shared.notifServing = true; loadHistory(); Qt.callLater(publish) }
+    Component.onCompleted: { Shared.notifServing = true; loadHistory(); loadSnoozed(); Qt.callLater(publish) }
     Component.onDestruction: Shared.notifServing = false
 
     // ---- history ----
@@ -266,7 +327,11 @@ Scope {
             const a = Object.assign({}, root.arrived); a[n.id] = Date.now(); root.arrived = a
             root.now = Date.now()
             if (rule === "quiet" && !critical) return
-            if (root.silenced && !critical) { root.held++; return }
+            if (root.silenced && !critical) {
+                root.held++
+                const h = Object.assign({}, root.heldApps), k = n.appName || "Other"; h[k] = (h[k] || 0) + 1; root.heldApps = h
+                return
+            }
             popups.show(n)
             if (n.hints["suppress-sound"]) {}
             else if (critical) Sys.sound("critical")
@@ -302,7 +367,8 @@ Scope {
         readonly property bool critical: !!notif && notif.urgency === NotificationUrgency.Critical
         readonly property bool masked: root.privateMode && popup
         readonly property bool replying: popup && !!notif && root.replyTo === notif.id
-        readonly property bool paused: hover.hovered || replying || sent || reply.input.activeFocus
+        readonly property bool choosing: !!notif && root.snoozeFor === notif.id
+        readonly property bool paused: hover.hovered || replying || sent || choosing || reply.input.activeFocus
         readonly property var defaultAction: notif && notif.actions ? notif.actions.find(a => a.identifier === "default") || null : null
         readonly property var buttons: notif && notif.actions ? notif.actions.filter(a => a.identifier !== "default").slice(0, 3) : []
         // the icon (2026-11-25): a closing notification clears its image before its card has slid out, so
@@ -476,17 +542,28 @@ Scope {
                 }
                 // actions
                 Flow {
-                    visible: !card.masked && !card.sent && !card.replying && (card.buttons.length > 0 || (card.notif && card.notif.hasInlineReply === true))
+                    visible: !card.masked && !card.sent && !card.replying && !card.out && !!card.notif
                     width: parent.width
                     spacing: Theme.s(6)
                     topPadding: Theme.s(8)
+                    // later: the choice replaces the buttons while it's open
+                    Repeater {
+                        model: card.choosing ? [["10 min", 10], ["1 hour", 60], ["tomorrow", "tomorrow"]] : []
+                        Btn {
+                            required property var modelData
+                            required property int index
+                            text: (card.popup ? "" : (index + 1) + " · ") + modelData[0]
+                            onClicked: root.snooze(card.notif, modelData[1])
+                        }
+                    }
+                    Btn { visible: card.choosing; text: "cancel"; onClicked: root.snoozeFor = -1 }
                     Btn {
-                        visible: !!card.notif && card.notif.hasInlineReply === true
+                        visible: !card.choosing && !!card.notif && card.notif.hasInlineReply === true
                         text: "reply · super⇧N"
                         onClicked: { root.replyTo = card.notif.id; if (!card.popup) { root.centerOpen = false; popups.show(card.notif) } }
                     }
                     Repeater {
-                        model: card.buttons
+                        model: card.choosing ? [] : card.buttons
                         Btn {
                             required property var modelData
                             text: modelData.text
@@ -494,9 +571,14 @@ Scope {
                         }
                     }
                     Btn {
-                        visible: !!card.notif && card.notif.hasInlineReply === true
+                        visible: !card.choosing && !!card.notif && card.notif.hasInlineReply === true
                         text: "mark read"
                         onClicked: card.notif.dismiss()
+                    }
+                    Btn {
+                        visible: !card.choosing
+                        text: card.popup ? "later" : "later · L"
+                        onClicked: root.snoozeFor = card.notif.id
                     }
                 }
                 Item { width: 1; height: reply.visible ? Theme.s(10) : 0 }
@@ -545,7 +627,7 @@ Scope {
     PanelWindow {
         id: popupWin
         screen: Sys.focusedScreen
-        visible: popups.count > 0 || (root.silenced && root.held > 0)
+        visible: popups.count > 0 || (root.silenced && root.held > 0) || backToast.visible
         WlrLayershell.namespace: "notifications"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.replyTo >= 0 ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -590,6 +672,12 @@ Scope {
                     onGone: popups.gone(nid)
                 }
             }
+            // back from silence: what came meanwhile, in one card (open → the centre)
+            Toast {
+                id: backToast
+                width: parent.width
+                onAction: root.centerOpen = true
+            }
             // DND pill: "do not disturb · 2 held · critical still shows"
             Rectangle {
                 visible: root.silenced && (root.held > 0 || popups.count > 0)
@@ -624,7 +712,7 @@ Scope {
     }
     property int sel: 0
     onFlatChanged: sel = Math.max(0, Math.min(sel, flat.length - 1))
-    onCenterOpenChanged: { if (centerOpen) { sel = 0; held = 0; Sys.sound("open") } else { search.text = ""; commitClear() } }
+    onCenterOpenChanged: { if (centerOpen) { sel = 0; held = 0; heldApps = {}; Sys.sound("open") } else { search.text = ""; snoozeFor = -1; commitClear() } }
 
     PanelWindow {
         id: center
@@ -651,7 +739,15 @@ Scope {
             focus: true
             Keys.onPressed: (e) => {
                 const n = root.flat[root.sel]
+                if (root.snoozeFor >= 0) {   // the later choice is open: 1 / 2 / 3, anything else closes it
+                    const pick = { [Qt.Key_1]: 10, [Qt.Key_2]: 60, [Qt.Key_3]: "tomorrow" }[e.key]
+                    if (pick !== undefined) root.snooze(root.all.find(x => x.id === root.snoozeFor), pick)
+                    else root.snoozeFor = -1
+                    e.accepted = true
+                    return
+                }
                 if (e.key === Qt.Key_Escape) { if (search.text) search.text = ""; else root.centerOpen = false }
+                else if (e.key === Qt.Key_L && n) root.snoozeFor = n.id
                 else if (e.key === Qt.Key_Down || e.key === Qt.Key_J) root.sel = Math.min(root.flat.length - 1, root.sel + 1)
                 else if (e.key === Qt.Key_Up || e.key === Qt.Key_K) root.sel = Math.max(0, root.sel - 1)
                 else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && n) {
@@ -681,6 +777,8 @@ Scope {
                     Chip { id: dndChip; text: root.dnd ? "dnd on" : "dnd off"; checked: root.dnd; onClicked: root.setDnd(!root.dnd) }
                 }
                 Display { text: root.visibleCount ? "INBOX" : "QUIET"; size: 56; trackingEm: -0.05 }
+                // what is snoozed: "2 later · next 18:40" (it comes back by itself)
+                Label { visible: root.snoozeNext !== ""; caps: false; size: 10.5; color: Theme.soft; text: root.snoozeNext }
                 Field {
                     id: search
                     width: parent.width
@@ -714,7 +812,7 @@ Scope {
                 Label {
                     caps: false; size: 10; trackingEm: 0.02
                     width: parent.width; wrapMode: Text.Wrap
-                    text: "↑↓ select · ⏎ open · del dismiss · ⇧del clear all · r reply · / search · d dnd · esc"
+                    text: "↑↓ select · ⏎ open · l later · del dismiss · ⇧del clear all · r reply · / search · d dnd · esc"
                 }
             }
         }

@@ -91,7 +91,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             Text {
                 width: Math.min(implicitWidth, np.px(400)); elide: Text.ElideRight
-                text: np.lofiOnly ? np.lofiTitle : np.player ? np.player.trackTitle : ""
+                text: Sys.oneLine(np.lofiOnly ? np.lofiTitle : np.player ? np.player.trackTitle : "")
+                textFormat: Text.PlainText; maximumLineCount: 1
                 font.family: Theme.serif; font.pixelSize: np.px(28); color: Theme.glow
             }
             Text {

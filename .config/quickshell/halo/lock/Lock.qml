@@ -25,6 +25,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -128,6 +129,21 @@ Scope {
     property real open: 0          // eclipse ×1 → ×14, the text goes
     property real light: 0         // the welcome light
     property real reveal: 0        // the light gives way to the desktop
+    // ---------- lock: the desktop dissolves into the lock (2026-12-11) ----------
+    // the snapshot lock.sh took a moment ago is shown first and the black ground comes in over it through a
+    // burst of grain (heaviest halfway) — no hard cut from the desktop to black. Reduce motion: a short fade.
+    // 2026-12-11 (the user: not smooth at the start, the grain wants colour): it starts once the snapshot is
+    // decoded (it used to start on a timer and the picture could pop in mid-fade), the grain is loaded from the
+    // first frame (it was created as the burst began: a hitch), it flickers at 24 steps/s instead of 8, and it
+    // is tinted in the accent over a haze of the wallpaper's light, like the rest of HALO.
+    property real enter: 0
+    NumberAnimation {
+        id: intro
+        target: root; property: "enter"; to: 1; duration: Sys.still ? 250 : 1100
+        easing.type: Easing.BezierSpline; easing.bezierCurve: [0.4, 0, 0.2, 1, 1, 1]
+    }
+    function begin() { if (enter === 0 && !intro.running) Qt.callLater(() => intro.start()) }
+    Timer { interval: 500; running: true; onTriggered: root.begin() }   // no snapshot: start anyway
     function unlock() {
         if (phase === "ok") return
         phase = "ok"
@@ -262,16 +278,40 @@ Scope {
         // the desktop as it was, under everything: what the welcome light fades into
         Image {
             anchors.fill: parent
-            visible: root.reveal > 0
+            onStatusChanged: if (status === Image.Ready) root.begin()
+            visible: root.reveal > 0 || root.enter < 1
             source: face.screenRef ? "file://" + Sys.run + "/halo-lock-snap-" + face.screenRef.name + ".jpg" : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: false
         }
+        // the lock's entrance: a burst of grain over the snapshot as the ground comes in (above everything)
+        Item {
+            anchors.fill: parent
+            z: 100
+            visible: root.enter < 1 && !Sys.still
+            opacity: Math.sin(Math.PI * root.enter)
+            // the wallpaper's light: the accent from the top, fading down
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.alpha(Theme.peri, 0.45) }
+                    GradientStop { position: 0.55; color: Qt.alpha(Theme.haze, 0.22) }
+                    GradientStop { position: 1; color: Qt.alpha(Theme.haze, 0.05) }
+                }
+            }
+            Grain {
+                anchors.fill: parent
+                t: amb.t * 3
+                strength: 0.6
+                layer.enabled: true
+                layer.effect: MultiEffect { colorization: 1; colorizationColor: Theme.peri2 }
+            }
+        }
         Item {
             id: dark
             anchors.fill: parent
-            opacity: 1 - root.reveal
+            opacity: root.enter * (1 - root.reveal)
             Rectangle { anchors.fill: parent; color: root.pal.ground }
             Grain { anchors.fill: parent; t: amb.t; strength: 0.12 }
 

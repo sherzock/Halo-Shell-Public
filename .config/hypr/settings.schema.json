@@ -980,6 +980,37 @@
       "default": [],
       "desc": "Installed plugins that are off (halo plugin list); their own settings are plugins.ID.KEY",
       "section": "Plugins"
+    },
+    "region.remind": {
+      "type": "int",
+      "default": 10,
+      "desc": "Event reminders (minutes before; 0 = off)",
+      "enum": [
+        0,
+        5,
+        10,
+        15,
+        30
+      ],
+      "section": "Region"
+    },
+    "shelf.sort_downloads": {
+      "type": "bool",
+      "default": true,
+      "desc": "Sort new downloads into folders",
+      "section": "Shelf"
+    },
+    "shelf.old_downloads": {
+      "type": "int",
+      "default": 30,
+      "desc": "Offer to trash downloads never opened after",
+      "enum": [
+        0,
+        30,
+        60,
+        90
+      ],
+      "section": "Shelf"
     }
   }
 }

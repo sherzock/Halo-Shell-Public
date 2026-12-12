@@ -128,6 +128,20 @@ Singleton {
     // workspaces.names = "code, web, chat" (comma-separated, by number; empty = the number)
     readonly property int wsShown: Math.max(1, Math.min(10, Number((settings.workspaces || {}).shown) || 4))
     readonly property var wsNames: String((settings.workspaces || {}).names || "").split(",").map(x => x.trim())
+    // a workspace "has windows" for the desktop / the horizon (2026-12-10) only when one of them is tiled: floating
+    // ones (a pin, a calculator, a picture-in-picture) sit on top of the desktop without hiding it. A window Hyprland
+    // hasn't described yet (just opened, lastIpcObject still empty) doesn't count until the resync reads it: counted
+    // as tiled, a floating one made the widgets blink out for that instant (the user, 2026-12-10). A tiled one covers
+    // the desktop anyway, so the ~100 ms before it counts can't be seen.
+    function hasTiled(ws) {
+        if (!ws) return false
+        const ts = ws.toplevels.values
+        for (let i = 0; i < ts.length; i++) { const o = ts[i].lastIpcObject; if (o && o.floating === false) return true }
+        return false
+    }
+    // a media title / artist on one line (2026-12-11): some players send line breaks or runs of spaces inside
+    // them, and the island, the music panel and the hub drew two lines on top of each other in a one-line slot
+    function oneLine(s) { return String(s || "").replace(/[\s\u2028\u2029]+/g, " ").trim() }
     function wsName(id) { return id > 0 && wsNames[id - 1] ? wsNames[id - 1] : String(id) }
 
     // ---- sounds: sounds.enabled / sounds.volume (%), and one switch per kind (2026-11-26; the same table is

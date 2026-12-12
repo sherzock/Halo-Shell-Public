@@ -622,18 +622,21 @@ Scope {
             Text { anchors.baseline: headT.baseline; visible: !!app.st && !!app.st.upstream; text: app.st ? "↑" + app.st.ahead + " ↓" + app.st.behind : ""; font.family: Theme.mono; font.pixelSize: win.px(12); color: Theme.soft }
         }
         Text {
-            x: win.px(25); y: win.px(122)
+            x: win.px(25); y: win.px(122); width: win.px(315); elide: Text.ElideRight
             text: app.st ? (app.st.upstream ? "tracking " + app.st.upstream : app.st.remotes && app.st.remotes.length ? "no upstream" : "local only") + (app.st.fetched ? " · fetched " + app.st.fetched : "") : ""
             font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.soft2
         }
         Text {
-            x: win.px(352); y: win.px(96); width: win.px(790); height: win.px(42)
+            // 2026-12-11: as wide as the room left of the buttons (a fixed 790 ran under them on a narrower
+            // window, or with the push count / an operation's buttons)
+            x: win.px(352); y: win.px(96); width: Math.max(win.px(200), hBtns.x - win.px(20) - x); height: win.px(42)
             verticalAlignment: Text.AlignVCenter
             text: app.sentence; elide: Text.ElideRight; wrapMode: Text.WordWrap; maximumLineCount: 2
             fontSizeMode: Text.Fit; minimumPixelSize: win.px(16)
             font.family: Theme.serif; font.pixelSize: win.px(27); color: Theme.glow
         }
         Row {
+            id: hBtns
             anchors.right: parent.right; anchors.rightMargin: win.px(25); y: win.px(104)
             spacing: win.px(6)
             HBtn { k: "O"; label: "repos"; onClicked: app.otherRepo() }

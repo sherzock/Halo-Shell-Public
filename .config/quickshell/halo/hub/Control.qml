@@ -243,12 +243,13 @@ FocusScope {
                 Serif {
                     width: parent.width; elide: Text.ElideRight
                     size: 22
-                    text: v.player && v.player.trackTitle ? v.player.trackTitle : "nothing playing."
+                    text: v.player && v.player.trackTitle ? Sys.oneLine(v.player.trackTitle) : "nothing playing."
+                    textFormat: Text.PlainText; maximumLineCount: 1
                     font.italic: !v.player || !v.player.trackTitle
                 }
                 Text {
                     width: parent.width; elide: Text.ElideRight
-                    text: v.player ? ((v.player.trackArtist || "—") + " · " + (v.player.identity || "").toLowerCase()) : "music players first, then the browser"
+                    text: v.player ? ((Sys.oneLine(v.player.trackArtist) || "—") + " · " + (v.player.identity || "").toLowerCase()) : "music players first, then the browser"
                     font.family: Theme.mono; font.pixelSize: v.px(10.5); color: Theme.muted
                 }
             }

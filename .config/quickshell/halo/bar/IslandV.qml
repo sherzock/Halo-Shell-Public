@@ -44,6 +44,7 @@ Item {
             rotation: vis.turn
             text: vw.text
             width: Math.min(implicitWidth, Theme.s(170)); elide: Text.ElideRight
+            textFormat: Text.PlainText; maximumLineCount: 1
             font.family: Theme.mono; font.pixelSize: Theme.s(Theme.fsMeta)
             font.weight: vw.bold ? Font.Bold : Font.Normal
             color: vw.bright ? Theme.darkGlow : Theme.darkSoft
@@ -97,7 +98,7 @@ Item {
                 visible: vis.face === vMusic
                 spacing: Theme.s(8)
                 Orb { anchors.horizontalCenter: parent.horizontalCenter; size: Theme.s(14); glowReach: 0.5; variant: "peri" }
-                VWords { bright: true; text: vis.st.player ? (vis.st.player.isPlaying ? "" : "❚❚  ") + (vis.st.player.trackTitle || "") : "" }
+                VWords { bright: true; text: vis.st.player ? (vis.st.player.isPlaying ? "" : "❚❚  ") + Sys.oneLine(vis.st.player.trackTitle) : "" }
             }
             VFace {
                 id: vLevel

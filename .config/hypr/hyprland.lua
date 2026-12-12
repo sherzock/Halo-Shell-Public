@@ -296,6 +296,8 @@ hl.curve("haloEnter",      { type = "bezier", points = { {0.2, 0.8},   {0.2, 1} 
 hl.curve("haloSettle",     { type = "bezier", points = { {0.22, 1},    {0.36, 1.04} } })
 hl.curve("haloExit",       { type = "bezier", points = { {0.55, 0},    {0.85, 0.35} } })
 hl.curve("haloSwap",       { type = "bezier", points = { {0.3, 0.9},   {0.25, 1}   } })
+-- 2026-12-11: the bar's workspace orb glide (Theme.easeGlide) — the new workspace lands with the orb's overshoot
+hl.curve("haloGlide",      { type = "bezier", points = { {0.3, 1.3},   {0.4, 1}    } })
 
 -- Animations
 -- Shared rhythm with Quickshell (common/Theme.qml m*/e*): speed = ms / 100 → 1.6 fast · 3.2 enter/leave ·
@@ -412,8 +414,10 @@ local function apply_motion(s)
     hl.animation({ leaf = "fadeSwitch", enabled = true, speed = 3.0, bezier = "haloEnter" })
     hl.animation({ leaf = "layersIn",   enabled = true, speed = 5.6, bezier = "easeOutQuint", style = r and "fade" or "popin 94%" })
     hl.animation({ leaf = "layersOut",  enabled = true, speed = 3.2, bezier = "easeOutQuint", style = r and "fade" or "popin 96%" })
-    hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 5.0, bezier = "haloSwap", style = r and "fade" or "slidefade 12%" })
-    hl.animation({ leaf = "workspacesOut", enabled = true, speed = 4.0, bezier = "haloSwap", style = r and "fade" or "slidefade 12%" })
+    -- 2026-12-11: the new workspace slides in further (20 %) and lands with the orb's overshoot (haloGlide,
+    -- .42 s), so the bar's orb and the screen move as one; the old one still leaves on haloSwap
+    hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 4.2, bezier = "haloGlide", style = r and "fade" or "slidefade 20%" })
+    hl.animation({ leaf = "workspacesOut", enabled = true, speed = 3.6, bezier = "haloSwap", style = r and "fade" or "slidefade 20%" })
     hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4.6, bezier = "haloEnter", style = r and "fade" or "slidefadevert 16%" })
 end
 

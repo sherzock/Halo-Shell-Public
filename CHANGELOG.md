@@ -4,6 +4,22 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- repo viewer: the header sentence ends before the buttons (a fixed width ran under them); tracking line elides
+- lock: entrance starts once the snapshot is decoded, grain preloaded and at 24 steps/s, tinted in the accent over the wallpaper's haze
+- zen: HALO details removed (the user's call); back to the theme colours + square corners
+- frame: corner brackets removed (the user's call); the active border is full again
+- zen: HALO type (mono address bar and tabs), an accent rule on the selected tab, hairlines instead of shadows
+- lock: the desktop dissolves into the lock through a burst of grain (.9 s) instead of a hard cut
+- frame: corner brackets around the focused window (glide with the orb's curve); the active border steps back to 45 % — windows.brackets, Settings → Windows
+- hypr: workspaces land with the bar orb's glide (overshoot), slide 20 %
+- bar: dividers between every module (left zone, modes, plugins), not only the status pieces
+- bar: status pieces restyled — quiet labels, bright values, level hairline, AC / FULL / VOL —, N. lit only when there is something, 1 px dividers
+- media titles: always one line (island, music panel, hub, now playing) — line breaks inside a title drew two lines over each other
+- downloads: sorted into folders a minute after they finish; old never-opened ones offered to the trash once a week
+- notifications: later (10 min · 1 hour · tomorrow) on every card, and one summary when a silence ends
+- desktop: a floating window opening on an empty workspace no longer blinks the widgets out
+- agenda: a notice before each event (Settings → Region → Remind me of events)
+- desktop + horizon: floating windows don't stop them, only a tiled one does
 - capture: Super+S right after a capture works again
 - repo viewer: 'o repos' in the footer's key hints
 - capture: Super+S works while the last popup is up, no pointer in the picture, a close button

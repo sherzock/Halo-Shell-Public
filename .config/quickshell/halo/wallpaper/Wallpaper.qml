@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 // When it moves: only while the monitor's active workspace is EMPTY, has no fullscreen window and the
 // laptop is on AC. Otherwise the horizon is a still frame — no 30 fps redraws, so Hyprland doesn't have
 // to recompose the screen behind your windows (the old rice paid for that in battery and heat).
+// 2026-12-10: floating windows don't count (Sys.hasTiled): only a tiled one stops the motion.
 // HALO_AMBIENT=1 forces motion on (screenshots, tuning); HALO_AMBIENT=0 forces it off.
 //
 // 2026-11-24 (theme centre): ~/.local/state/halo/wallpaper = "horizon" (or missing) → this part; anything
@@ -49,7 +50,7 @@ Scope {
 
             readonly property var mon: Hyprland.monitorFor(modelData)
             readonly property var ws: mon ? mon.activeWorkspace : null
-            readonly property bool calm: ws !== null && ws.toplevels.values.length === 0 && !ws.hasFullscreen
+            readonly property bool calm: ws !== null && !Sys.hasTiled(ws) && !ws.hasFullscreen
             readonly property bool moving: root.force === "1" ? true : root.force === "0" ? false
                                            : calm && !UPower.onBattery
 
