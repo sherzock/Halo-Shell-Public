@@ -18,6 +18,7 @@ Singleton {
 
     // bar
     property bool barHidden: false
+    property bool barTucked: false         // auto-hide: away only for now, back as soon as a panel opens (2026-12-13)
     property bool barLoaded: false
     // where the bar sits and how far it reaches into the screen from that edge, logical px (2026-11-30: the
     // desktop widgets keep clear of a side / bottom bar)

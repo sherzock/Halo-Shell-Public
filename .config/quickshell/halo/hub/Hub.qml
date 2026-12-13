@@ -196,7 +196,13 @@ Scope {
         WlrLayershell.namespace: "hub"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: hub.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        exclusionMode: ExclusionMode.Normal          // starts under the bar
+        // the whole screen (2026-12-13, was Normal = under the bar): the veil's blur now also covers the bar's
+        // band — a floating bar's margins showed the wallpaper sharp while everything else was blurred. The bar
+        // stays on top (layer order); the panel keeps clear of it by `reach` (keys' margin below).
+        exclusionMode: ExclusionMode.Ignore
+        // how far the bar reaches in from its edge; an auto-hidden bar counts (it comes back with the hub)
+        readonly property real reach: Shared.barLoaded && (!Shared.barHidden || Shared.barTucked) ? Shared.barReach : 0
+        readonly property string barEdge: Shared.barLoaded ? Shared.barEdge : "top"
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
         // open → (re)enter, also when it reopens mid-exit; close → the view leaves, the panel lifts
@@ -223,6 +229,10 @@ Scope {
         FocusScope {
             id: keys
             anchors.fill: parent
+            anchors.topMargin: win.barEdge === "top" ? win.reach : 0
+            anchors.bottomMargin: win.barEdge === "bottom" ? win.reach : 0
+            anchors.leftMargin: win.barEdge === "left" ? win.reach : 0
+            anchors.rightMargin: win.barEdge === "right" ? win.reach : 0
             focus: true
             Keys.onPressed: (e) => {
                 const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier
@@ -251,7 +261,9 @@ Scope {
                 // 22, not 12 (2026-11-27): s(12) ≈ Hyprland's gaps_out + border, so the panel's top edge lined up
                 // with the windows' and read as one of them; a clear step away reads as floating over them.
                 // The window already leaves the bar's room (exclusionMode Normal).
-                readonly property real gap: Theme.s(22)
+                // 2026-12-13 (ui.size): measured from the windows' real edge (Sys.winEdge, logical px) + a step as
+                // long as the entrance's slide, so it starts on that edge and never crosses it as it opens
+                readonly property real gap: Sys.winEdge + Theme.s(14)
                 x: dx < 0 ? gap : dx > 0 ? parent.width - width - gap : (parent.width - width) / 2
                 y: dy < 0 ? gap : dy > 0 ? parent.height - height - gap : (parent.height - height) / 2
                 fill: Theme.light ? Theme.panelFill : Qt.rgba(8 / 255, 7 / 255, 16 / 255, 0.86)

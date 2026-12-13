@@ -634,7 +634,9 @@ Scope {
         exclusionMode: ExclusionMode.Normal
         anchors { top: !root.onBottom; bottom: root.onBottom; right: !root.onLeft; left: root.onLeft }
         margins {
-            top: Theme.s(16) + root.offset; bottom: Theme.s(16) + root.offset
+            // the card's edge a clear step past the windows' edge (2026-12-13, Sys.winEdge; was s(16) + overshoot)
+            top: Sys.winEdge + Theme.s(14) - Theme.s(Theme.overshootLen) + root.offset
+            bottom: Sys.winEdge + Theme.s(14) - Theme.s(Theme.overshootLen) + root.offset
             right: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen); left: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen)
         }
         implicitWidth: Theme.s(Theme.notifWidth) + 2 * Theme.s(Theme.overshootLen)
@@ -724,7 +726,10 @@ Scope {
         exclusionMode: ExclusionMode.Normal
         anchors { top: true; bottom: true; right: !root.onLeft; left: root.onLeft }
         margins {
-            top: root.onBottom ? Theme.s(64) : Theme.s(4); bottom: root.onBottom ? Theme.s(4) : Theme.s(64)
+            // 2026-12-13: the panel's edge was s(4) + overshoot ≈ the windows' edge — they lined up as it opened;
+            // now a clear step past it (Sys.winEdge), like the hub and the popups
+            top: root.onBottom ? Theme.s(64) : Sys.winEdge + Theme.s(14) - Theme.s(Theme.overshootLen)
+            bottom: root.onBottom ? Sys.winEdge + Theme.s(14) - Theme.s(Theme.overshootLen) : Theme.s(64)
             right: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen); left: Theme.s(Theme.notifEdge) - Theme.s(Theme.overshootLen)
         }
         implicitWidth: Theme.s(420) + 2 * Theme.s(Theme.overshootLen)

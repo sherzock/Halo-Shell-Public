@@ -52,6 +52,14 @@ Singleton {
         onLoaded: { try { sys.settings = JSON.parse(text()) } catch (e) { if (text().trim()) sys.problem("shell", "settings.json is not valid JSON: the last good settings stay", String(e)) } }
     }
     function cfg(section) { return settings[section] || {} }
+    // where the windows' outer edge sits from the reserved area (2026-12-13): Hyprland's gaps_out + border, in
+    // logical px (not HALO's scale). Panels that drop from the bar (hub, notifications) start a clear step past
+    // it, so their edge never lines up with — or crosses — the windows' edge as they open.
+    readonly property real winEdge: {
+        const g = (settings.hypr || {}).general || {}
+        const go = Number(g.gaps_out), b = Number(g.border_size)
+        return (go >= 0 && String(g.gaps_out) !== "" ? go : 16) + (b >= 0 && String(g.border_size) !== "" ? b : 1)
+    }
 
     // ---- keybindings (2026-11-30): hints on screen show the keys really bound — Settings → Keys can rebind
     // any action or make Alt the main modifier (try.sh does), and fixed "SUPER + O" text was then wrong.

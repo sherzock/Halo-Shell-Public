@@ -98,6 +98,22 @@ Scope {
     // (each would push the windows around): while it is away on the focused screen Shared.barHidden is set, as
     // in fullscreen, so the OSD shows levels and cava stops. An empty workspace or floating windows only: always there.
     readonly property bool autohide: barCfg.autohide === true
+    // ...and it stays while a panel that drops from it is open (2026-12-13, the user): the hub, the notification
+    // centre, the old menus, plugin panels. Hyprland announces each layer surface (openlayer / closelayer >> its
+    // namespace), so no part has to report it; a menu opened from a key brings the bar (and its room) back.
+    property var menusUp: ({})
+    readonly property bool menuOpen: Object.keys(menusUp).length > 0
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) {
+            if (e.name !== "openlayer" && e.name !== "closelayer") return
+            const ns = String(e.data || "").trim()
+            if (!/^(hub|notifications-menu|[a-z]+-menu|plugin-[a-z0-9-]+)$/.test(ns)) return
+            const m = Object.assign({}, root.menusUp)
+            if (e.name === "openlayer") m[ns] = true; else delete m[ns]
+            root.menusUp = m
+        }
+    }
     readonly property real thick: Theme.s(vert ? (compact ? 50 : 60) : (compact ? 34 : Theme.barHeight))   // across the bar
     readonly property real islandH: Theme.s(compact ? 24 : Theme.islandHeight)
     readonly property real ov: floating ? Theme.s(Theme.overshootLen) : 0   // room for the overshoot lines
@@ -327,7 +343,7 @@ Scope {
             // ---------- auto-hide ----------
             readonly property bool busy: ws !== null && Sys.hasTiled(ws)
             property bool hold: false            // the pointer left a moment ago
-            readonly property bool tucked: root.autohide && busy && !hold && !barHov.hovered
+            readonly property bool tucked: root.autohide && busy && !hold && !barHov.hovered && !root.menuOpen
             // the focused screen's bar away = hidden for the other parts (OSD levels, cava), like fullscreen
             Binding { target: st; property: "tucked"; value: bar.tucked; when: bar.mon !== null && bar.mon === Hyprland.focusedMonitor }
             HoverHandler { id: barHov; onHoveredChanged: if (!hovered) { bar.hold = true; holdT.restart() } }

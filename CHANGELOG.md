@@ -4,6 +4,9 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- hub: its veil covers the whole screen (the bar's band too, blurred); the panel keeps clear of the bar by its reach
+- bar auto-hide: stays while a panel that drops from it is open (Hyprland's openlayer / closelayer)
+- hub, notifications: drop a clear step past the windows' real edge (Sys.winEdge = gaps_out + border), not a scaled guess that lined up with it
 - bar auto-hide: fixed layer margin (the floating gap drawn inside) — changing it on tuck made the bar flicker under a pointer at the edge
 - bar auto-hide: coming back it takes its room again (windows move down, not under it); no peeks; OSD levels while it is away
 - bar: auto-hide over tiled windows (bar.autohide, off by default) — back at the screen edge, on a workspace switch, during an island flash

@@ -19,7 +19,7 @@ Scope {
     property bool tucked: false          // auto-hide: the focused screen's bar is away (Bar.qml, 2026-12-13)
     onFsFocusedChanged: Shared.barHidden = ipcHidden || fsFocused || tucked
     onIpcHiddenChanged: Shared.barHidden = ipcHidden || fsFocused || tucked
-    onTuckedChanged: Shared.barHidden = ipcHidden || fsFocused || tucked
+    onTuckedChanged: { Shared.barHidden = ipcHidden || fsFocused || tucked; Shared.barTucked = tucked }
 
     readonly property SystemClock clock: SystemClock { precision: SystemClock.Minutes }
 
