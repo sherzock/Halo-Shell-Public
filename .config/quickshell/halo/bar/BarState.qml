@@ -16,8 +16,10 @@ Scope {
     id: root
     property bool ipcHidden: false
     readonly property bool fsFocused: !!Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen
-    onFsFocusedChanged: Shared.barHidden = ipcHidden || fsFocused
-    onIpcHiddenChanged: Shared.barHidden = ipcHidden || fsFocused
+    property bool tucked: false          // auto-hide: the focused screen's bar is away (Bar.qml, 2026-12-13)
+    onFsFocusedChanged: Shared.barHidden = ipcHidden || fsFocused || tucked
+    onIpcHiddenChanged: Shared.barHidden = ipcHidden || fsFocused || tucked
+    onTuckedChanged: Shared.barHidden = ipcHidden || fsFocused || tucked
 
     readonly property SystemClock clock: SystemClock { precision: SystemClock.Minutes }
 

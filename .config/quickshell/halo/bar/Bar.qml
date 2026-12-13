@@ -90,6 +90,14 @@ Scope {
     readonly property string barStyle: ["edge", "floating", "compact"].indexOf(barCfg.style) >= 0 ? barCfg.style : "edge"
     readonly property bool floating: barStyle === "floating"
     readonly property bool compact: barStyle === "compact"
+    // auto-hide (2026-12-13, the user: the bar felt like too much over open windows; bar.autohide, off by
+    // default): while the screen's workspace has a tiled window the bar slides off its edge and gives its room
+    // back, so windows take the whole height. The pointer at that edge (a 3 px strip stays mapped and takes the
+    // hover) brings it back, and its room with it: the windows move down out of its way (2026-12-13, the user:
+    // not over them); it leaves half a second after the pointer does. No peeks on a workspace switch or a flash
+    // (each would push the windows around): while it is away on the focused screen Shared.barHidden is set, as
+    // in fullscreen, so the OSD shows levels and cava stops. An empty workspace or floating windows only: always there.
+    readonly property bool autohide: barCfg.autohide === true
     readonly property real thick: Theme.s(vert ? (compact ? 50 : 60) : (compact ? 34 : Theme.barHeight))   // across the bar
     readonly property real islandH: Theme.s(compact ? 24 : Theme.islandHeight)
     readonly property real ov: floating ? Theme.s(Theme.overshootLen) : 0   // room for the overshoot lines
@@ -305,11 +313,35 @@ Scope {
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             anchors { top: root.pos !== "bottom"; bottom: root.pos !== "top"; left: root.pos !== "right"; right: root.pos !== "left" }
-            margins { top: root.gapOut; bottom: root.gapOut; left: root.gapOut; right: root.gapOut }
-            implicitHeight: root.vert ? 0 : root.thick + 2 * root.ov
-            implicitWidth: root.vert ? root.thick + 2 * root.ov : 0
+            // auto-hide: no layer margin (a floating bar's gap is drawn inside the window instead), so the edge
+            // strip always touches the screen edge. Changing the margin as it tucked made a loop: the pointer at
+            // the edge brought it back, the margin moved it off the pointer, it tucked again… (2026-12-13)
+            readonly property real gapNow: root.autohide ? 0 : root.gapOut
+            readonly property real edgePad: root.autohide ? root.gapOut : 0
+            margins { top: bar.gapNow; bottom: bar.gapNow; left: bar.gapNow; right: bar.gapNow }
+            implicitHeight: root.vert ? 0 : root.thick + 2 * root.ov + edgePad
+            implicitWidth: root.vert ? root.thick + 2 * root.ov + edgePad : 0
             // Hyprland adds the margin on the bar's edge; the overshoot room past the panel is not reserved
-            exclusiveZone: root.thick + root.ov
+            exclusiveZone: tucked ? 0 : root.thick + root.ov + edgePad
+
+            // ---------- auto-hide ----------
+            readonly property bool busy: ws !== null && Sys.hasTiled(ws)
+            property bool hold: false            // the pointer left a moment ago
+            readonly property bool tucked: root.autohide && busy && !hold && !barHov.hovered
+            // the focused screen's bar away = hidden for the other parts (OSD levels, cava), like fullscreen
+            Binding { target: st; property: "tucked"; value: bar.tucked; when: bar.mon !== null && bar.mon === Hyprland.focusedMonitor }
+            HoverHandler { id: barHov; onHoveredChanged: if (!hovered) { bar.hold = true; holdT.restart() } }
+            Timer { id: holdT; interval: 450; onTriggered: bar.hold = false }
+            // tucked: only the edge strip takes input (the pointer reaching the edge brings the bar back)
+            Item {
+                id: edgeStrip
+                x: root.pos === "right" ? parent.width - width : 0
+                y: root.pos === "bottom" ? parent.height - height : 0
+                width: root.vert ? Math.max(1, Theme.s(3)) : parent.width
+                height: root.vert ? parent.height : Math.max(1, Theme.s(3))
+            }
+            property Region stripRegion: Region { item: edgeStrip }
+            mask: tucked ? stripRegion : null
             color: "transparent"
 
             function describe() {
@@ -619,6 +651,21 @@ Scope {
                 id: frame
                 anchors.fill: parent
                 anchors.margins: root.ov
+                // auto-hide: the floating gap, drawn here on every side but the inner one
+                anchors.topMargin: root.ov + (root.pos === "bottom" ? 0 : bar.edgePad)
+                anchors.bottomMargin: root.ov + (root.pos === "top" ? 0 : bar.edgePad)
+                anchors.leftMargin: root.ov + (root.pos === "right" ? 0 : bar.edgePad)
+                anchors.rightMargin: root.ov + (root.pos === "left" ? 0 : bar.edgePad)
+                // auto-hide: the whole bar slides off its edge (and fades, so nothing lingers at the edge)
+                readonly property real away: (root.vert ? bar.width : bar.height) + root.gapOut
+                opacity: bar.tucked ? 0 : 1
+                transform: Translate {
+                    x: !bar.tucked ? 0 : root.pos === "left" ? -frame.away : root.pos === "right" ? frame.away : 0
+                    y: !bar.tucked ? 0 : root.pos === "top" ? -frame.away : root.pos === "bottom" ? frame.away : 0
+                    Behavior on x { NumberAnimation { duration: Sys.still ? 0 : 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
+                    Behavior on y { NumberAnimation { duration: Sys.still ? 0 : 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
+                }
+                Behavior on opacity { NumberAnimation { duration: Sys.still ? 0 : 220 } }
 
                 // edge / compact: rgba(4,4,6,.9) at the screen edge → .4 inside + a 1 px hairline on the inner side
                 // (blur: Hyprland rule "bar"); floating: a Panel with its overshoot lines

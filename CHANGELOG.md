@@ -4,6 +4,10 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- bar auto-hide: fixed layer margin (the floating gap drawn inside) — changing it on tuck made the bar flicker under a pointer at the edge
+- bar auto-hide: coming back it takes its room again (windows move down, not under it); no peeks; OSD levels while it is away
+- bar: auto-hide over tiled windows (bar.autohide, off by default) — back at the screen edge, on a workspace switch, during an island flash
+- theme: ui.size (default 1.2) instead of screen width / 1440 — HALO was scaled twice, 42 % bigger than every app
 - repo viewer: the header sentence ends before the buttons (a fixed width ran under them); tracking line elides
 - lock: entrance starts once the snapshot is decoded, grain preloaded and at 24 steps/s, tinted in the accent over the wallpaper's haze
 - zen: HALO details removed (the user's call); back to the theme colours + square corners

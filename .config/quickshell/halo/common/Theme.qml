@@ -77,11 +77,26 @@ Singleton {
     }
 
     // ---------- scale ----------
+    // 2026-12-13 (the user: HALO looked too big next to the other apps): the screen's logical width / 1440 (the
+    // mockups' width) scaled HALO on top of the compositor's own scale — ×1.42 on a 2560 px panel at 1.25, so
+    // the bar, notifications and menus were 42 % bigger than every app. settings.json ui.size: a fixed factor
+    // (1 = like the other apps, default 1.2) or "auto" (the old proportional scale). HALO_SCALE still wins.
+    // Screens drawn in mockup px of the whole screen (desktop widgets, lock, power…) keep their own scale.
+    property FileView _cfgFile: FileView {
+        path: Quickshell.env("HOME") + "/.config/hypr/settings.json"
+        watchChanges: true; onFileChanged: reload(); printErrors: false; blockLoading: true
+    }
+    readonly property var _size: { try { return (JSON.parse(_cfgFile.text() || "{}").ui || {}).size } catch (e) { return undefined } }
     readonly property real scale: {
         const env = Number(Quickshell.env("HALO_SCALE"))
         if (env > 0) return env
-        const sc = Quickshell.screens.length ? Quickshell.screens[0] : null
-        return sc ? Math.max(1, Math.min(2, sc.width / 1440)) : 1
+        const n = Number(_size)
+        if (_size !== "auto" && n > 0) return Math.max(0.8, Math.min(2, n))
+        if (_size === "auto") {
+            const sc = Quickshell.screens.length ? Quickshell.screens[0] : null
+            return sc ? Math.max(1, Math.min(2, sc.width / 1440)) : 1
+        }
+        return 1.2
     }
     function s(px) { return Math.round(px * scale) }
     // hairlines stay 1 logical px (crisp), strokes that are "drawn" (rings) scale but never below 1

@@ -296,6 +296,7 @@ Scope {
                 { k: "display.brightness", w: "seg", labels: { auto: "auto", software: "software", monitor: "monitor" }, label: "Brightness" } ] },
              { label: "LOOK", rows: [
                 { w: "button", label: "Theme and wallpaper", btn: "open…", act: () => { root.hide(); Quickshell.execDetached(["quickshell", "ipc", "-c", "halo", "call", "themes", "toggle", "x"]) } },
+                { k: "ui.size", w: "seg", label: "Interface size", labels: { "1": "100%", "1.1": "110%", "1.2": "120%", "1.3": "130%", auto: "auto" } },
                 { k: "ui.text_scale", w: "seg", labels: { "1": "100%", "1.1": "110%", "1.2": "120%" } },
                 { k: "ui.contrast", w: "seg" },
                 { k: "ui.reduce_motion", w: "toggle" },
@@ -378,6 +379,7 @@ Scope {
             [{ label: "BAR", rows: [
                 { k: "bar.position", w: "seg", label: "Position" },
                 { k: "bar.style", w: "seg", label: "Style" },
+                { k: "bar.autohide", w: "toggle", label: "Hide over tiled windows" },
                 { k: "bar.clock24", w: "seg", values: [false, true], labels: { "false": "12 h", "true": "24 h" } } ] },
              { label: "BAR MODULES", rows: root.modRows() }],
             [{ label: "WORKSPACES", rows: [

@@ -420,6 +420,12 @@
       ],
       "section": "Bar"
     },
+    "bar.autohide": {
+      "type": "bool",
+      "default": false,
+      "desc": "Hide the bar while the workspace has a tiled window (it comes back at the screen edge, on a workspace switch, with a level change)",
+      "section": "Bar"
+    },
     "bar.style": {
       "type": "string",
       "default": "edge",
@@ -547,6 +553,13 @@
       "type": "bool",
       "default": false,
       "desc": "Reduce motion",
+      "section": "Interface"
+    },
+    "ui.size": {
+      "type": "string",
+      "default": "1.2",
+      "desc": "HALO's size: 1 = like the other apps, auto = the mockups' proportions on this screen",
+      "enum": ["1", "1.1", "1.2", "1.3", "auto"],
       "section": "Interface"
     },
     "ui.text_scale": {
