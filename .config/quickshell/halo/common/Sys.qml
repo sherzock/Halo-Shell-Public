@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Qt.labs.folderlistmodel
+import "Logic.js" as Logic
 
 Singleton {
     id: sys
@@ -179,8 +180,5 @@ Singleton {
     }
     function ampm(d) { return clock24 ? "" : d.getHours() < 12 ? "AM" : "PM" }
     function isoDate(d) { return Qt.formatDate(d, "yyyy.MM.dd") }
-    function mmss(t) {
-        t = Math.max(0, Math.round(t))
-        return (t >= 3600 ? Math.floor(t / 3600) + ":" : "") + String(Math.floor(t % 3600 / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0")
-    }
+    function mmss(t) { return Logic.mmss(t) }   // common/Logic.js (tested)
 }

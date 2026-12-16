@@ -184,4 +184,5 @@ def main():
     print(json.dumps(data, ensure_ascii=False))
 
 
-main()
+if __name__ == "__main__":   # tests/ import it (2026-12-16)
+    main()

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""ci-gallery.py SHOTS OUT [--version V] [--commit SHA] — the public gallery page (2026-12-03).
+"""ci-gallery.py SHOTS OUT [--version V] [--commit SHA] [--metrics FILE] — the public gallery page (2026-12-03).
 
 tools/ci-boot.sh opens every panel on a headless display and keeps a screenshot of each (SHOTS/dark, and
 SHOTS/light when the CI runs it again with HALO_LIGHT=1). This turns them into a static site in OUT (index.html,
 the fonts, JPEG images and thumbnails) that the CI publishes to GitHub Pages on every push to main: "how every
 panel looks", always the current code, never a hand-made screenshot that drifted.
+--metrics (2026-12-16): tools/ci-compare.py's memory history; published as OUT/metrics.json (the next run compares
+with it) and this run's idle memory goes in the page's header.
 Needs ImageMagick (magick). Look: HALO's own tokens (common/Theme.qml) and fonts (common/fonts).
 """
 import html, os, shutil, subprocess, sys, datetime
@@ -155,6 +157,17 @@ def main():
     sha = e(opt.get("--commit", "")[:7])
     when = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     n = len({name for _, name in have})
+    mem = ""
+    mpath = opt.get("--metrics", "")
+    if mpath and os.path.exists(mpath):
+        shutil.copy(mpath, os.path.join(out, "metrics.json"))
+        try:
+            import json
+            runs = json.load(open(mpath)).get("runs", [])
+            if runs and runs[-1].get("idle"):
+                mem = f" · {int(runs[-1]['idle'])} MB idle"
+        except (OSError, ValueError, AttributeError):
+            pass
     page = f"""<!doctype html>
 <html lang=en data-show={modes[0]} data-mode={modes[0]}><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
@@ -164,7 +177,7 @@ def main():
 <header><div class=kick>HALO · Hyprland + Quickshell</div><h1>Every<br>panel.</h1>
 <div class=sub>screenshotted by the CI on every change — this is the current code, not a mockup.</div>
 <div class=bar><div class=seg role=group aria-label="Light or dark">{seg}</div>
-<div class=meta>{n} panels · version {ver} · commit {sha} · {when}</div></div></header>
+<div class=meta>{n} panels · version {ver} · commit {sha} · {when}{e(mem)}</div></div></header>
 <main>
 {chr(10).join(body)}
 </main>

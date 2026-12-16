@@ -45,6 +45,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.UPower
 import "../common"
+import "../common/Logic.js" as Logic
 
 Scope {
     id: root
@@ -77,10 +78,7 @@ Scope {
         function close(): void { root.hide() }
         // SECTION: a title prefix ("bar") or a 1-based number (the old settings-menu.sh N)
         function open(section: string): void {
-            const n = parseInt(section)
-            const i = !isNaN(n) && String(n) === section.trim() ? n - 1
-                    : root.sections.findIndex(s => s.title.toLowerCase().startsWith(section.toLowerCase()))
-            root.show(Math.max(0, Math.min(root.sections.length - 1, i)))
+            root.show(Logic.sectionIndex(section, root.sections.map(s => s.title)))   // common/Logic.js (tested)
         }
     }
 

@@ -19,6 +19,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import "../common"
+import "../common/Logic.js" as Logic
 
 FocusScope {
     id: v
@@ -112,11 +113,7 @@ FocusScope {
     readonly property int timerSecs: hub ? hub.timerSecs : 600
     readonly property var timerChips: [5, 10, 15, 30, 60]
     // the next length up / down: 1 min steps under 10 min, 5 under an hour, 15 above; 1 min … 3 h
-    function stepSecs(s, dir) {
-        const m = Math.round(s / 60)
-        const st = dir > 0 ? (m < 10 ? 1 : m < 60 ? 5 : 15) : (m <= 10 ? 1 : m <= 60 ? 5 : 15)
-        return Math.max(1, Math.min(180, Math.round((m + dir * st) / st) * st)) * 60
-    }
+    function stepSecs(s, dir) { return Logic.stepSecs(s, dir) }   // common/Logic.js (tested)
     function setTimer(secs) { if (hub) hub.timerSecs = secs; preset = "timer" }
     // − / +: a running plain timer gets time taken or added; otherwise the length to start changes
     function nudge(dir) {

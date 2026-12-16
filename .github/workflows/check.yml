@@ -8,6 +8,10 @@
 # on a screenshot that it drew and closed again; the screenshots are uploaded with the run ("halo-ci-shots").
 # gallery (2026-12-03): a second pass in light mode (HALO_LIGHT=1), then tools/ci-gallery.py turns both into a
 # page; on a push to main it goes to GitHub Pages (Settings → Pages → Source: GitHub Actions, once).
+# tests (2026-12-16): tests/run.sh in the check job — Python unit tests and qmltestrunner on common/Logic.js.
+# compare (2026-12-16): tools/mem-probe.sh measures the shell's memory, then tools/ci-compare.py sets every screenshot
+# and the memory against the published gallery (the last push to main) and writes what changed into the run's summary
+# (warnings, never a failure); the gallery publishes the memory history as metrics.json.
 name: check
 on:
   push:
@@ -25,6 +29,8 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           RICE_ROOT="$GITHUB_WORKSPACE" bash .config/hypr/scripts/rice-check.sh --all
+      - name: Tests
+        run: bash .config/quickshell/halo/tests/run.sh
 
   boot:
     runs-on: ubuntu-latest
@@ -54,6 +60,17 @@ jobs:
         run: su halo -c 'CI_BOOT_LOG=/tmp/halo-ci-boot.log CI_BOOT_SHOTS=/tmp/halo-ci-shots/dark ~/.config/quickshell/halo/tools/ci-boot.sh'
       - name: Boot (light)
         run: su halo -c 'HALO_LIGHT=1 CI_BOOT_LOG=/tmp/halo-ci-boot-light.log CI_BOOT_SHOTS=/tmp/halo-ci-shots/light ~/.config/quickshell/halo/tools/ci-boot.sh'
+      - name: Memory
+        continue-on-error: true   # a report, never the reason a run fails
+        run: su halo -c '~/.config/quickshell/halo/tools/mem-probe.sh' | tee /tmp/halo-mem.txt
+      - name: Compare with the published version
+        continue-on-error: true   # a report, never the reason a run fails
+        run: |
+          owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          python3 .config/quickshell/halo/tools/ci-compare.py /tmp/halo-ci-shots \
+            --base "https://${owner}.github.io/${GITHUB_REPOSITORY#*/}" --mem /tmp/halo-mem.txt \
+            --metrics /tmp/halo-metrics.json --changes /tmp/halo-ci-shots/changes \
+            --version "$(cat .config/quickshell/halo/VERSION)" --commit "$GITHUB_SHA"
       - name: Shell log
         if: failure()
         run: cat /tmp/halo-ci-boot.log /tmp/halo-ci-boot-light.log || true
@@ -68,7 +85,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           python3 .config/quickshell/halo/tools/ci-gallery.py /tmp/halo-ci-shots /tmp/halo-gallery \
-            --version "$(cat .config/quickshell/halo/VERSION)" --commit "$GITHUB_SHA"
+            --version "$(cat .config/quickshell/halo/VERSION)" --commit "$GITHUB_SHA" --metrics /tmp/halo-metrics.json
       - name: Gallery → Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3

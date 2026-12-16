@@ -26,6 +26,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../common"
+import "../common/Logic.js" as Logic
 
 Scope {
     id: hub
@@ -41,9 +42,7 @@ Scope {
     // in the order of settings.json hub.order (Settings → Bar & desktop → HUB, 2026-12-02): the ids it names,
     // then any it leaves out, in the order above
     readonly property var tabs: {
-        const raw = (Sys.cfg("hub") || {}).order
-        const want = Array.isArray(raw) ? raw.filter((id, i, a) => a.indexOf(id) === i && allTabs.some(t => t.id === id)) : []
-        return want.map(id => allTabs.find(t => t.id === id)).concat(allTabs.filter(t => want.indexOf(t.id) < 0))
+        return Logic.tabOrder((Sys.cfg("hub") || {}).order, allTabs)   // common/Logic.js (tested)
     }
     readonly property var aliases: ({ battery: "control", calendar: "today", sysmon: "system", audio: "sound" })
     property bool open: false

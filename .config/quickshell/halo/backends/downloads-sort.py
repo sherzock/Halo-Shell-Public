@@ -158,4 +158,5 @@ def main():
         sys.exit(__doc__ or "downloads-sort.py sort PATH | old [DAYS] | remind")
 
 
-main()
+if __name__ == "__main__":   # tests/ import it (2026-12-16)
+    main()

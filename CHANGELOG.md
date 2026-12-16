@@ -4,6 +4,8 @@ Every HALO version, newest first. The lines are the development repo's commit me
 
 ## Unreleased
 
+- ci: tests in the check job; memory and every screen compared with the published version
+- tests: unit tests (Python + qmltestrunner) and common/Logic.js for the pure QML logic
 - ci-boot: wait up to 6 s more for a panel to draw / close, and a closed one may differ from the desktop by the clock
 
 ## 0.2.0 — 2026-12-16
