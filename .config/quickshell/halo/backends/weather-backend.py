@@ -7,6 +7,10 @@
 # Cache in ~/.cache/hypr/weather.json, 20 min (the IP location, 1 day).
 # 2026-11-14: Settings → Region → Weather: weather.city ("" = by IP) and weather.units ("c" | "f"); if they change,
 # the cache is invalid (the "sig" field). It also gives today's "sun": {"rise", "set"} (automatic night light).
+# 2026-12-14: the hub's weather detail (hub/Today.qml): "now" also has dir (compass), gust, uv, pressure, vis (km
+# or mi), cloud, dew, rain (mm/in today); "hourly" = the next 24 h one by one {h, icon, temp, rain (%), wind};
+# "week" = 7 days from today {d, day, icon, desc, max, min, rain (%), mm, uv, wind, rise, set}. "hours" and "days"
+# stay as they were for the lock, the start page and the welcome. A cache without "week" is fetched again.
 import datetime, json, os, sys, time, urllib.parse, urllib.request
 
 CACHE = os.path.expanduser("~/.cache/hypr")
@@ -32,6 +36,12 @@ CODES = {
 def icon(code, day=True):
     i = CODES.get(code, ("\U000F0590", ""))[0]
     return MOON if i == SUN and not day else i
+
+
+def compass(deg):
+    if deg is None:
+        return ""
+    return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][int((deg % 360) / 45 + 0.5) % 8]
 
 
 def get(url):
@@ -99,10 +109,13 @@ def fetch():
     lat, lon, name = location()
     fahrenheit = wsettings().get("units") == "f"
     q = urllib.parse.urlencode({
-        "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 5,
-        "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day",
-        "hourly": "temperature_2m,weather_code,is_day",
-        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
+        "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 7,
+        "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day,"
+                   "wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,dew_point_2m",
+        "hourly": "temperature_2m,weather_code,is_day,precipitation_probability,wind_speed_10m,uv_index,visibility",
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,"
+                 "precipitation_sum,uv_index_max,wind_speed_10m_max",
+        "precipitation_unit": "inch" if fahrenheit else "mm",
         "temperature_unit": "fahrenheit" if fahrenheit else "celsius",
         "wind_speed_unit": "mph" if fahrenheit else "kmh",
     })
@@ -122,12 +135,32 @@ def fetch():
                      "icon": icon(d["weather_code"][i]),
                      "max": round(d["temperature_2m_max"][i]), "min": round(d["temperature_2m_min"][i]),
                      "rain": d["precipitation_probability_max"][i] or 0})
+    h = r["hourly"]
+    hourly = [{"h": h["time"][i][11:16], "icon": icon(h["weather_code"][i], h["is_day"][i]),
+               "temp": round(h["temperature_2m"][i]), "rain": h["precipitation_probability"][i] or 0,
+               "wind": round(h["wind_speed_10m"][i] or 0)}
+              for i in range(hi, min(hi + 24, len(h["time"])))]
+    week = []
+    for i in range(len(d["time"])):
+        day = datetime.date.fromisoformat(d["time"][i])
+        week.append({"d": "Today" if i == 0 else day.strftime("%a"), "day": day.day,
+                     "icon": icon(d["weather_code"][i]), "desc": CODES.get(d["weather_code"][i], ("", ""))[1],
+                     "max": round(d["temperature_2m_max"][i]), "min": round(d["temperature_2m_min"][i]),
+                     "rain": d["precipitation_probability_max"][i] or 0, "mm": round(d["precipitation_sum"][i] or 0, 1),
+                     "uv": round(d["uv_index_max"][i] or 0), "wind": round(d["wind_speed_10m_max"][i] or 0),
+                     "rise": d["sunrise"][i][11:16], "set": d["sunset"][i][11:16]})
+    vis = h["visibility"][hi]
+    vis = None if vis is None else round(vis / (1609.34 if fahrenheit else 1000), 1)
     return {
         "loc": name,
         "now": {"temp": round(c["temperature_2m"]), "feels": round(c["apparent_temperature"]),
                 "icon": icon(c["weather_code"], c["is_day"]), "desc": CODES.get(c["weather_code"], ("", ""))[1],
                 "wind": round(c["wind_speed_10m"]), "hum": c["relative_humidity_2m"],
-                "max": round(d["temperature_2m_max"][0]), "min": round(d["temperature_2m_min"][0])},
+                "max": round(d["temperature_2m_max"][0]), "min": round(d["temperature_2m_min"][0]),
+                "dir": compass(c["wind_direction_10m"]), "gust": round(c["wind_gusts_10m"] or 0),
+                "uv": round(h["uv_index"][hi] or 0), "pressure": round(c["pressure_msl"] or 0), "vis": vis,
+                "cloud": c["cloud_cover"], "dew": round(c["dew_point_2m"]), "rain": round(d["precipitation_sum"][0] or 0, 1)},
+        "hourly": hourly, "week": week,
         "hours": hours, "days": days, "updated": int(time.time()), "sig": sig(),
         "units": "f" if fahrenheit else "c",
         "sun": {"rise": d["sunrise"][0][11:16], "set": d["sunset"][0][11:16]},
@@ -136,7 +169,7 @@ def fetch():
 
 def main():
     data = None if "--force" in sys.argv else cached("weather.json", TTL)
-    if data and data.get("sig") != sig():   # another city or other units
+    if data and (data.get("sig") != sig() or "week" not in data):   # another city or units, or an old cache
         data = None
     if not data:
         try:

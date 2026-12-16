@@ -8,7 +8,7 @@
 #                          short notice in the bar's island — not a notification, nothing goes to the history.
 #                          Warnings (!) stay quiet: they are for when you run it yourself.
 # Checks: packages (check-deps.sh) · login entries whose program is gone · the session target · the shell
-# (unit, IPC, failed parts, safe mode) · the services hyprland.lua starts · failed user units · shell / Hyprland
+# (unit, IPC, failed parts, safe mode, Quickshell built for another Qt) · the services hyprland.lua starts · failed user units · shell / Hyprland
 # crashes in the last day · Hyprland config errors · settings.json (valid, values the schema allows) ·
 # broken links in HALO's folders · GTK / icon / cursor theme and HALO's fonts · free disk space.
 # It only reads and says; nothing is installed, restarted or changed from here.
@@ -83,6 +83,19 @@ else
   no "halo.service is $(systemctl --user is-active halo.service 2>/dev/null)" "halo rescue (SUPER+CTRL+ALT+R)"
 fi
 [[ -e $HOME/.local/state/halo/safe-mode ]] && meh "safe mode is on: only the essential parts run" "halo safe off"
+# Qt moved under Quickshell (2026-12-16): an AUR / self-built quickshell keeps the Qt it was built with; after a
+# Qt update it starts with a COMPATIBILITY WARNING and may crash until it is rebuilt. Quickshell says so in the
+# running shell's log (by-id/ID/log.log), which is the one sure source — it only knows once the shell started.
+qsid="$(quickshell list -c halo -j 2>/dev/null | jq -r '.[0].id // empty' 2>/dev/null)"
+qslog="${XDG_RUNTIME_DIR:-/run/user/$UID}/quickshell/by-id/$qsid/log.log"
+if [[ -n $qsid && -r $qslog ]]; then
+  qtw="$(grep -m1 -o 'built against Qt [0-9.]* but the system has updated to Qt [0-9.]*' "$qslog" 2>/dev/null)"
+  if [[ -n $qtw ]]; then
+    qspkg="$(pacman -Qqo "$(command -v quickshell)" 2>/dev/null)"
+    no "Quickshell was $qtw: it may crash until it is rebuilt" \
+       "rebuild ${qspkg:-quickshell}$([[ -n $qspkg ]] && pacman -Qqm "$qspkg" >/dev/null 2>&1 && echo " from the AUR (yay -S --rebuild $qspkg / paru -S --rebuild $qspkg)"), then halo restart"
+  else ok "Quickshell and Qt match"; fi
+fi
 if [[ -L $HOME/.local/bin/halo && -e $HOME/.local/bin/halo ]] || [[ -x $HOME/.local/bin/halo ]]; then ok "the halo command is in ~/.local/bin"
 else meh "the halo command at ~/.local/bin/halo is missing or broken" "ln -sf ~/.config/quickshell/halo/tools/halo.sh ~/.local/bin/halo"; fi
 

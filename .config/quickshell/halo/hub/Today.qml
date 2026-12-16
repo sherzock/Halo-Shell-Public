@@ -7,6 +7,12 @@
 // Keys: ←/→ a day, ↑/↓ a week (the month follows), PgUp/PgDn a month, Home today, A or Enter → the add
 // field (Esc leaves it), P start/pause the timer, W weather. Tab walks every control.
 // The weather orb breathes (5 s, Ambient at 30 fps), nothing else moves.
+// 2026-12-14 (the user: more times for the timer, more weather behind the card):
+//   the weather card opens a detail page (hub/Weather.qml) over the whole tab — click, Enter or W; Esc / W back,
+//   R refreshes. Reset to the calendar each time the hub opens.
+//   TIMER takes any length from 1 min to 3 h: chips 5 · 10 · 15 · 30 · 60 and − / + (1 min steps under 10 min,
+//   5 under an hour, 15 above; the mouse wheel on the ring too; keys - / +, T picks the timer). While a plain
+//   timer runs, − / + take or add time to it (timer.sh add). The length lives on the hub, so it outlasts the tab.
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
@@ -81,6 +87,12 @@ FocusScope {
 
     // ---------- weather ----------
     property var weather: null
+    property bool wxOpen: false
+    function openWeather(on) {
+        wxOpen = on
+        v.forceActiveFocus()
+        if (on) loadWeather(false)
+    }
     function loadWeather(force) {
         if (weatherProc.running) return
         weatherProc.command = ["python3", Sys.backends + "/weather-backend.py"].concat(force ? ["--force"] : [])
@@ -95,8 +107,24 @@ FocusScope {
     readonly property var presets: [
         { id: "focus", label: "FOCUS 25", secs: 1500, cmd: "pomodoro" },
         { id: "break", label: "BREAK 5",  secs: 300,  cmd: "start 300 Break" },
-        { id: "timer", label: "TIMER 10", secs: 600,  cmd: "start 600 Timer" }
+        { id: "timer", label: "TIMER " + Math.round(timerSecs / 60), secs: timerSecs, cmd: "start " + timerSecs + " Timer" }
     ]
+    readonly property int timerSecs: hub ? hub.timerSecs : 600
+    readonly property var timerChips: [5, 10, 15, 30, 60]
+    // the next length up / down: 1 min steps under 10 min, 5 under an hour, 15 above; 1 min … 3 h
+    function stepSecs(s, dir) {
+        const m = Math.round(s / 60)
+        const st = dir > 0 ? (m < 10 ? 1 : m < 60 ? 5 : 15) : (m <= 10 ? 1 : m <= 60 ? 5 : 15)
+        return Math.max(1, Math.min(180, Math.round((m + dir * st) / st) * st)) * 60
+    }
+    function setTimer(secs) { if (hub) hub.timerSecs = secs; preset = "timer" }
+    // − / +: a running plain timer gets time taken or added; otherwise the length to start changes
+    function nudge(dir) {
+        if (running === "timer") {
+            if (dir > 0) timerCmd("add 60")
+            else if (hub.timerLeft > 70) timerCmd("add -60")
+        } else setTimer(stepSecs(timerSecs, dir))
+    }
     property string preset: "focus"
     readonly property var ts: hub ? hub.timerState : null
     readonly property string running: !ts ? "" : ts.mode === "pomodoro" ? "focus" : ts.label === "Break" ? "break" : "timer"
@@ -120,8 +148,15 @@ FocusScope {
             hub.ctl = Object.assign({}, v.ctl, { profile: n }); hub.sh("powerprofilesctl set " + n) } }
     ]
 
-    function opened() { goToday(); loadAgenda(); loadWeather(false) }
+    function opened() { wxOpen = false; goToday(); loadAgenda(); loadWeather(false) }
     function key(e) {
+        if (wxOpen) {
+            if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) return false
+            if (e.key === Qt.Key_Escape || e.key === Qt.Key_W || e.key === Qt.Key_Backspace) openWeather(false)
+            else if (e.key === Qt.Key_R) loadWeather(true)
+            else return false
+            return true
+        }
         if (addField.input.activeFocus) {
             if (e.key === Qt.Key_Escape) { addField.text = ""; v.forceActiveFocus(); return true }
             return false
@@ -136,7 +171,10 @@ FocusScope {
         else if (e.key === Qt.Key_Home) goToday()
         else if (e.key === Qt.Key_A || ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && v.activeFocus)) addField.input.forceActiveFocus()
         else if (e.key === Qt.Key_P) primary()
-        else if (e.key === Qt.Key_W) loadWeather(true)
+        else if (e.key === Qt.Key_W) openWeather(true)
+        else if (e.key === Qt.Key_T) preset = "timer"
+        else if (e.key === Qt.Key_Minus || e.key === Qt.Key_Underscore) nudge(-1)
+        else if (e.key === Qt.Key_Plus || e.key === Qt.Key_Equal) nudge(1)
         else return false
         return true
     }
@@ -145,6 +183,9 @@ FocusScope {
     Item {
         id: left
         x: v.px(26); y: v.px(24)
+        visible: opacity > 0
+        opacity: v.wxOpen ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Sys.still ? 0 : 220 } }
         width: v.px(500); height: parent.height - y - v.px(20)
 
         Row {
@@ -298,6 +339,9 @@ FocusScope {
     Column {
         id: right
         x: v.px(560); y: v.px(24)
+        visible: opacity > 0
+        opacity: v.wxOpen ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Sys.still ? 0 : 220 } }
         width: parent.width - x - v.px(26)
         spacing: v.px(18)
 
@@ -306,7 +350,7 @@ FocusScope {
             width: parent.width; height: v.px(106)
             color: lit ? Theme.hover : "transparent"
             border.width: 1; border.color: lit ? Theme.lilac : Qt.alpha(Theme.glow, 0.22)
-            onClicked: v.loadWeather(true)
+            onClicked: v.openWeather(true)
             Orb {
                 x: v.px(18); anchors.verticalCenter: parent.verticalCenter
                 size: v.px(70); mid: 0.5; glowReach: 0.5; glowStrength: 0.55
@@ -331,7 +375,7 @@ FocusScope {
                 Text {
                     topPadding: v.px(6)
                     text: v.weather ? "feels " + v.weather.now.feels + "° · ↑" + v.weather.now.max + "° ↓" + v.weather.now.min
-                                      + "° · wind " + v.weather.now.wind + " km/h" : "W refreshes"
+                                      + "° · wind " + v.weather.now.wind + (v.weather.units === "f" ? " mph" : " km/h") : "W · details"
                     font.family: Theme.mono; font.pixelSize: v.px(11)
                     color: Theme.muted
                 }
@@ -360,6 +404,14 @@ FocusScope {
                     }
                 }
                 Glow { anchors.centerIn: parent; width: parent.width * 1.15; color: Theme.peri2; strength: 0.18; hole: 0.72; falloff: 1 }
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    property real acc: 0
+                    onWheel: (ev) => {
+                        acc += ev.angleDelta.y
+                        while (Math.abs(acc) >= 120) { const d = acc > 0 ? 1 : -1; acc -= d * 120; v.nudge(d) }
+                    }
+                }
                 Column {
                     anchors.centerIn: parent
                     Label {
@@ -367,16 +419,25 @@ FocusScope {
                         size: 10; trackingEm: 0.2
                         text: v.ts ? String(v.ts.label).toUpperCase() + (v.hub.timerPaused ? " · ❚❚" : "") : v.curPreset.id.toUpperCase()
                     }
-                    Display {
+                    // the time shrinks to stay inside the ring from an hour up ("1:00:00", 2026-12-14); its slot
+                    // keeps the full size's height and the digits sit in its middle, so they don't climb
+                    Item {
+                        id: tSlot
                         anchors.horizontalCenter: parent.horizontalCenter
-                        size: 38; trackingEm: -0.04
-                        text: Sys.mmss(v.ts ? v.hub.timerLeft : v.curPreset.secs)
+                        readonly property string t: Sys.mmss(v.ts ? v.hub.timerLeft : v.curPreset.secs)
+                        width: ring.width * 0.62; height: tRef.implicitHeight
+                        Display { id: tRef; visible: false; size: 38; trackingEm: -0.04; text: tSlot.t }
+                        Display {
+                            anchors.centerIn: parent
+                            size: 38 * Math.min(1, tSlot.width / Math.max(1, tRef.implicitWidth)); trackingEm: -0.04
+                            text: tSlot.t
+                        }
                     }
                 }
             }
             Column {
                 x: v.px(188); anchors.verticalCenter: parent.verticalCenter
-                spacing: v.px(10)
+                spacing: v.px(8)
                 Label { text: "TIMER · POMODORO" }
                 Row {
                     spacing: v.px(6)
@@ -390,6 +451,25 @@ FocusScope {
                         }
                     }
                 }
+                // the timer's length: − chips + (a running timer: − / + take or add a minute)
+                Row {
+                    spacing: v.px(4)
+                    Btn {
+                        width: v.px(28); text: "−"
+                        enabled: v.running !== "timer" || v.hub.timerLeft > 70
+                        onClicked: v.nudge(-1)
+                    }
+                    Repeater {
+                        model: v.timerChips
+                        Btn {
+                            required property int modelData
+                            width: v.px(30); text: modelData
+                            active: !v.ts && v.preset === "timer" && v.timerSecs === modelData * 60
+                            onClicked: v.setTimer(modelData * 60)
+                        }
+                    }
+                    Btn { width: v.px(28); text: "+"; onClicked: v.nudge(1) }
+                }
                 Row {
                     spacing: v.px(6)
                     Btn {
@@ -401,7 +481,7 @@ FocusScope {
                     Btn { height: v.px(40); text: "reset"; enabled: !!v.ts; onClicked: v.timerCmd("stop") }
                 }
                 Text {
-                    text: "focus also turns on focus mode"
+                    text: v.running === "timer" ? "− / + a minute less / more" : "focus also turns on focus mode"
                     font.family: Theme.mono; font.pixelSize: v.px(10.5)
                     color: Theme.muted
                 }
@@ -495,6 +575,25 @@ FocusScope {
                     }
                 }
             }
+        }
+    }
+
+    // ================= the weather detail (hub/Weather.qml) =================
+    Loader {
+        id: wxPage
+        x: v.px(26); y: v.px(24)
+        width: parent.width - 2 * v.px(26); height: parent.height - y - v.px(20)
+        active: v.wxOpen || opacity > 0
+        visible: opacity > 0
+        opacity: v.wxOpen ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Sys.still ? 0 : 260 } }
+        transform: Translate { y: v.wxOpen || Sys.still ? 0 : v.px(10); Behavior on y { NumberAnimation { duration: Sys.still ? 0 : 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } } }
+        sourceComponent: Weather {
+            weather: v.weather
+            amb: v.amb
+            busy: weatherProc.running
+            onBack: v.openWeather(false)
+            onRefresh: v.loadWeather(true)
         }
     }
 }

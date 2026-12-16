@@ -2,8 +2,14 @@
 
 Every HALO version, newest first. The lines are the development repo's commit messages.
 
-## Unreleased
+## 0.2.0 — 2026-12-16
 
+- HALO 0.2.0: plugins, bars on any side, auto-hide, sizes, the hub's weather page and any-length timer, doctor, CI gallery
+- doctor: flag a Quickshell built against another Qt (from the shell's own log) with the rebuild line
+- bar: N. centred; the end zone ends one pad from the edge like the start one
+- hub: the shrunk timer stays centred in the ring (fixed-height slot)
+- hub: the timer's time shrinks to stay inside the ring from an hour up
+- hub: weather detail page + timer of any length
 - hub: its veil covers the whole screen (the bar's band too, blurred); the panel keeps clear of the bar by its reach
 - bar auto-hide: stays while a panel that drops from it is open (Hyprland's openlayer / closelayer)
 - hub, notifications: drop a clear step past the windows' real edge (Sys.winEdge = gaps_out + border), not a scaled guess that lined up with it

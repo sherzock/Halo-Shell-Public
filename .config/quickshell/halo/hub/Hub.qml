@@ -166,6 +166,7 @@ Scope {
 
     // ---------- shared: timer / pomodoro (timer.sh writes this file while one runs) ----------
     property var timerState: null
+    property int timerSecs: 600   // the TIMER length Today picked (2026-12-14), kept while the shell runs
     FileView {
         id: timerFile
         path: Sys.run + "/hypr-timer.json"

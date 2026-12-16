@@ -177,6 +177,14 @@ Scope {
         spacing: Theme.s(root.vert ? 14 : 16)
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
+        // where the last shown module ends (2026-12-14): the Grid's own size keeps one spacing too many at its
+        // end (its Repeater counts as a cell), so the end zone sat a gap further in than the start one
+        readonly property real used: {
+            let m = 0
+            for (const c of children)
+                if (c.visible && c.width > 0 && c.height > 0) m = Math.max(m, root.vert ? c.y + c.height : c.x + c.width)
+            return m
+        }
     }
     component Dot: Item {
         width: Theme.s(13); height: Theme.s(14)
@@ -622,15 +630,14 @@ Scope {
                     id: nItem
                     readonly property bool quiet: Shared.dnd || Shared.autoQuiet !== ""
                     readonly property bool some: Shared.notifCount > 0
-                    implicitWidth: root.vert ? root.thick : nRow.implicitWidth + Theme.s(4)
+                    implicitWidth: root.vert ? root.thick : nRow.implicitWidth
                     implicitHeight: root.vert ? nTxt.implicitHeight + Theme.s(8) : root.thick
                     // horizontal (2026-12-11): "N." quiet; the count lights up with a dot only when there is
                     // something — N.0 used to shine as bright as N.5
                     Row {
                         id: nRow
                         visible: !root.vert
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -Theme.s(2)
+                        anchors.centerIn: parent   // centred: no level line under it (2026-12-14, was 2 px up like VOL / BAT)
                         spacing: Theme.s(3)
                         Mono { anchors.baseline: nVal.baseline; text: "N."; color: Theme.muted; size: Theme.fsLabel }
                         Rectangle {
@@ -759,8 +766,8 @@ Scope {
                 // ---------- end (right / bottom) ----------
                 Zone {
                     id: endZone
-                    x: root.vert ? (parent.width - width) / 2 : parent.width - width - root.pad
-                    y: root.vert ? parent.height - height - root.pad : (parent.height - height) / 2
+                    x: root.vert ? (parent.width - width) / 2 : parent.width - used - root.pad
+                    y: root.vert ? parent.height - used - root.pad : (parent.height - height) / 2
                     Repeater {
                         model: root.endMods
                         Loader { id: ld2; required property string modelData
