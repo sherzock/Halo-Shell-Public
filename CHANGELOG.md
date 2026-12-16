@@ -2,6 +2,10 @@
 
 Every HALO version, newest first. The lines are the development repo's commit messages.
 
+## Unreleased
+
+- ci-boot: wait up to 6 s more for a panel to draw / close, and a closed one may differ from the desktop by the clock
+
 ## 0.2.0 — 2026-12-16
 
 - HALO 0.2.0: plugins, bars on any side, auto-hide, sizes, the hub's weather page and any-length timer, doctor, CI gallery

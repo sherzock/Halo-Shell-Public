@@ -96,18 +96,28 @@ panels() {
   for t in today control system wifi bt sound; do list+=("hub-$t|hub goto $t|hub close|$big"); done
   for i in $(seq 1 11); do list+=("settings-$i|settings open $i|settings close|$big"); done
   for d in volume charge mode rec timer; do list+=("island-$d|island demo $d|island demo off|$small"); done
-  local ok=0 n=0 e name open close min before after shut d1 d2
+  local ok=0 n=0 e name open close min before after shut d1 d2 d3
   for e in "${list[@]}"; do
     IFS='|' read -r name open close min <<<"$e"; n=$((n + 1))
     before="$SHOTS/$name.0.png" after="$SHOTS/$name.png" shut="$SHOTS/$name.closed.png"
     grim "$before" 2>/dev/null
     # shellcheck disable=SC2086  # the IPC call's words
     ipcq $open; sleep 1.3
-    grim "$after" 2>/dev/null
+    # a slow runner (2026-12-16: GitHub's failed settings-9 / -10 and once in the light pass, never on the VM)
+    # can take longer to draw or to close: look again every half second, up to 6 s more, before calling it
+    for _ in $(seq 0 12); do
+      grim "$after" 2>/dev/null; d1="$(diffpx "$before" "$after")"
+      [[ -n $d1 && $d1 -ge $min ]] && break; sleep 0.5
+    done
     # shellcheck disable=SC2086
     ipcq $close; sleep 1.2
-    grim "$shut" 2>/dev/null
-    d1="$(diffpx "$before" "$after")"; d2="$(diffpx "$before" "$shut")"
+    # closed = the screen is back to the desktop, or (2026-12-16) it no longer looks like the panel: the bar's
+    # clock turning a minute between the shots made a closed island flash count as "still on screen"
+    for _ in $(seq 0 12); do
+      grim "$shut" 2>/dev/null; d2="$(diffpx "$before" "$shut")"; d3="$(diffpx "$after" "$shut")"
+      if [[ ${d2:-0} -le $(( ${d1:-0} / 2 )) ]] || [[ ${d3:-0} -ge $(( ${d1:-0} * 3 / 4 )) ]]; then d2=0; break; fi
+      sleep 0.5
+    done
     if [[ -z $d1 || ${d1:-0} -lt $min ]]; then bad "panel $name: nothing drew (${d1:-?} px changed, $min needed) → $after"
     elif [[ ${d2:-0} -gt $((d1 / 2)) ]]; then bad "panel $name: still on screen after '$close' (${d2} px differ) → $shut"
     else ok=$((ok + 1)); rm -f "$before" "$shut"; fi
