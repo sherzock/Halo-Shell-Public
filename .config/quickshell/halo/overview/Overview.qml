@@ -159,12 +159,14 @@ Scope {
                 Column {
                     // placed, not anchored: an anchor turned off for portrait kept the column where it was (tools/test-screens.sh)
                     x: win.portrait ? win.px(64) : parent.width - width - win.px(64); y: win.py(win.at(102, 148))
-                    width: win.portrait ? content.width - 2 * win.px(64) : implicitWidth   // portrait: full width, wrapped
                     Repeater {
                         model: ["click a window → go · click a workspace → go · drag a window to another workspace",
                                 "← → pick · ⏎ go · 1-9 direct · X pad · middle-click closes · live thumbnails"]
                         Text { required property string modelData; anchors.right: parent.right; text: modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.3; color: Theme.soft2
-                               width: win.portrait ? parent.width : implicitWidth; wrapMode: win.portrait ? Text.WordWrap : Text.NoWrap }
+                               wrapMode: win.portrait ? Text.WordWrap : Text.NoWrap
+                               // portrait only: full width, wrapped. Bound always (to implicitWidth in landscape), the width
+                               // and the right anchor in a Column made a binding loop (2026-12-26, the CI)
+                               Binding on width { when: win.portrait; value: content.width - 2 * win.px(64) } }
                     }
                 }
                 Grid {
@@ -322,12 +324,14 @@ Scope {
                 Column {
                     // placed, not anchored: an anchor turned off for portrait kept the column where it was (tools/test-screens.sh)
                     x: win.portrait ? win.px(64) : parent.width - width - win.px(64); y: win.py(content.setTop + win.at(34, 80))
-                    width: win.portrait ? content.width - 2 * win.px(64) : implicitWidth   // portrait: full width, wrapped
                     Repeater {
                         model: ["setups.json → setup.py · 1st group = main workspace, the rest go to the next free ones",
                                 "windows already open are moved, not opened twice · 1-" + Math.max(1, root.setups.length) + ", ← → + ⏎, esc"]
                         Text { required property string modelData; anchors.right: parent.right; text: modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.3; color: Theme.soft2
-                               width: win.portrait ? parent.width : implicitWidth; wrapMode: win.portrait ? Text.WordWrap : Text.NoWrap }
+                               wrapMode: win.portrait ? Text.WordWrap : Text.NoWrap
+                               // portrait only: full width, wrapped. Bound always (to implicitWidth in landscape), the width
+                               // and the right anchor in a Column made a binding loop (2026-12-26, the CI)
+                               Binding on width { when: win.portrait; value: content.width - 2 * win.px(64) } }
                     }
                 }
                 Grid {

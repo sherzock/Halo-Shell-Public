@@ -101,8 +101,16 @@ panels() {
     IFS='|' read -r name open close min <<<"$e"; n=$((n + 1))
     before="$SHOTS/$name.0.png" after="$SHOTS/$name.png" shut="$SHOTS/$name.closed.png"
     # not across a minute (2026-12-16): the bar's clock turning between the shots looks like a panel that stayed
-    s=$((10#$(date +%S))); ((s >= 50)) && sleep $((61 - s))
+    s=$((10#$(date +%S))); ((s >= 46)) && sleep $((61 - s))   # 46: room for the still-screen wait below
+    # a still screen first (2026-12-26: the island after the last settings section failed as "still on screen" —
+    # the desktop was still coming back from that panel's veil when "before" was taken): two shots alike
     grim "$before" 2>/dev/null
+    for _ in $(seq 1 8); do
+      sleep 0.4; grim "$SHOTS/.still.png" 2>/dev/null
+      [[ $(diffpx "$before" "$SHOTS/.still.png") -le 50 ]] && break
+      mv -f "$SHOTS/.still.png" "$before"
+    done
+    rm -f "$SHOTS/.still.png"
     # shellcheck disable=SC2086  # the IPC call's words
     ipcq $open; sleep 1.3
     # a slow runner (2026-12-16: GitHub's failed settings-9 / -10 and once in the light pass, never on the VM)

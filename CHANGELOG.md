@@ -2,6 +2,11 @@
 
 Every HALO version, newest first. The lines are the development repo's commit messages.
 
+## 0.3.1 — 2026-12-26
+
+- HALO 0.3.1: the CI's boot passes again (Overview binding loop, a still screen before each panel shot)
+- ci: Overview's portrait hints without a binding loop; test-screens reads the shell log too; ci-boot waits for a still screen before each panel
+
 ## 0.3.0 — 2026-12-26
 
 - music: a portrait layout (player and equalizer full width, the lyrics under them); test-screens without the nested Hyprland's warning in the shots

@@ -11,7 +11,7 @@
 #   --out     where the shots go (default /tmp/halo-screens): OUT/SHAPE/VIEW.png, a contact sheet per shape
 #             (OUT/SHAPE.jpg) and OUT/report.txt
 # Exit 0 = every view opened and nothing draws past an edge on any shape; 1 = not so (report.txt says what, where,
-# how far: ✗ past an edge, ? never opened); 2 = the test itself could not run.
+# how far: ✗ past an edge, ? never opened; QML errors in the shell's log); 2 = the test itself could not run.
 set -uo pipefail
 HALO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 OUT=/tmp/halo-screens
@@ -199,8 +199,17 @@ export -f run start_display set_shape shoot; export OUT SHAPES VIEWS QUICK TMP D
 # (what the bus starts writes to the bus's stdout: the progress goes to fd 3 instead)
 dbus-run-session -- bash ${HALO_SCREENS_TRACE:+-x} -c 'run >&3 2>>"$OUT/run.log"; echo $? > "$TMP/rc"' 3>&1 >>"$OUT/run.log" 2>&1
 rc="$(cat "$TMP/rc" 2>/dev/null || echo 2)"
+# the shell's log (2026-12-26: a binding loop of a portrait layout reached the CI first): what a layout gets wrong
+# while it re-fits — binding loops, TypeErrors, missing properties. Hardware and services aren't here: not counted
+if [[ $rc != 2 ]]; then
+  qerr="$(grep -E 'Binding loop|TypeError|ReferenceError|is not defined|Cannot read property|Unable to assign|not a function' "$OUT/shell.log" 2>/dev/null \
+          | sed 's/\x1b\[[0-9;]*m//g' | sed -E 's#file://[^ ]*/quickshell/halo/##' | sort | uniq -c | sort -rn)"
+  if [[ -n $qerr ]]; then
+    rc=1; printf 'QML errors in the shell log\n%s\n' "$(sed 's/^/  /' <<<"$qerr")" >> "$OUT/report.txt"
+  fi
+fi
 echo
 if [[ $rc == 0 ]]; then echo "✓ every view fits every shape ($SHAPES) — shots in $OUT"
-elif [[ $rc == 1 ]]; then echo "✗ something draws past an edge or never opened — $OUT/report.txt:"; head -60 "$OUT/report.txt"
+elif [[ $rc == 1 ]]; then echo "✗ something draws past an edge, never opened or broke in the log — $OUT/report.txt:"; head -60 "$OUT/report.txt"
 else echo "✗ the test could not run (see above, $OUT/shell.log)"; fi
 exit "$rc"
