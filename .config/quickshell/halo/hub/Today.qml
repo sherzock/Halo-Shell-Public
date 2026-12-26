@@ -29,7 +29,7 @@ FocusScope {
     component Link: Text {
         id: lk
         signal clicked()
-        font.family: Theme.mono; font.pixelSize: Theme.s(10.5)
+        font.family: Theme.mono; font.pixelSize: Theme.t(10.5)
         font.letterSpacing: Theme.tracking(0.12, Theme.s(10.5))
         color: lkma.containsMouse ? Theme.glow : Theme.muted
         MouseArea { id: lkma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lk.clicked() }
@@ -234,7 +234,8 @@ FocusScope {
                     opacity: inMonth ? 1 : 0.35
                     color: isToday ? "transparent" : isSel ? Qt.alpha(Theme.peri, 0.18) : cma.containsMouse ? Theme.hover : "transparent"
                     border.width: 1
-                    border.color: isSel ? Theme.lilac : Theme.hairline
+                    // light mode: the white → orb fill is near the paper itself; an accent edge marks today (2026-12-16)
+                    border.color: isSel ? Theme.lilac : isToday && Theme.light ? Theme.peri : Theme.hairline
                     gradient: isToday ? orbFill : null
                     Gradient {
                         id: orbFill

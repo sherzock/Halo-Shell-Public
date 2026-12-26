@@ -82,15 +82,21 @@ Scope {
 
     PanelWindow {
         id: win
+        FitProbe { name: "privacy"; window: win }   // halo fit (tools/test-screens.sh)
         visible: root.open || stage.opacity > 0
         screen: root.scr
         WlrLayershell.namespace: "privacy-menu"
+        Cover { name: "privacy-menu"; on: root.open }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore   // full screen, over the bar (2026-11-25, the user's call)
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
-        readonly property real u: height / 900   // the whole mockup frame, bar strip included
+        // 2026-12-24: the mockup (1440×900) fits whichever side is tighter (a 21:9 screen); on a portrait screen
+        // the frame turns to 900×1440: [A] and [B] side by side, the clip guard, USB and PANIC under them
+        readonly property bool portrait: width < height * 1.15
+        readonly property real u: portrait ? Math.min(width / 900, height / 1440) : Math.min(height / 900, width / 1440)
+        function at(land, port) { return px(portrait ? port : land) }
         function px(v) { return v * u }
         function py(v) { return v * u }   // mockup y (the bar strip is empty backdrop now)
 
@@ -111,7 +117,8 @@ Scope {
             // the content, revealed by Enter on every open (2026-11-25); the veil, glow and grain above just fade
             Item {
                 id: content
-                anchors.fill: parent
+                // 2026-12-24: the mockup stage, centred — on a 21:9 screen it hugged the left and left a third empty
+                width: win.px(win.portrait ? 900 : 1440); height: win.px(win.portrait ? 1440 : 900); anchors.centerIn: parent
 
                 // ---------- header ----------
                 Text { x: win.px(64); y: win.py(64); text: Sys.key("Privacy: Menu (mic, camera, DNS shield)", "SUPER + O") + " · PRIVACY MENU" + (root.busy ? "  ·  " + root.busy + "…" : ""); font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.soft2 }
@@ -122,13 +129,13 @@ Scope {
                     color: Theme.glow
                 }
                 Text {
-                    x: win.px(560); y: win.py(96); width: win.px(420)
+                    x: win.at(560, 64); y: win.at(96, 214); width: win.at(420, 772)
                     text: "who is listening, what got blocked, and one key to go dark."
                     wrapMode: Text.Wrap; lineHeight: 1.1
                     font.family: Theme.serif; font.pixelSize: win.px(30); color: Theme.glow
                 }
                 Column {
-                    anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(104)
+                    anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.at(104, 64)
                     Repeater {
                         model: ["privacy-watch.py · dnscrypt-proxy", "clip-guard.py · usb-watch.py"]
                         Text { required property string modelData; anchors.right: parent.right; text: modelData; font.family: Theme.mono; font.pixelSize: win.px(11); color: Theme.muted; lineHeight: 1.3 }
@@ -136,14 +143,16 @@ Scope {
                 }
                 Text {   // one-time root setup missing
                     visible: root.st.setup === false
-                    x: win.px(560); y: win.py(180)
+                    x: win.at(560, 64); y: win.at(180, 286)
                     text: "one-time setup needed: sudo ~/.config/hypr/scripts/privacy-root-setup.sh"
-                    font.family: Theme.mono; font.pixelSize: win.px(11); color: Theme.alarmSoft
+                    // the accent, not red (2026-12-16, the design review): a step to take isn't a danger, and the red
+                    // belongs to PANIC and to a mic / camera in use on this screen
+                    font.family: Theme.mono; font.pixelSize: win.px(11); color: Theme.light ? Theme.peri : Theme.lilac
                 }
 
                 // ================= [A] right now + [C] ghost =================
                 Panel {
-                    x: win.px(64); y: win.py(250); width: win.px(420); height: win.px(508)
+                    x: win.at(64, 40); y: win.at(250, 320); width: win.at(420, 400); height: win.px(508)
                     padding: win.px(18)
                     MouseArea { anchors.fill: parent }
                     Column {
@@ -212,7 +221,7 @@ Scope {
 
                 // ================= [B] DNS shield =================
                 Panel {
-                    x: win.px(516); y: win.py(250); width: win.px(440); height: win.px(508)
+                    x: win.at(516, 460); y: win.at(250, 320); width: win.at(440, 400); height: win.px(508)
                     padding: win.px(18)
                     MouseArea { anchors.fill: parent }
                     Item {
@@ -263,9 +272,9 @@ Scope {
                         y: win.px(190); width: parent.width; height: win.px(12)
                         Repeater {
                             model: [["00", 0], ["06", 6], ["12", 12], ["18", 18]]
-                            Text { required property var modelData; x: modelData[1] * (chart.width + win.px(3)) / 24; text: modelData[0]; font.family: Theme.mono; font.pixelSize: win.px(9); color: Theme.muted }
+                            Text { required property var modelData; x: modelData[1] * (chart.width + win.px(3)) / 24; text: modelData[0]; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.muted }
                         }
-                        Text { anchors.right: parent.right; text: "now"; font.family: Theme.mono; font.pixelSize: win.px(9); color: Theme.muted }
+                        Text { anchors.right: parent.right; text: "now"; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.muted }
                     }
                     Head { y: win.px(218); text: "MOST BLOCKED · ⏎ / click lets it through" }
                     Column {
@@ -305,7 +314,7 @@ Scope {
                 // ================= [D] clipboard guard =================
                 Panel {
                     id: clipP
-                    x: win.px(988); y: win.py(250); width: win.px(388)
+                    x: win.at(988, 40); y: win.at(250, 860); width: win.at(388, 400)
                     height: clipCol.implicitHeight + 2 * padding
                     padding: win.px(18)
                     MouseArea { anchors.fill: parent }
@@ -320,14 +329,14 @@ Scope {
                             Dashed { anchors.fill: parent }
                             Text { x: win.px(12); y: win.px(14); text: root.st.clipguard ? "nothing sensitive" : "guard is off"; font.family: Theme.mono; font.pixelSize: win.px(13); color: Theme.glow }
                             Text { anchors { right: parent.right; rightMargin: win.px(12) }
-                       y: win.px(15); text: root.st.clipguard ? "WATCHING" : "OFF"; font.family: Theme.mono; font.pixelSize: win.px(9); color: Theme.soft2 }
+                       y: win.px(15); text: root.st.clipguard ? "WATCHING" : "OFF"; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft2 }
                             Rectangle {   // the 30 s bar: idle (a slow shimmer while watching)
                                 x: win.px(12); y: win.px(40); width: parent.width - win.px(24); height: win.px(2); color: Qt.alpha(Theme.glow, 0.15)
                                 Rectangle { visible: !!root.st.clipguard; height: parent.height; width: parent.width * 0.18; x: (parent.width - width) * amb.wave(6); color: Qt.alpha(Theme.lilac, 0.6) }
                             }
                             Text { x: win.px(12); y: win.px(52); width: parent.width - win.px(24); wrapMode: Text.Wrap
                                    text: "looks random → wiped from clipboard + cliphist. code and words are left alone."
-                                   font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.soft2; lineHeight: 1.2 }
+                                   font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.soft2; lineHeight: 1.2 }
                         }
                         Btn { text: root.st.clipguard ? "turn the guard off" : "turn the guard on"; active: !!root.st.clipguard
                               onClicked: root.run("clip guard", root.back(["set", "clipguard", root.st.clipguard ? "false" : "true"])) }
@@ -341,7 +350,7 @@ Scope {
                 Panel {
                     id: usbPanel
                     visible: !root.panic
-                    x: win.px(988); y: clipP.y + clipP.height + win.px(14); width: win.px(388)
+                    x: win.at(988, 40); y: clipP.y + clipP.height + win.px(14); width: win.at(388, 400)
                     height: usbCol.implicitHeight + 2 * padding
                     padding: win.px(12)
                     MouseArea { anchors.fill: parent }
@@ -356,7 +365,7 @@ Scope {
                             width: parent.width; height: win.px(14)
                             Head { text: "[E] USB GUARD · WHILE LOCKED" }
                             Text { anchors.right: parent.right; text: root.usb.installed === undefined ? "" : usbPanel.armed ? "ARMED" : !root.usb.installed ? "SETUP" : "OFF"
-                                   font.family: Theme.mono; font.pixelSize: win.px(10); font.weight: Font.Bold; color: usbPanel.armed ? (Theme.light ? Theme.peri : Theme.lilac) : (Theme.light ? Theme.alarm : Theme.alarmSoft) }
+                                   font.family: Theme.mono; font.pixelSize: win.px(10); font.weight: Font.Bold; color: usbPanel.armed ? (Theme.light ? Theme.peri : Theme.lilac) : Theme.muted }   // off / setup: not red (2026-12-16)
                         }
                         Item {
                             width: parent.width; height: win.px(14)
@@ -383,7 +392,7 @@ Scope {
                 // what panic silenced (while it lasts)
                 Column {
                     visible: !!root.panic
-                    x: win.px(988); y: win.py(466)
+                    x: win.at(988, 40); y: win.at(466, 1130)
                     Repeater {
                         model: root.panic ? [
                             "microphones muted" + (root.panic.muted && root.panic.muted.length ? " (" + root.panic.muted.length + ")" : ""),
@@ -398,7 +407,7 @@ Scope {
 
                 // ================= PANIC =================
                 Item {
-                    x: win.px(1182); y: win.py(673)
+                    x: win.at(1182, 660); y: win.at(673, 1030)
                     Rectangle {   // the ring that keeps leaving (ring 2.4 s ease-out)
                         readonly property real k: amb.phase(2.4)
                         anchors.centerIn: parent
@@ -422,7 +431,7 @@ Scope {
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.panic ? "ALL CLEAR" : "PANIC"; font.family: Theme.display; font.weight: Font.ExtraBold
                                        font.pixelSize: win.px(root.panic ? 24 : 34); font.letterSpacing: -win.px(34) * 0.05; color: panicBtn.hovered ? Theme.white : Theme.alarmPale }
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.panic ? "restore mic, cam, notes" : "SUPER + ESC"; font.family: Theme.mono
-                                       font.pixelSize: win.px(9); font.letterSpacing: win.px(1.8); color: Theme.alarmSoft }
+                                       font.pixelSize: win.px(10); font.letterSpacing: win.px(1.8); color: Theme.alarmSoft }
                             }
                         }
                     }
@@ -463,7 +472,7 @@ Scope {
 
     // ---------- pieces ----------
     component Head: Text {
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         font.family: Theme.mono; font.pixelSize: 10 * u; font.letterSpacing: 2 * u; color: Theme.soft2
     }
     component Who: Item {
@@ -476,7 +485,7 @@ Scope {
         property bool last: false
         property bool quiet: false            // the action is a tag, not a button (still clickable)
         signal act()
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         width: parent ? parent.width : 0; height: 59 * u
         Item {
             id: mk

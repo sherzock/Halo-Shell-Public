@@ -28,13 +28,21 @@ local function user_settings()
     return ok and type(s) == "table" and s or {}
 end
 
--- Game mode (Super+G, halo/backends/game-mode.sh): while this file exists, no animations,
--- blur, shadows or transparency, and the screen at 240 Hz even on battery.
--- game-mode.sh creates/deletes the file and reloads the config.
+-- Game mode (Super+G or on its own, halo/backends/game-mode.sh): while this file exists, no animations,
+-- blur, shadows or transparency (apply_settings). game-mode.sh creates/deletes the file and applies it live
+-- (2026-12-20: no reload, no refresh-rate change).
 local function game_mode()
     local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/game-mode")
     if f then f:close() end
     return f ~= nil
+end
+-- the style it was turned on with (third field of the file, 2026-12-17): "auto", "cool" or "full" (2026-12-20)
+local function game_style()
+    local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/game-mode")
+    if not f then return nil end
+    local line = f:read("l") or ""
+    f:close()
+    return line:match("\t[^\t]*\t(%a+)") or "full"
 end
 
 -- Focus mode (Super+D, halo/backends/focus-mode.sh, also the pomodoro): while the file exists
@@ -64,8 +72,115 @@ local function load_host()
     return { name = "generic", file = "none" }
 end
 -- try.sh (2026-11-30): the window is the only "monitor" and gets no host profile; scale 1, because "auto"
--- picked 2 for it and squeezed the bar into ~500 px
+-- picked 2 for it and squeezed the bar into ~500 px. HALO_TRY_INTERNAL=<output> (2026-12-24, tests): that
+-- output plays the laptop screen, so the external-screen options can be tried with a headless output.
 host = os.getenv("HALO_TRY") and { name = "try", file = "none" } or load_host()   -- global: hyprctl eval 'print(host.file)' says which profile was loaded
+if os.getenv("HALO_TRY_INTERNAL") then
+    host.internal = { output = os.getenv("HALO_TRY_INTERNAL"), mode = "preferred", scale = 1, hz_ac = "", hz_battery = "" }
+end
+
+-- ---------------------------------------------------------------- screens (2026-12-24: Settings → Screens)
+-- settings.json → display (all optional):
+--   external      what a connected screen does: "extend" (default) · "mirror" (a copy of the laptop) ·
+--                 "external" (only the external one: the laptop screen goes dark) · "laptop" (the external off)
+--   ext_position  where it sits: "right" (default) · "left" · "above" · "below"; ext_align "start" | "center"
+--   ext_workspaces "6-10" (default: Super+6..0 live on it) · "none" (all start on the laptop; move them yourself)
+--   lid_external  the lid closed with a screen connected: "off" (default: the laptop screen goes dark, you
+--                 work on the external) · "on" (stays as it is)
+--   screens       per screen, by its model (description, the same on any port): { res = "2560x1080",
+--                 hz = 74.99, scale = "auto"|number, rotate = 0|90|180|270, vrr = 0|1|2, bits = 8|10 }
+-- The laptop screen is never turned off unless an external one is really on (and not a mirror).
+local function display() return user_settings().display or {} end
+local function lid_closed()
+    local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/halo-lid")   -- scripts/lid.sh
+    local v = f and f:read("l"); if f then f:close() end
+    return v == "closed"
+end
+local function externals(all)
+    local main, out = host.internal and host.internal.output, {}
+    for _, m in ipairs(hl.get_monitors({ all = all }) or {}) do
+        -- FALLBACK: the stand-in Hyprland makes when no screen is left; it is not a screen to work on
+        if m.name ~= main and m.name ~= "FALLBACK" and not m.name:match("^HEADLESS") then out[#out + 1] = m end
+    end
+    return out
+end
+-- the internal screen goes dark: "external only", or the lid closed with "off" — and only with an external on
+local function internal_off(d)
+    if not host.internal then return false end
+    local layout = tostring(d.external or "extend")
+    -- every connected one (all: a screen just un-mirrored or turned back on isn't listed as active yet)
+    if layout == "mirror" or layout == "laptop" or #externals(true) == 0 then return false end
+    return layout == "external" or (lid_closed() and tostring(d.lid_external or "off") == "off")
+end
+
+-- ---------------------------------------------------------------- scale (2026-12-24, the user: sizes and scale that
+-- fit each screen, with Windows 11 as the reference). Windows recommends a scale from the screen's density and how
+-- far you sit from it: a laptop is close, a monitor at arm's length, a TV across the room. So: pixels per inch
+-- from the EDID's physical size, then a table per kind (the steps Windows uses: 100, 125, 150, 175, 200, 250, 300):
+--   laptop  (the internal screen, or under 18")  < 125 ppi 100 % · < 150 125 % · < 200 150 % · < 240 175 % · < 280 200 % · < 320 250 % · else 300 %
+--   monitor (18" to 42")                        < 120 ppi 100 % · < 135 125 % · < 175 150 % · < 210 175 % · < 250 200 % · else 250 %
+--   TV      (over 42")                          its height / 1080 (a 4K TV like 1080p from the sofa), in 25 % steps
+--   no usable size in the EDID                   by its height: ≤ 1200 px 100 % · ≤ 1600 125 % · ≤ 2160 150 % · else 200 %
+-- e.g. 16" 2560×1600 (189 ppi) 150 %, 15.6" 1080p 125 %, 24" 1080p 100 %, 27" 1440p 100 %, 27" 4K 150 %, 34" ultrawide 100 %.
+-- Then the nearest scale Hyprland can draw cleanly (a whole number of logical pixels, in 1/120 steps): 150 % on
+-- 2560×1600 would be 1706.67 px, so it gets 160 % (1600×1000) — Hyprland would pick that itself, and say nothing.
+local LAPTOP  = { { 125, 1 }, { 150, 1.25 }, { 200, 1.5 }, { 240, 1.75 }, { 280, 2 }, { 320, 2.5 }, { math.huge, 3 } }
+local MONITOR = { { 120, 1 }, { 135, 1.25 }, { 175, 1.5 }, { 210, 1.75 }, { 250, 2 }, { math.huge, 2.5 } }
+function recommended_scale(w, h, mm_w, mm_h, internal)
+    local diag = math.sqrt((mm_w or 0) ^ 2 + (mm_h or 0) ^ 2) / 25.4
+    local sane = diag >= 7 and diag <= 120 and mm_w > 0 and mm_h > 0
+             and math.abs((w / h) - (mm_w / mm_h)) / (w / h) < 0.25     -- some EDIDs give 160×90 cm or the ratio only
+    if not sane then
+        return (h <= 1200 and 1) or (h <= 1600 and 1.25) or (h <= 2160 and 1.5) or 2, "by resolution", 0, 0
+    end
+    local ppi = math.sqrt(w * w + h * h) / diag
+    local kind = (internal or diag < 18) and "laptop" or (diag > 42 and "tv") or "monitor"
+    if kind == "tv" then return math.max(1, math.floor(h / 1080 * 4 + 0.5) / 4), kind, ppi, diag end
+    for _, t in ipairs(kind == "laptop" and LAPTOP or MONITOR) do
+        if ppi < t[1] then return t[2], kind, ppi, diag end
+    end
+end
+function clean_scale(w, h, target)
+    local best, bd = target, math.huge
+    for k = 60, 360 do   -- from 50 % (2026-12-24: below 100 % for low-density screens; Windows stops at 100)
+        local sc = k / 120
+        local lw, lh = w / sc, h / sc
+        if math.abs(lw - math.floor(lw + 0.5)) < 0.01 and math.abs(lh - math.floor(lh + 0.5)) < 0.01 then
+            local dd = math.abs(sc - target)
+            if dd < bd - 1e-9 then best, bd = sc, dd end
+        end
+    end
+    return best
+end
+-- what each screen got, for Settings → Screens: $XDG_RUNTIME_DIR/halo-screens.json
+local screen_info = {}
+local function write_screen_info()
+    local parts = {}
+    for desc, i in pairs(screen_info) do
+        parts[#parts + 1] = string.format('%q:{"name":%q,"recommended":%s,"clean":%s,"kind":%q,"ppi":%d,"inches":%.1f}',
+            desc, i.name, i.recommended, i.clean, i.kind, math.floor(i.ppi + 0.5), i.diag)
+    end
+    local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/halo-screens.json", "w")
+    if f then f:write("{" .. table.concat(parts, ",") .. "}"); f:close() end
+end
+-- a screen's scale: its own choice (display.screens[model].scale: a number, or "auto" = recommended), else
+-- `default` (the host profile's for the laptop; recommended for the others) — always a clean one
+local function scale_for(m, w, h, pref, default)
+    local rec, kind, ppi, diag = recommended_scale(w, h, m.physical_width or 0, m.physical_height or 0, m.name == (host.internal or {}).output)
+    local want = pref.scale
+    local target = (want == nil and default) or (want ~= "auto" and tonumber(want)) or rec
+    local sc = clean_scale(w, h, target)
+    screen_info[m.description ~= "" and m.description or m.name] = { name = m.name, recommended = rec, clean = clean_scale(w, h, rec), kind = kind, ppi = ppi, diag = diag }
+    return sc
+end
+local function mode_size(m, mode)
+    local w, h = tostring(mode):match("^(%d+)x(%d+)")
+    if w then return tonumber(w), tonumber(h) end
+    for _, md in ipairs(type(m.available_modes) == "table" and m.available_modes or {}) do
+        if md.preferred then return md.width, md.height end
+    end
+    return m.width, m.height
+end
 
 -- Laptop screen (host.internal): hz_ac on AC, hz_battery on battery (saves a few watts), unless the settings
 -- panel fixes a refresh rate. Global so that scripts/power-mode.sh can call it with
@@ -85,41 +200,92 @@ function apply_monitor()
     local f = acfile ~= "" and io.open(acfile) or nil
     local on_ac = not f or f:read("l") ~= "0"
     if f then f:close() end
-    local refresh = tostring((user_settings().display or {}).refresh or "auto")
+    local d = display()
+    local refresh = tostring(d.refresh or "auto")
     if refresh == "auto" then refresh = tostring(on_ac and p.hz_ac or p.hz_battery) end
-    if game_mode() then refresh = tostring(p.hz_ac) end
+    -- game mode no longer touches the refresh rate (2026-12-20): the switch (a modeset) while a game started left it
+    -- black.
+    local scale = p.scale
+    for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
+        if m.name == p.output then
+            local w, h = mode_size(m, p.mode)
+            local prefs = type(d.screens) == "table" and d.screens or {}
+            scale = scale_for(m, w, h, type(prefs[m.description]) == "table" and prefs[m.description] or {}, p.scale)
+        end
+    end
+    if internal_off(d) then
+        hl.monitor({ output = p.output, disabled = true })
+        write_screen_info()
+        return
+    end
     hl.monitor({
         output   = p.output,
-        mode     = p.mode .. "@" .. refresh,
+        disabled = false,   -- back on when it was off (nil would leave it off)
+        mode     = refresh ~= "" and p.mode .. "@" .. refresh or p.mode,
         position = "0x0",
-        scale    = p.scale,
+        scale    = scale,
     })
+    write_screen_info()
 end
-apply_monitor()
 
--- Any other monitor (HDMI, USB-C...): preferred resolution. settings.json → display.external:
---   "extend" (default): to the right of the laptop, with workspaces 6-10 (Super+6..0) on it
---   "mirror": a copy of the laptop screen (projectors, presentations)
--- Re-applied on plug/unplug (monitor.added / monitor.removed) and from Settings → Display.
--- Global so it can be called with `hyprctl eval 'apply_external()'`.
+-- an external screen's mode: its chosen resolution at the chosen rate (the nearest it has), else its preferred one
+local function ext_mode(m, pref)
+    local modes = type(m.available_modes) == "table" and m.available_modes or {}
+    local res = pref.res and tostring(pref.res)
+    if not res then return "preferred" end
+    local best, want = nil, tonumber(pref.hz)
+    for _, md in ipairs(modes) do
+        if md.width .. "x" .. md.height == res then
+            local r = md.refresh_rate or 0
+            if not best or (want and math.abs(r - want) < math.abs(best - want)) or (not want and r > best) then best = r end
+        end
+    end
+    if not best then return "preferred" end
+    return string.format("%s@%.3f", res, best)
+end
+
+-- Any other monitor (HDMI, USB-C...). Re-applied on plug/unplug (monitor.added / monitor.removed), when the lid
+-- closes or opens (scripts/lid.sh) and from Settings → Screens. Global: `hyprctl eval 'apply_external()'`.
 function apply_external()
     local main = host.internal and host.internal.output
     if not main then return end   -- no laptop: there is no "external", apply_monitor already set them all
-    local mode = tostring((user_settings().display or {}).external or "extend")
-    local ext = {}
-    for _, m in ipairs(hl.get_monitors() or {}) do
-        if m.name ~= main then ext[#ext + 1] = m.name end
+    local d = display()
+    local layout = tostring(d.external or "extend")
+    local side = ({ right = "right", left = "left", above = "up", below = "down" })[tostring(d.ext_position or "right")] or "right"
+    local pos = (tostring(d.ext_align or "start") == "center" and "auto-center-" or "auto-") .. side
+    local prefs = type(d.screens) == "table" and d.screens or {}
+    local ext = externals(true)
+    for _, m in ipairs(ext) do
+        local p = type(prefs[m.description]) == "table" and prefs[m.description] or {}
+        local rot = ({ [0] = 0, [90] = 1, [180] = 2, [270] = 3 })[tonumber(p.rotate) or 0] or 0
+        local mode = ext_mode(m, p)
+        local w, h = mode_size(m, mode)   -- (rotation swaps them: the same clean scales)
+        local scale = scale_for(m, w, h, p, nil)   -- nothing chosen: the recommended one (was Hyprland's "auto")
+        hl.monitor({
+            output    = m.name,
+            disabled  = layout == "laptop",          -- false, not nil: nil leaves a screen turned off as it was
+            mode      = mode,
+            position  = pos,
+            scale     = scale,
+            transform = rot,
+            vrr       = tonumber(p.vrr) or 0,
+            bitdepth  = tonumber(p.bits) == 10 and 10 or nil,
+            mirror    = layout == "mirror" and main or "",   -- "" undoes a mirror (nil leaves it)
+        })
     end
-    hl.monitor({ output = "", mode = "preferred", position = "auto-right", scale = "auto",
-                 mirror = mode == "mirror" and main or nil })
+    apply_monitor()   -- the laptop screen on or off (internal_off) after the externals settled
+    local first = nil
+    for _, m in ipairs(ext) do if not first then first = m.name end end
+    local pinned = layout ~= "laptop" and layout ~= "mirror" and tostring(d.ext_workspaces or "6-10") == "6-10" and first
     for i = 6, 10 do
-        hl.workspace_rule({ workspace = tostring(i), monitor = (mode == "extend" and ext[1]) or main })
+        hl.workspace_rule({ workspace = tostring(i), monitor = pinned or (internal_off(d) and first) or main })
     end
 end
+apply_monitor()
 apply_external()
 hl.on("monitor.added", function()
     apply_external()
-    hl.exec_cmd("~/.config/hypr/scripts/sound.sh open")
+    if tostring(display().ext_sound or "on") ~= "off" then hl.exec_cmd("~/.config/hypr/scripts/sound.sh open") end
 end)
 hl.on("monitor.removed", function() apply_external() end)
 
@@ -164,8 +330,9 @@ hl.on("hyprland.start", function()
     -- halo.service (2026-11-25, cut-over; was rice.service): the HALO shell, every always-on part in one
     -- Quickshell process (~/.config/quickshell/halo). The old rice (rice.service) was removed on 2026-11-30.
     hl.exec_cmd("systemctl --user start halo.service hypridle.service screensaver-filter.service battery-alert.service power-mode.service")
-    hl.exec_cmd("awww-daemon")
-    hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh restore")
+    -- wallpaper (2026-12-25): a unit, so systemd brings awww back if it aborts on a monitor hotplug; the unit
+    -- re-applies the saved wallpaper itself (~/.config/systemd/user/awww.service)
+    hl.exec_cmd("systemctl --user start awww.service")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     -- Privacy: who uses the mic/camera/screen, and clipboard entries with passwords. Super+O = privacy menu
     hl.exec_cmd("systemctl --user start privacy-watch.service clip-guard.service usb-watch.service privacy-blocklist.timer nightlight-auto.timer")
@@ -185,8 +352,11 @@ end)
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
+-- the pointer's size (2026-12-24, Settings → Display → Pointer size, display.cursor_size; 24 by default): for the
+-- apps started from here; settings-backend.sh "cursor" changes the running ones (hyprctl setcursor, GTK)
+local cursor_size = tostring(tonumber((user_settings().display or {}).cursor_size) or 24)
+hl.env("XCURSOR_SIZE", cursor_size)
+hl.env("HYPRCURSOR_SIZE", cursor_size)
 -- NVIDIA alone (2026-12-03, desktops whose only GPU is an NVIDIA on NVIDIA's driver): the variables the Hyprland
 -- wiki asks for. Not with an Intel / AMD GPU beside it (laptops like this one): there the NVIDIA sleeps and these
 -- would send VA-API / GLX to it. Not on nouveau. HALO_NO_NVIDIA_ENV=1 (environment.d) skips it.
@@ -443,13 +613,26 @@ function apply_settings()
     hl.config({ decoration = { blur = { enabled = blur_on and not lite }, shadow = { enabled = shadow_on and not lite } } })
     -- always set (not only when turning it on): so leaving focus mode brings it back to false
     hl.config({ decoration = { dim_inactive = focus_mode(), dim_strength = 0.45 } })
+    -- game mode (2026-12-20): game-mode.sh applies it live with `hyprctl eval 'apply_settings()'` — no reload, which
+    -- in the middle of a game's start (with a modeset) left Cookie Clicker black, and wakes the NVIDIA GPU. So both
+    -- ways are set here every time: leaving brings back the user's values.
+    local hy = type(s.hypr) == "table" and s.hypr or {}
+    local function val(t, k, d) if type(t) == "table" and t[k] ~= nil then return t[k] end return d end
     if game_mode() then
         hl.config({
             animations = { enabled = false },
-            -- tearing only for windows with the "game-tearing" rule (immediate): less latency
-            general    = { allow_tearing = true },
+            -- tearing only in "full" and only for windows with the "game-tearing" rule (immediate): less latency;
+            -- "auto" and "cool" keep vsync (fewer frames, less heat; 2026-12-20: the governor handles the rest)
+            general    = { allow_tearing = game_style() == "full" },
             decoration = { active_opacity = 1.0, inactive_opacity = 1.0,
                            blur = { enabled = false }, shadow = { enabled = false } },
+        })
+    else
+        hl.config({
+            animations = { enabled = val(hy.animations, "enabled", true) },
+            general    = { allow_tearing = val(hy.general, "allow_tearing", false) },
+            decoration = { active_opacity = val(hy.decoration, "active_opacity", 0.85),
+                           inactive_opacity = val(hy.decoration, "inactive_opacity", 0.75) },
         })
     end
 end
@@ -878,6 +1061,9 @@ hl.layer_rule({ name = "anim-drop", match = { namespace = "^((wifi|bt|audio|batt
 hl.layer_rule({ name = "anim-welcome", match = { namespace = "^welcome-menu$" },  animation = "popin 90%" })   -- centred: doesn't drop from the top
 -- Screensaver (scripts/screensaver.sh): above the bar (lower order = higher), no entry animation (it does its own fade)
 hl.layer_rule({ name = "screensaver", match = { namespace = "^(screensaver|boot-intro)$" }, order = -20, no_anim = true })
+-- light ↔ dark crossfade (quickshell themefade/ThemeFade.qml, 2026-12-16): a still of the screen that must be
+-- there at once and leave by its own fade, never pop in
+hl.layer_rule({ name = "theme-fade", match = { namespace = "^theme-fade$" }, no_anim = true })
 hl.layer_rule({ name = "anim-shot-popup", match = { namespace = "^shot-popup$" },  animation = "slide right" })
 
 -- Blur behind the bar, panels and notifications

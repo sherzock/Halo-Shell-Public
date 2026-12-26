@@ -29,7 +29,7 @@ Scope {
 
     component Face: Item {
         id: face
-        readonly property real u: (height + Theme.s(Theme.barHeight)) / 900
+        readonly property real u: Math.min((height + Theme.s(Theme.barHeight)) / 900, width / 1440)
         function px(v) { return v * u }
         function py(v) { return (v - 44) * u }
         Eclipse { x: parent.width / 2 - width / 2; y: face.py(380) - height / 2; size: face.px(186); breath: 0.4 }
@@ -79,7 +79,7 @@ Scope {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.s(28)
             text: "⏎ show the crash · O safe mode off · esc to the desktop"
-            font.family: Theme.mono; font.pixelSize: Theme.s(Theme.fsMeta); color: Theme.muted
+            font.family: Theme.mono; font.pixelSize: Theme.t(Theme.fsMeta); color: Theme.muted
         }
         Item {
             anchors.fill: parent

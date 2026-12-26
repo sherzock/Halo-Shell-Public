@@ -35,8 +35,20 @@ Scope {
     Timer { id: wallRetry; interval: 1000; onTriggered: wallFile.reload() }
     readonly property bool horizon: !wallFile.loaded || ["", "horizon"].includes(wallFile.text().trim())
 
+    // 2026-12-25: both live on the Background layer, where Hyprland draws the newest surface on top. awww is
+    // a unit now (awww.service) that comes back after a crash or opens a surface for a new monitor, and that
+    // surface then hid the horizon. When awww maps one, the horizon's windows are made again, on top of it.
+    property bool remap: false
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (root.horizon && event.name === "openlayer" && event.data === "awww-daemon") { root.remap = true; remapTimer.restart() }
+        }
+    }
+    Timer { id: remapTimer; interval: 50; onTriggered: root.remap = false }
+
     Variants {
-        model: root.horizon ? Quickshell.screens : []
+        model: root.horizon && !root.remap ? Quickshell.screens : []
         PanelWindow {
             id: win
             required property var modelData

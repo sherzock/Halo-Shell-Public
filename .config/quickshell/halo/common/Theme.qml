@@ -28,7 +28,44 @@ Singleton {
     // centre); watched, so every part flips live. HALO_LIGHT=1/0 overrides it (screenshots).
     readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/halo"
     readonly property string envLight: Quickshell.env("HALO_LIGHT") ?? ""
-    readonly property bool light: envLight !== "" ? envLight === "1" : modeFile.text().trim() === "light"
+    readonly property bool fileLight: envLight !== "" ? envLight === "1" : modeFile.text().trim() === "light"
+    // theme crossfade (2026-12-16, the motion review: the whole desktop flipped in a frame). The mode, the colour
+    // source and the wallpaper palette (the three files theme-apply.sh writes one after the other) are read into
+    // file* values; once they have been quiet for 80 ms, a change waits until themefade/ThemeFade.qml has frozen
+    // each screen (flipRequested → flipReady), then all three apply together under the frozen picture, which
+    // fades away. First version: only light ↔ dark waited — a theme of the same mode, and the accents of any
+    // theme, still changed in a frame ("no veo la transicion entre temas"). No fade part, or it can't
+    // capture: it applies at once / after .35 s at the latest.
+    property bool light: fileLight
+    property var wallPal: fileWallPal
+    property bool wallColours: fileWallColours
+    property int faders: 0           // screens with a fade window
+    property int _ready: 0
+    property string _applied: ""
+    readonly property string fileSig: JSON.stringify([fileLight, fileWallColours, fileWallPal])
+    signal flipRequested()
+    signal flipped()                 // the new look is in (ThemeFade starts its fade a beat after)
+    onFileSigChanged: _settleT.restart()
+    property Timer _settleT: Timer {
+        interval: 80
+        onTriggered: {
+            if (t.fileSig === t._applied) return
+            if (t.faders <= 0) { t._applyFlip(); return }
+            t._ready = 0
+            t.flipRequested()
+            t._flipT.restart()
+        }
+    }
+    function flipReady() { if (++_ready >= faders) _applyFlip() }
+    function _applyFlip() {
+        _flipT.stop()
+        _applied = fileSig
+        wallPal = fileWallPal; wallColours = fileWallColours; light = fileLight
+        flipped()
+    }
+    property Timer _flipT: Timer { interval: 350; onTriggered: t._applyFlip() }
+    // from here on the three are set only by _applyFlip (the bindings above are just the start values)
+    Component.onCompleted: { light = fileLight; wallPal = fileWallPal; wallColours = fileWallColours; _applied = fileSig }
     function setMode(mode) {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf %s "$2" > "$1/theme"', "sh", stateDir, mode])
     }
@@ -52,8 +89,8 @@ Singleton {
         path: t.stateDir + "/palette.json"; watchChanges: true; onFileChanged: reload(); printErrors: false; blockLoading: true
         onLoadFailed: Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && [ -f "$1/palette.json" ] || printf "{}" > "$1/palette.json"', "sh", t.stateDir])
     }
-    readonly property var wallPal: { try { return JSON.parse(paletteFile.text() || "{}") } catch (e) { return {} } }
-    readonly property bool wallColours: coloursFile.text().trim() === "wall" && !!wallPal.accent && !!wallPal.glow
+    readonly property var fileWallPal: { try { return JSON.parse(paletteFile.text() || "{}") } catch (e) { return {} } }
+    readonly property bool fileWallColours: coloursFile.text().trim() === "wall" && !!fileWallPal.accent && !!fileWallPal.glow
     // the accent family for a mode + source; the theme centre previews with the same function
     function accentFamily(isLight, wall, pal) {
         if (wall && pal && pal.accent && pal.glow) {
@@ -99,6 +136,10 @@ Singleton {
         return 1.2
     }
     function s(px) { return Math.round(px * scale) }
+    // text (2026-12-24): like s(), times ui.text_scale (Settings → Display → Text size; Windows' "Text size"): the
+    // words grow, the boxes around them keep their size unless they follow the text
+    readonly property real textScale: { try { const v = Number((JSON.parse(_cfgFile.text() || "{}").ui || {}).text_scale); return v >= 0.9 && v <= 1.5 ? v : 1 } catch (e) { return 1 } }
+    function t(px) { return Math.round(px * scale * textScale) }
     // hairlines stay 1 logical px (crisp), strokes that are "drawn" (rings) scale but never below 1
     function stroke(px) { return Math.max(1, px * scale) }
 
@@ -191,7 +232,11 @@ Singleton {
     readonly property var easeIsland: [0.3, 1.4, 0.4, 1, 1, 1]     // island width .55 s
     readonly property var easeUnlock: [0.6, 0, 0.2, 1, 1, 1]       // eclipse ×14 .9 s
     readonly property int durEnter: 500
-    readonly property int durGlide: 320
+    readonly property int durGlide: 300       // a selection row to row (2026-12-16: every list now uses this one)
+    readonly property int durGlideTab: 350    // a tab underline / segment: a longer way, a little longer
+    readonly property int durHover: 140       // hover / chosen colour
+    // exits (2026-12-16, the convention the parts already followed): accelerating away, shorter than the way in —
+    // Easing.InCubic for movement, Easing.InQuad for fades, ≈ 0.6 × the entrance
     readonly property int durIsland: 550
     readonly property int durUnlock: 900
     readonly property int stagger: 40

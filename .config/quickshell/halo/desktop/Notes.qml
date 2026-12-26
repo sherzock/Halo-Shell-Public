@@ -2,7 +2,9 @@
 // (Bottom, over the wallpaper, under windows; blur from the existing Hyprland rule). Only while the
 // workspace is empty, like the rest of the desktop. Ported from the old desktop/Notes.qml:
 //   right-click the desktop → New note; right-click a note → Delete; drag the header, resize the corner;
-//   a note left empty when it loses focus goes away silently; deleted on purpose → undo toast (5 s).
+//   a note left empty when it loses focus goes away silently; deleted on purpose → a "Note deleted"
+//   notification with an Undo button (2026-12-18, was a toast: the user wanted a real notification, so it
+//   also waits in the notification centre). Each deletion keeps its own copy, so any of them can come back.
 //   Saved in ~/.local/share/hypr-notes/notes.json (same file and format as the old rice).
 // Look (mockup 02): a translucent box with the overshoot corners, "NOTE · drag here ×" header (mono),
 // the text in Instrument Serif 20.
@@ -29,7 +31,7 @@ Scope {
     Component.onCompleted: {
         try {
             for (const n of JSON.parse(store.text()).notes || [])
-                notes.append({ uid: root.nextUid++, nx: n.x, ny: n.y, nw: n.w, nh: n.h, body: n.text || "" })
+                notes.append({ uid: root.nextUid++, nx: n.x, ny: n.y, nw: n.w, nh: n.h, sw: n.sw || 0, sh: n.sh || 0, body: n.text || "" })
         } catch (e) { Sys.unreadable("notes", store.path, store.text(), e) }
     }
     Timer { id: saveTimer; interval: 400; onTriggered: root.save() }
@@ -38,10 +40,17 @@ Scope {
         for (let i = 0; i < notes.count; i++) {
             const n = notes.get(i)
             if (n.body.trim() === "") continue          // an empty note is never written (it may still be in the making)
-            out.push({ x: Math.round(n.nx), y: Math.round(n.ny), w: Math.round(n.nw), h: Math.round(n.nh), text: n.body })
+            out.push({ x: Math.round(n.nx), y: Math.round(n.ny), w: Math.round(n.nw), h: Math.round(n.nh), sw: Math.round(n.sw), sh: Math.round(n.sh), text: n.body })
         }
         Quickshell.execDetached(["mkdir", "-p", dir])
         store.setText(JSON.stringify({ notes: out }, null, 2) + "\n")
+    }
+    // a note's place on this screen: from the size it was left on (unknown in old notes.json: as big as needed to
+    // hold it), each edge's distance kept (Sys.edgeMap), never off the screen
+    function place(v, size, from, to) {
+        if (to <= 0) return v
+        const f = from > 0 ? from : Math.max(to, v + size + 8)
+        return Math.max(0, Math.min(to - size, Sys.edgeMap(v, size, f, to)))
     }
     function indexOf(uid) { for (let i = 0; i < notes.count; i++) if (notes.get(i).uid === uid) return i; return -1 }
 
@@ -52,7 +61,7 @@ Scope {
         const uid = nextUid++
         focusUid = uid
         notes.append({ uid: uid, nx: Math.max(8, Math.min(x, win.width - nw - 8)), ny: Math.max(8, Math.min(y, win.height - nh - 8)),
-                       nw: nw, nh: nh, body: "" })
+                       nw: nw, nh: nh, sw: win.width, sh: win.height, body: "" })
         saveTimer.restart()
     }
     function newNoteByKey() {
@@ -60,43 +69,70 @@ Scope {
         grab = true
         addNote(win.width * 0.55, win.height * 0.26 + notes.count * Theme.s(24))
     }
-    property var removed: null
+    // deleted notes waiting for an undo: token → { index, n }. notify-send --wait prints "undo" when the
+    // button is pressed (popup or centre) and exits when the notification is closed, which drops the copy.
+    property var removed: ({})
+    property int nextToken: 1
+    Component {
+        id: undoAsk
+        Process {
+            id: ask
+            property int token
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    if (text.trim() === "undo") root.restoreNote(ask.token)
+                    else delete root.removed[ask.token]
+                    ask.destroy()
+                }
+            }
+        }
+    }
+    function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
     function removeNote(uid, undoable) {
         const i = indexOf(uid)
         if (i < 0) return
         const n = notes.get(i)
         if (undoable) {
-            removed = { index: i, n: { uid: n.uid, nx: n.nx, ny: n.ny, nw: n.nw, nh: n.nh, body: n.body } }
-            toast.show("note deleted.", "undo", 5000)
+            const token = nextToken++
+            removed[token] = { index: i, n: { uid: n.uid, nx: n.nx, ny: n.ny, nw: n.nw, nh: n.nh, sw: n.sw, sh: n.sh, body: n.body } }
+            const line = n.body.trim().split("\n")[0]
+            const snippet = line.length > 60 ? line.slice(0, 59) + "…" : line
+            undoAsk.createObject(root, { token: token, running: true, command: ["notify-send", "-a", "Notes",
+                "-h", "boolean:suppress-sound:true", "-A", "undo=Undo", "--wait", "Note deleted", esc(snippet)] })
         }
         notes.remove(i)
         saveTimer.restart()
         stage.forceActiveFocus()
     }
-    function restoreNote() {
-        if (!removed) return
-        notes.insert(Math.min(removed.index, notes.count), removed.n)
-        removed = null
+    function restoreNote(token) {
+        const r = removed[token]
+        if (!r) return
+        delete removed[token]
+        notes.insert(Math.min(r.index, notes.count), r.n)
         saveTimer.restart()
     }
     function leave() { grab = false; stage.forceActiveFocus() }
 
     PanelWindow {
         id: win
+        FitProbe { name: "notes"; window: win }   // halo fit (tools/test-screens.sh)
         screen: root.screen
-        visible: root.shown
+        // not through a panel (2026-12-16); fades with the desktop widgets (.35 s) instead of going in a frame
+        visible: root.shown && (!Shared.covered || stage.opacity > 0)
         WlrLayershell.namespace: "desktop-notes"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.keyboardFocus: root.grab ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
         anchors { top: true; bottom: true; left: true; right: true }   // under the bar, as the old notes
         color: "transparent"
-        readonly property real u: Quickshell.screens[0] ? Quickshell.screens[0].height / 900 : 1
+        readonly property real u: Sys.primaryScreen ? Sys.primaryScreen.height / 900 : 1
         function px(v) { return v * u }
 
         FocusScope {
             id: stage
             anchors.fill: parent
             focus: true
+            opacity: Shared.covered ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: Sys.still ? 0 : 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
             Keys.onEscapePressed: { menu.visible = false; root.leave() }
 
             // right click on the desktop: the menu
@@ -112,10 +148,11 @@ Scope {
             Text {   // the hint (mockup: under the note)
                 visible: !menu.visible
                 readonly property var first: notes.count ? notes.get(0) : null
-                x: first ? first.nx : win.px(790)
-                y: first ? first.ny + first.nh + Theme.s(36) : win.px(372)
+                // kept on the screen (2026-12-26, tools/test-screens.sh: px(790) of a portrait 1080×1920 is 1685)
+                x: Math.max(0, Math.min(parent.width - implicitWidth - win.px(24), first ? first.nx : win.px(790)))
+                y: Math.max(0, Math.min(parent.height - implicitHeight - win.px(24), first ? first.ny + first.nh + Theme.s(36) : win.px(372)))
                 text: "right-click the desktop → New note…"
-                font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted
+                font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.muted
             }
 
             Repeater {
@@ -125,11 +162,17 @@ Scope {
                     id: note
                     required property int index
                     required property var model
-                    x: model.nx; y: model.ny; width: model.nw; height: model.nh
+                    // where it was left, on this screen (2026-12-24): sw / sh = the screen's size then; on another
+                    // size it keeps its distance to the nearest edge and stays inside (notes went off a 21:9 screen)
+                    x: root.place(model.nx, model.nw, model.sw, win.width); y: root.place(model.ny, model.nh, model.sh, win.height)
+                    width: model.nw; height: model.nh
                     readonly property bool editing: body.activeFocus
                     function store() {
                         notes.setProperty(note.index, "nx", note.x); notes.setProperty(note.index, "ny", note.y)
                         notes.setProperty(note.index, "nw", note.width); notes.setProperty(note.index, "nh", note.height)
+                        notes.setProperty(note.index, "sw", win.width); notes.setProperty(note.index, "sh", win.height)
+                        note.x = Qt.binding(() => root.place(note.model.nx, note.model.nw, note.model.sw, win.width))
+                        note.y = Qt.binding(() => root.place(note.model.ny, note.model.nh, note.model.sh, win.height))
                         saveTimer.restart()
                     }
                     Component.onCompleted: if (model.uid === root.focusUid) { root.focusUid = -1; body.forceActiveFocus() }
@@ -147,7 +190,7 @@ Scope {
                         Text {
                             x: Theme.s(8); anchors.verticalCenter: parent.verticalCenter
                             text: "NOTE · drag here"
-                            font.family: Theme.mono; font.pixelSize: Theme.s(10); color: Theme.soft2
+                            font.family: Theme.mono; font.pixelSize: Theme.t(10); color: Theme.soft2
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -162,7 +205,7 @@ Scope {
                         Text {
                             anchors { right: parent.right; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                             text: "×"
-                            font.pixelSize: Theme.s(13); color: xma.containsMouse ? Theme.glow : Theme.soft2
+                            font.pixelSize: Theme.t(13); color: xma.containsMouse ? Theme.glow : Theme.soft2
                             MouseArea { id: xma; anchors.fill: parent; anchors.margins: -Theme.s(4); hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onClicked: root.removeNote(note.model.uid, true) }
                         }
@@ -180,7 +223,7 @@ Scope {
                             leftPadding: Theme.s(12); rightPadding: Theme.s(12); topPadding: Theme.s(10); bottomPadding: Theme.s(14)
                             text: note.model.body
                             wrapMode: TextEdit.Wrap
-                            font.family: Theme.serif; font.pixelSize: Theme.s(20)
+                            font.family: Theme.serif; font.pixelSize: Theme.t(20)
                             color: Theme.glow
                             selectionColor: Theme.peri; selectedTextColor: Theme.white
                             cursorDelegate: Rectangle { width: Theme.stroke(1.5); color: Theme.lilac; visible: body.cursorVisible }
@@ -280,13 +323,6 @@ Scope {
                          onClicked: Quickshell.execDetached([Sys.backends + "/lofi-mode.sh", "toggle"]) }
                 KeyCap { keys: Sys.key("Tools: Shelf (drag files to the left edge)", "SUPER + Y", true); label: "shelf"; activeFocusOnTab: false; onClicked: Shared.shelfRequest("toggle") }
                 KeyCap { keys: Sys.key("Notifications: Reply to latest message", "SUPER + SHIFT + N", true); label: "reply to latest"; activeFocusOnTab: false; onClicked: Shared.notifRequest("reply") }
-            }
-
-            Toast {
-                id: toast
-                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: win.px(90) }
-                onAction: root.restoreNote()
-                onDismissed: root.removed = null
             }
         }
     }

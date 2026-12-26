@@ -31,7 +31,12 @@ Scope {
     property bool open: false
     // opens on the monitor with focus (2026-11-26), and stays there while open
     property var scr: Quickshell.screens[0]
-    Connections { target: root; function onOpenChanged() { if (root.open) root.scr = Sys.focusedScreen } }
+    Connections { target: root; function onOpenChanged() { if (root.open) { root.scr = Sys.focusedScreen; root.rowsFresh = true; freshT.restart() } } }
+    // the rows' cascade plays when the launcher opens; after that (2026-12-16, the motion review) a list rebuilt by
+    // typing — any change in the count rebuilds every row — only cross-fades quickly: before, the whole cascade
+    // replayed whenever the count changed and the rows snapped when it didn't
+    property bool rowsFresh: false
+    Timer { id: freshT; interval: 700; onTriggered: root.rowsFresh = false }
     property string mode: "apps"         // apps | clip
     property string query: ""
     property int current: 0
@@ -437,11 +442,13 @@ Scope {
     // ================= window =================
     PanelWindow {
         id: win
+        FitProbe { name: "launcher"; window: win }   // halo fit (tools/test-screens.sh)
         screen: root.scr
         // stays up while the content leaves (2026-11-25: closing dropped it in one frame); keyboard focus
         // goes as soon as it closes, so a launched app gets the keys at once
         visible: root.open || launchIn.leaving || veilOut.running
         WlrLayershell.namespace: "launcher"
+        Cover { name: "launcher"; on: root.open }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
@@ -460,7 +467,10 @@ Scope {
         }
 
         // the canvas: mockup px → s(); positions from Launcher.dc.html
-        readonly property real u: height / 900
+        // 2026-12-24: the mockup (1440×900) fits whichever side is tighter (a 21:9 screen); on a portrait screen
+        // the frame turns to 900×1440 and the layout stacks: the headline, then the list the full width, no eclipse
+        readonly property bool portrait: width < height * 1.15
+        readonly property real u: portrait ? Math.min(width / 900, height / 1440) : Math.min(height / 900, width / 1440)
         function px(v) { return v * u }
 
         Ambient { id: amb; running: win.visible }
@@ -478,7 +488,8 @@ Scope {
         // the content, revealed by Enter on every open (2026-11-25): short, the field takes keys at once
         Item {
             id: content
-            anchors.fill: parent
+            // 2026-12-24: the mockup stage, centred — on a 21:9 screen it hugged the left and left a third empty
+            width: win.px(win.portrait ? 900 : 1440); height: win.px(win.portrait ? 1440 : 900); anchors.centerIn: parent
 
             // ---------- headline ----------
             Column {
@@ -507,6 +518,7 @@ Scope {
             // ---------- eclipse preview (centre 340,500) ----------
             Item {
                 id: preview
+                visible: !win.portrait
                 x: win.px(340); y: win.px(500)
                 // dashed orbit, 70 s a turn
                 Shape {
@@ -563,7 +575,7 @@ Scope {
                             text: root.cur ? (root.cur.type === "glyph" ? root.cur.text + "  " : "") + root.cur.title : (root.mode === "clip" ? "empty." : "nothing.")
                             font.family: Theme.serif; font.pixelSize: win.px(32)
                             lineHeight: 1.05
-                            wrapMode: Text.WrapAnywhere; maximumLineCount: 3; elide: Text.ElideRight
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 3; elide: Text.ElideRight   // whole words first (2026-12-16: "Utilit / y")
                             color: Theme.darkGlow
                             // namein: from +6 px, transparent, .4 s
                             onTextChanged: { opacity = 0; nameShift.y = win.px(6); nameIn.restart() }
@@ -598,7 +610,7 @@ Scope {
                 }
             }
             Text {
-                visible: root.launching !== ""
+                visible: root.launching !== "" && !win.portrait
                 anchors.horizontalCenter: preview.horizontalCenter
                 y: win.px(790)
                 text: "hl.dsp.exec_cmd → " + root.launching
@@ -610,9 +622,9 @@ Scope {
             // ---------- palette (676, 56, 700 wide) ----------
             Item {
                 id: palette
-                x: win.px(676); y: win.px(56)
-                width: Math.min(win.px(700), win.width - x - win.px(64))
-                height: win.height - y - win.px(80)
+                x: win.px(win.portrait ? 64 : 676); y: win.px(win.portrait ? 270 : 56)
+                width: win.portrait ? content.width - 2 * x : Math.min(win.px(700), content.width - x - win.px(64))
+                height: content.height - y - win.px(80)
                 transform: Translate { id: introShift }
                 ParallelAnimation {
                     id: intro
@@ -707,8 +719,9 @@ Scope {
                     highlight: Rectangle {
                         width: list.width; height: list.rowH
                         y: list.currentItem ? list.currentItem.y : 0
-                        Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 1.25, 0.4, 1, 1, 1] } }
-                        border.width: 1; border.color: Qt.alpha(Theme.lilac, 0.85)
+                        Behavior on y { NumberAnimation { duration: Theme.durGlide; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
+                        // on paper the lilac edge all but vanished (2026-12-16, the design review): the stronger accent there
+                        border.width: 1; border.color: Theme.light ? Theme.peri : Qt.alpha(Theme.lilac, 0.85)
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0; color: Qt.alpha(Theme.peri, 0.22) }
@@ -722,15 +735,16 @@ Scope {
                         readonly property var r: root.results[index] || ({})
                         readonly property bool on: index === root.current
                         width: list.width; height: list.rowH
-                        // rowin: staggered on open
+                        // rowin: staggered on open; a quick fade in place when typing rebuilds the list
                         opacity: 0
-                        Component.onCompleted: rowIn.start()
+                        readonly property bool cascade: root.rowsFresh && !Sys.still
+                        Component.onCompleted: { if (!cascade) rowShift.x = 0; rowIn.start() }
                         transform: Translate { id: rowShift; x: win.px(16) }
                         SequentialAnimation {
                             id: rowIn
-                            PauseAnimation { duration: Math.min(8, row.index) * 30 }
+                            PauseAnimation { duration: row.cascade ? Math.min(8, row.index) * 30 : 0 }
                             ParallelAnimation {
-                                NumberAnimation { target: row; property: "opacity"; to: 1; duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
+                                NumberAnimation { target: row; property: "opacity"; to: 1; duration: row.cascade ? 350 : 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
                                 NumberAnimation { target: rowShift; property: "x"; to: 0; duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
                             }
                         }
@@ -824,7 +838,7 @@ Scope {
 
             // ---------- footer ----------
             Text {
-                x: win.px(676); y: win.height - win.px(34) - height
+                x: win.px(win.portrait ? 64 : 676); y: content.height - win.px(34) - height
                 text: root.mode === "clip" ? "↑↓ move · ⏎ copy · ⇧del remove · ctrl+z undo · esc clear"
                     : ({ files: "⏎ open · ctrl+⏎ open the folder", projects: root.repoApp ? "⏎ nvim in kitty · ctrl+⏎ repo viewer" : "⏎ nvim in kitty",
                          zen: "⏎ jumps to the tab (or opens it)", glyphs: "⏎ types it · ctrl+⏎ only copies",
@@ -835,8 +849,9 @@ Scope {
                 color: Theme.muted
             }
             Text {
+                visible: !win.portrait   // it would run into the footer's hints
                 anchors.right: parent.right; anchors.rightMargin: win.px(64)
-                y: win.height - win.px(34) - height
+                y: content.height - win.px(34) - height
                 text: "psst: ↑↑↓↓←→←→BA"
                 font.family: Theme.mono; font.pixelSize: win.px(10.5)
                 color: Theme.muted

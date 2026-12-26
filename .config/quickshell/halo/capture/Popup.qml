@@ -74,7 +74,7 @@ Scope {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         exclusionMode: ExclusionMode.Ignore
         anchors { bottom: true; right: true }
-        readonly property real u: (screen ? screen.height : 900) / 900
+        readonly property real u: screen ? Math.min(screen.height / 900, screen.width / 1440) : 1
         function px(v) { return v * u }
         margins { bottom: px(24); right: px(24) }
         implicitWidth: px(420)

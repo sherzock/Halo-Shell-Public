@@ -16,6 +16,14 @@ Singleton {
     property int held: 0                   // arrived while silenced
     property bool notifServing: false      // the HALO server owns org.freedesktop.Notifications
 
+    // activity (activity/Activity.qml, 2026-12-20): screen time {"yyyy-MM-dd": {windowClass: seconds}}, the
+    // games seen {windowClass: {name}}, the game windows open now (classes)
+    property var usage: ({})
+    property var games: ({})
+    property var gamesOpen: []
+    // held packages (upkeep/Upkeep.qml, backends/pin-check.py): [{pkg, why, since, pinned, installed, good, news, resolved}]
+    property var pins: []
+
     // bar
     property bool barHidden: false
     property bool barTucked: false         // auto-hide: away only for now, back as soon as a panel opens (2026-12-13)
@@ -24,6 +32,17 @@ Singleton {
     // desktop widgets keep clear of a side / bottom bar)
     property string barEdge: "top"
     property real barReach: 0
+
+    // panels that cover the desktop (2026-12-16, the design review): each registers while it is open (common/Cover
+    // inside its window) and the desktop widgets step back — the big clock showed through LAUNCH, KEYS, the hub…
+    property var covers: ({})
+    readonly property bool covered: Object.keys(covers).length > 0
+    function cover(name, on) {
+        if (!!covers[name] === on) return
+        const c = Object.assign({}, covers)
+        if (on) c[name] = true; else delete c[name]
+        covers = c
+    }
 
     // requests for the notifications part from other parts (the bar's N.): toggleCenter | toggleDnd | reply
     signal notifRequest(string what)

@@ -18,14 +18,14 @@ Pressable {
         Text {
             visible: k.keys !== ""
             text: k.keys
-            font.family: Theme.mono; font.pixelSize: Theme.s(Theme.fsMeta); font.weight: Font.Bold
+            font.family: Theme.mono; font.pixelSize: Theme.t(Theme.fsMeta); font.weight: Font.Bold
             font.letterSpacing: Theme.tracking(0.04, Theme.s(Theme.fsMeta))
             color: Theme.light ? Theme.glow : Theme.white
         }
         Text {
             visible: k.label !== ""
             text: k.label
-            font.family: Theme.mono; font.pixelSize: Theme.s(Theme.fsMeta)
+            font.family: Theme.mono; font.pixelSize: Theme.t(Theme.fsMeta)
             font.letterSpacing: Theme.tracking(0.04, Theme.s(Theme.fsMeta))
             color: Theme.soft
         }

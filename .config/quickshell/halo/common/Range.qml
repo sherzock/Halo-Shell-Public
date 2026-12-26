@@ -49,6 +49,7 @@ Item {
         x: track.x + r.frac * track.width - size / 2
         anchors.verticalCenter: parent.verticalCenter
         glowStrength: r.activeFocus || ma.containsMouse ? 1 : 0.8
+        Behavior on glowStrength { NumberAnimation { duration: 160 } }   // 2026-12-16
     }
     FocusRing { target: r }
     MouseArea {

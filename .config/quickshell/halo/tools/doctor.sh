@@ -162,6 +162,19 @@ themed() { local d; for d in "$HOME/.themes" "$HOME/.local/share/$2" "/usr/share
 t="$(gv gtk-theme-name)"; [[ -n $t ]] && { themed "$t" themes && ok "GTK theme $t" || no "GTK theme '$t' is not installed: apps fall back to Adwaita" "halo's theme centre (SUPER+SHIFT+T) → apply, or apply-theme.sh dark"; }
 i="$(gv gtk-icon-theme-name)"; [[ -n $i ]] && { themed "$i" icons && ok "icon theme $i" || meh "icon theme '$i' is not installed" "install it or pick another in gtk-3.0/settings.ini"; }
 c="$(gv gtk-cursor-theme-name)"; [[ -n $c && $c != default ]] && { themed "$c" icons && ok "cursor theme $c" || meh "cursor theme '$c' is not installed" "install it or pick another"; }
+# wallpaper (2026-12-25): what is on top of each monitor's Background layer is what you see; Hyprland draws
+# the newest surface there last, so a restarted awww could hide the horizon while every service looked fine
+if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && has hyprctl && has jq; then
+  wmode="$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/halo/wallpaper" 2>/dev/null)"
+  [[ -z $wmode || $wmode == horizon ]] && want=halo-wallpaper || want=awww-daemon
+  tops="$(hyprctl layers -j 2>/dev/null | jq -r --arg w "$want" 'to_entries[] | .key as $m
+    | ([.value.levels["0"][]?.namespace | select(. == "halo-wallpaper" or . == "awww-daemon")] | last // "nothing") as $t
+    | select($t != $w) | "\($m): \($t)"' | paste -sd' ')"
+  if [[ -n $tops ]]; then
+    if [[ $want == halo-wallpaper ]]; then no "the horizon wallpaper is hidden — on top: $tops" "halo restart wallpaper"
+    else no "the wallpaper image is not showing — on top: $tops" "systemctl --user restart awww.service"; fi
+  else ok "wallpaper: ${wmode:-horizon} is showing"; fi
+fi
 if has fc-list; then
   fams="$(sed -nE 's/.*readonly property string (display|mono|serif): *"([^"]+)".*/\2/p' "$HERE/../common/Theme.qml")"
   miss=()

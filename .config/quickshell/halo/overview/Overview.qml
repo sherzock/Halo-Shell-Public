@@ -116,15 +116,22 @@ Scope {
 
     PanelWindow {
         id: win
+        FitProbe { name: "overview"; window: win }   // halo fit (tools/test-screens.sh)
         visible: root.open || stage.opacity > 0
         screen: root.scr
         WlrLayershell.namespace: "overview"
+        Cover { name: "overview"; on: root.open }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore   // full screen, over the bar (2026-11-25, the user's call)
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
-        readonly property real u: height / 900   // the whole mockup frame, bar strip included
+        // 2026-12-24: the mockup (1440×900) fits whichever side is tighter (a 21:9 screen). Landscape keeps the whole
+        // width (a wide screen gets wide workspace tiles); 2026-12-26: portrait turns the frame to 900×1440, the
+        // workspaces in rows of 4, the setups in 2 columns, the hints under the titles
+        readonly property bool portrait: Sys.portrait(width, height)
+        readonly property real u: Sys.mockU(width, height)
+        function at(land, port) { return portrait ? port : land }
         function px(v) { return v * u }
         function py(v) { return v * u }   // mockup y (the bar strip is empty backdrop now)
 
@@ -141,24 +148,31 @@ Scope {
             // the content, revealed by Enter on every open (2026-11-25); the veil, glow and grain above just fade
             Item {
                 id: content
-                anchors.fill: parent
+                width: win.portrait ? win.px(900) : parent.width; height: win.portrait ? win.px(1440) : parent.height
+                anchors.centerIn: parent
+                // the setups start under the workspaces, however many rows those take (mockup px)
+                readonly property real setTop: win.portrait ? (wsRow.y + wsRow.height) / win.u + 96 : 412
 
                 // ================= overview =================
                 Text { x: win.px(64); y: win.py(68); text: Sys.key("Workspaces: Overview", "SUPER + TAB"); font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: root.row === "ws" ? Theme.glow : Theme.soft2 }
                 Text { x: win.px(62); y: win.py(80); text: "Overview"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(52); font.letterSpacing: -win.px(52) * 0.05; color: Theme.glow; opacity: root.row === "ws" ? 1 : 0.55 }
                 Column {
-                    anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(102)
+                    // placed, not anchored: an anchor turned off for portrait kept the column where it was (tools/test-screens.sh)
+                    x: win.portrait ? win.px(64) : parent.width - width - win.px(64); y: win.py(win.at(102, 148))
+                    width: win.portrait ? content.width - 2 * win.px(64) : implicitWidth   // portrait: full width, wrapped
                     Repeater {
                         model: ["click a window → go · click a workspace → go · drag a window to another workspace",
                                 "← → pick · ⏎ go · 1-9 direct · X pad · middle-click closes · live thumbnails"]
-                        Text { required property string modelData; anchors.right: parent.right; text: modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.3; color: Theme.soft2 }
+                        Text { required property string modelData; anchors.right: parent.right; text: modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.3; color: Theme.soft2
+                               width: win.portrait ? parent.width : implicitWidth; wrapMode: win.portrait ? Text.WordWrap : Text.NoWrap }
                     }
                 }
-                Row {
+                Grid {
                     id: wsRow
-                    x: win.px(64); y: win.py(160)
-                    spacing: win.px(14)
-                    readonly property real tileW: (win.width - 2 * win.px(64) - spacing * (root.workspaces.length - 1)) / root.workspaces.length
+                    x: win.px(64); y: win.py(win.at(160, 206))
+                    columnSpacing: win.px(14); rowSpacing: win.px(24)
+                    columns: win.portrait ? 4 : Math.max(1, root.workspaces.length)
+                    readonly property real tileW: (content.width - 2 * win.px(64) - columnSpacing * (columns - 1)) / columns
                     Repeater {
                         model: root.workspaces
                         Item {
@@ -183,7 +197,7 @@ Scope {
                                 Rectangle {
                                     width: win.px(18); height: width; radius: width / 2
                                     color: wsCol.here ? Theme.lilac : "transparent"; border.width: 1; border.color: Theme.glow
-                                    Text { anchors.centerIn: parent; text: wsCol.pad ? "X" : wsCol.wsId; font.family: Theme.mono; font.pixelSize: win.px(9.5); color: wsCol.here ? Theme.ink : Theme.glow }
+                                    Text { anchors.centerIn: parent; text: wsCol.pad ? "X" : wsCol.wsId; font.family: Theme.mono; font.pixelSize: win.px(10.5); color: wsCol.here ? Theme.ink : Theme.glow }
                                 }
                                 Text { anchors.verticalCenter: parent.verticalCenter; visible: wsCol.pad || wsCol.isNew || Sys.wsName(wsCol.wsId) !== String(wsCol.wsId); text: wsCol.pad ? "PAD · SUPER X" : wsCol.isNew ? "NEW" : Sys.wsName(wsCol.wsId).toUpperCase();   // workspaces.names (2026-11-26)
                                      elide: Text.ElideRight; width: Math.min(implicitWidth, win.px(90)); font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.glow }
@@ -274,7 +288,7 @@ Scope {
                                                 opacity: 0.85
                                             }
                                             Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0.5; color: "transparent" } GradientStop { position: 1; color: Qt.alpha(Theme.ink, 0.85) } } }
-                                            Text { x: win.px(6); y: win.px(5); text: w.modelData.class; font.family: Theme.mono; font.pixelSize: win.px(9); color: Theme.soft; width: parent.width - win.px(10); elide: Text.ElideRight }
+                                            Text { x: win.px(6); y: win.px(5); text: w.modelData.class; font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft; width: parent.width - win.px(10); elide: Text.ElideRight }
                                             Text { x: win.px(6); anchors.bottom: parent.bottom; anchors.bottomMargin: win.px(5); width: parent.width - win.px(10); elide: Text.ElideRight
                                                    text: (w.modelData.class || "").replace(/^.*\./, "").replace(/^./, ch => ch.toUpperCase())
                                                    font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: win.px(13); color: Theme.glow }
@@ -295,7 +309,7 @@ Scope {
                     }
                 }
                 Text {
-                    x: win.px(64); y: win.py(352)
+                    x: win.px(64); y: win.portrait ? wsRow.y + wsRow.height + win.px(26) : win.py(352)
                     readonly property var ws: root.wins(root.selected)
                     text: root.row === "ws" ? (root.selected === -99 ? "the scratchpad" : "workspace " + Sys.wsName(root.selected)) + " selected · " + ws.length + (ws.length === 1 ? " window" : " windows") + " · ⏎ to go"
                                             : "↑ back to the workspaces"
@@ -303,21 +317,25 @@ Scope {
                 }
 
                 // ================= setups =================
-                Text { x: win.px(64); y: win.py(412); text: Sys.key("Apps: Setups (open a set of apps across workspaces)", "SUPER + U") + " · OR RIGHT-CLICK THE WORKSPACE NUMBERS"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: root.row === "setups" ? Theme.glow : Theme.soft2 }
-                Text { x: win.px(62); y: win.py(424); text: "Setups"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(52); font.letterSpacing: -win.px(52) * 0.05; color: Theme.glow; opacity: root.row === "setups" ? 1 : 0.55 }
+                Text { x: win.px(64); y: win.py(content.setTop); text: Sys.key("Apps: Setups (open a set of apps across workspaces)", "SUPER + U") + " · OR RIGHT-CLICK THE WORKSPACE NUMBERS"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: root.row === "setups" ? Theme.glow : Theme.soft2 }
+                Text { x: win.px(62); y: win.py(content.setTop + 12); text: "Setups"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(52); font.letterSpacing: -win.px(52) * 0.05; color: Theme.glow; opacity: root.row === "setups" ? 1 : 0.55 }
                 Column {
-                    anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(446)
+                    // placed, not anchored: an anchor turned off for portrait kept the column where it was (tools/test-screens.sh)
+                    x: win.portrait ? win.px(64) : parent.width - width - win.px(64); y: win.py(content.setTop + win.at(34, 80))
+                    width: win.portrait ? content.width - 2 * win.px(64) : implicitWidth   // portrait: full width, wrapped
                     Repeater {
                         model: ["setups.json → setup.py · 1st group = main workspace, the rest go to the next free ones",
                                 "windows already open are moved, not opened twice · 1-" + Math.max(1, root.setups.length) + ", ← → + ⏎, esc"]
-                        Text { required property string modelData; anchors.right: parent.right; text: modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.3; color: Theme.soft2 }
+                        Text { required property string modelData; anchors.right: parent.right; text: modelData; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.3; color: Theme.soft2
+                               width: win.portrait ? parent.width : implicitWidth; wrapMode: win.portrait ? Text.WordWrap : Text.NoWrap }
                     }
                 }
-                Row {
+                Grid {
                     id: setRow
-                    x: win.px(64); y: win.py(500)
-                    spacing: win.px(15)
-                    readonly property real cardW: (win.width - 2 * win.px(64) - spacing * (Math.max(1, root.setups.length) - 1)) / Math.max(1, root.setups.length)
+                    x: win.px(64); y: win.py(content.setTop + win.at(88, 132))
+                    columnSpacing: win.px(15); rowSpacing: win.px(15)
+                    columns: win.portrait ? 2 : Math.max(1, root.setups.length)
+                    readonly property real cardW: (content.width - 2 * win.px(64) - columnSpacing * (columns - 1)) / columns
                     Repeater {
                         model: root.setups
                         Rectangle {
@@ -326,7 +344,7 @@ Scope {
                             required property int index
                             readonly property bool chosen: root.row === "setups" && root.setupSel === index
                             readonly property var groups: modelData.groups || []
-                            width: setRow.cardW; height: win.px(330)
+                            width: setRow.cardW; height: win.px(win.at(330, 290))
                             color: cma.containsMouse ? Qt.alpha(Theme.peri, 0.1) : Qt.alpha(Theme.ink, 0.55)
                             border.width: 1; border.color: card.chosen ? Theme.glow : Qt.alpha(Theme.glow, 0.45)
                             Glow { visible: card.chosen; anchors.centerIn: parent; width: parent.width * 1.25; color: Theme.peri; strength: 0.14; falloff: 1; z: -1 }

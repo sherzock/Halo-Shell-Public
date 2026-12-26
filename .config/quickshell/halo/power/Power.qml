@@ -85,16 +85,21 @@ Scope {
 
     PanelWindow {
         id: win
+        FitProbe { name: "power"; window: win }   // halo fit (tools/test-screens.sh)
         visible: root.open || root.shown > 0
         screen: root.scr
         WlrLayershell.namespace: "power-menu"
+        Cover { name: "power-menu"; on: root.open }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
 
-        readonly property real u: height / 900          // mockup px (1440×900)
+        // 2026-12-24: the mockup (1440×900) fits whichever side is tighter (a 21:9, a 4:3 screen); on a portrait one a
+        // 900×1440 frame, the eclipse, word and choices centred in its height (oy), the corners on the edges
+        readonly property real u: Sys.mockU(width, height)
+        readonly property real oy: Math.max(0, (height - px(900)) / 2)
         function px(v) { return v * u }
         function drift(period, delay) { return -px(8) * amb.wave(period, -delay) }
         readonly property bool l: Theme.light
@@ -139,7 +144,7 @@ Scope {
             // ---------- the eclipse and its company ----------
             Item {
                 id: sky
-                x: parent.width / 2; y: win.px(300)
+                x: parent.width / 2; y: win.oy + win.px(300)
                 scale: 0.9 + 0.1 * root.shown
                 RingBubble { x: win.px(104); y: -win.px(118) + win.drift(5, 0); size: win.px(14); strokeAlpha: 1 }
                 RingBubble { x: -win.px(160); y: -win.px(54) + win.drift(7, 2); size: win.px(42); strokeAlpha: 0.8 }
@@ -167,7 +172,7 @@ Scope {
             Display {
                 id: word
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: win.px(470) + (1 - root.shown) * win.px(16)
+                y: win.oy + win.px(470) + (Sys.still ? 0 : (1 - root.shown) * win.px(16))   // reduce motion: fade only (2026-12-16)
                 text: root.cur.word + (root.asking ? "?" : "")
                 size: 132 * win.u / Theme.scale
                 trackingEm: -0.06
@@ -181,7 +186,7 @@ Scope {
             }
             Serif {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: win.px(605)
+                y: win.oy + win.px(605)
                 italic: true
                 size: 22 * win.u / Theme.scale
                 color: Theme.soft
@@ -192,7 +197,7 @@ Scope {
             Row {
                 id: strip
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: win.px(720)
+                y: win.oy + win.px(720)
                 spacing: win.px(56)
                 Repeater {
                     model: root.actions
@@ -239,7 +244,7 @@ Scope {
             }
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: win.px(822)
+                y: win.oy + win.px(822)
                 text: "←→ choose · 1–" + root.actions.length + " · ⏎ do · esc"
                 caps: false
                 size: 10.5 * win.u / Theme.scale

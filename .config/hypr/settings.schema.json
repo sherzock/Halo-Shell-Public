@@ -176,12 +176,14 @@
     "display.external": {
       "type": "string",
       "default": "extend",
-      "desc": "External monitor",
+      "desc": "What a connected screen does (extend, mirror, only it: the laptop screen dark, only laptop: it stays off)",
       "enum": [
         "extend",
-        "mirror"
+        "mirror",
+        "external",
+        "laptop"
       ],
-      "section": "Display"
+      "section": "Screens"
     },
     "display.night_auto.from": {
       "type": "int",
@@ -559,17 +561,24 @@
       "type": "string",
       "default": "1.2",
       "desc": "HALO's size: 1 = like the other apps, auto = the mockups' proportions on this screen",
-      "enum": ["1", "1.1", "1.2", "1.3", "auto"],
+      "enum": [
+        "1",
+        "1.1",
+        "1.2",
+        "1.3",
+        "auto"
+      ],
       "section": "Interface"
     },
     "ui.text_scale": {
       "type": "number",
       "default": 1,
-      "desc": "Text size",
+      "desc": "Text size, HALO's and the apps' (GTK text-scaling-factor), like Windows' Text size",
       "enum": [
         1,
         1.1,
-        1.2
+        1.2,
+        1.3
       ],
       "section": "Interface"
     },
@@ -610,6 +619,70 @@
         "lock",
         "nothing"
       ],
+      "section": "Power"
+    },
+    "power.game_style": {
+      "type": "string",
+      "default": "auto",
+      "desc": "Game mode style (auto: follows the game's demand; cool: a step lower, vsync; full: performance while cool enough)",
+      "enum": [
+        "auto",
+        "cool",
+        "full"
+      ],
+      "section": "Power"
+    },
+    "power.game_fans": {
+      "type": "string",
+      "default": "adaptive",
+      "desc": "Fans in game mode (adaptive: full speed when the game is heavy or near a limit; quiet: only at the limit; max: always)",
+      "enum": [
+        "adaptive",
+        "quiet",
+        "max"
+      ],
+      "section": "Power"
+    },
+    "power.game_cpu_temp": {
+      "type": "int",
+      "default": 90,
+      "min": 75,
+      "max": 95,
+      "desc": "Game mode keeps the CPU under this temperature (°C)",
+      "section": "Power"
+    },
+    "power.game_gpu_temp": {
+      "type": "int",
+      "default": 83,
+      "min": 70,
+      "max": 87,
+      "desc": "Game mode keeps the GPU under this temperature (°C)",
+      "section": "Power"
+    },
+    "power.game_cpu_ceiling": {
+      "type": "int",
+      "default": 100,
+      "min": 60,
+      "max": 100,
+      "desc": "Game mode's CPU speed ceiling (% of its top frequency)",
+      "section": "Power"
+    },
+    "power.game_auto": {
+      "type": "bool",
+      "default": true,
+      "desc": "Game mode on its own (on when a game opens, off when it closes)",
+      "section": "Power"
+    },
+    "power.game_match": {
+      "type": "string",
+      "default": "^(steam_app_[0-9]+|gamescope)$",
+      "desc": "Window classes that are games (a regex)",
+      "section": "Power"
+    },
+    "power.games": {
+      "type": "map",
+      "default": {},
+      "desc": "Per game: {\"window class\": {\"style\": \"auto\"|\"cool\"|\"full\"|\"off\"}} (off = no game mode for it; absent = the general style)",
       "section": "Power"
     },
     "power.lid_battery": {
@@ -820,6 +893,7 @@
         "today",
         "control",
         "system",
+        "activity",
         "wifi",
         "bt",
         "sound"
@@ -1024,6 +1098,107 @@
         90
       ],
       "section": "Shelf"
+    },
+    "display.ext_position": {
+      "type": "string",
+      "default": "right",
+      "desc": "Where the external screen sits next to the laptop",
+      "enum": [
+        "left",
+        "right",
+        "above",
+        "below"
+      ],
+      "section": "Screens"
+    },
+    "display.ext_align": {
+      "type": "string",
+      "default": "start",
+      "desc": "Lined up at the laptop's edge or centred on it",
+      "enum": [
+        "start",
+        "center"
+      ],
+      "section": "Screens"
+    },
+    "display.ext_workspaces": {
+      "type": "string",
+      "default": "6-10",
+      "desc": "Workspaces on the external screen (6-10: Super+6..0 live there; none: all start on the laptop)",
+      "enum": [
+        "6-10",
+        "none"
+      ],
+      "section": "Screens"
+    },
+    "display.lid_external": {
+      "type": "string",
+      "default": "off",
+      "desc": "Lid closed with a screen connected (off: the laptop screen goes dark, you work on the external; on: both stay)",
+      "enum": [
+        "off",
+        "on"
+      ],
+      "section": "Screens"
+    },
+    "display.ext_sound": {
+      "type": "string",
+      "default": "on",
+      "desc": "A sound when a screen connects",
+      "enum": [
+        "on",
+        "off"
+      ],
+      "section": "Screens"
+    },
+    "display.ext_bar": {
+      "type": "string",
+      "default": "on",
+      "desc": "The bar on the other screens too (always on the laptop's, and on all when it's dark)",
+      "enum": [
+        "on",
+        "off"
+      ],
+      "section": "Screens"
+    },
+    "display.notify_on": {
+      "type": "string",
+      "default": "focused",
+      "desc": "Where notifications appear: the screen you're on, the laptop's or the external",
+      "enum": [
+        "focused",
+        "laptop",
+        "external"
+      ],
+      "section": "Screens"
+    },
+    "display.screens": {
+      "type": "map",
+      "default": {},
+      "desc": "Per screen, by its model: {res: \"2560x1080\", hz: 74.99, scale: \"auto\" (recommended, like Windows 11) | number, rotate: 0|90|180|270, vrr: 0|1|2, bits: 8|10}",
+      "section": "Screens"
+    },
+    "display.cursor_size": {
+      "type": "int",
+      "default": 24,
+      "desc": "The pointer's size in px (at 100 %; it grows with a screen's scale)",
+      "enum": [
+        16,
+        20,
+        24,
+        32
+      ],
+      "section": "Display"
+    },
+    "power.game_sched": {
+      "type": "string",
+      "default": "lavd",
+      "enum": [
+        "lavd",
+        "off"
+      ],
+      "desc": "While game mode is on: the scx_lavd CPU scheduler (CachyOS's gaming one; needs scx-scheds) or the kernel's own",
+      "section": "Power"
     }
   }
 }

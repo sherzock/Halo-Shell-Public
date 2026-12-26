@@ -151,6 +151,15 @@ case "${1:-}" in
       apps)  apply_apps ;;
       power) apply_power ;;
       clip)  "$HOME/.config/hypr/scripts/startup.sh" clip ;;
+      # 2026-12-24: the pointer's size, live (Hyprland's cursor, GTK apps); new apps get it from hyprland.lua's env
+      cursor) n="$(jq -r '.display.cursor_size // 24' "$JSON")"
+              theme="$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'")"
+              [[ -z $theme || $theme == default ]] && theme="$(sed -n 's/^Inherits=//p' /usr/share/icons/default/index.theme 2>/dev/null | head -1)"
+              hyprctl setcursor "${theme:-Adwaita}" "$n" >/dev/null
+              hyprctl eval "hl.env('XCURSOR_SIZE', '$n'); hl.env('HYPRCURSOR_SIZE', '$n')" >/dev/null
+              gsettings set org.gnome.desktop.interface cursor-size "$n" 2>/dev/null ;;
+      # 2026-12-24: the apps' text size (GTK 3/4, libadwaita, Firefox/Zen…); HALO's own reads ui.text_scale itself
+      text)  gsettings set org.gnome.desktop.interface text-scaling-factor "$(jq -r '.ui.text_scale // 1' "$JSON")" 2>/dev/null ;;
       keys)  to_lua > "$HYPR/settings.lua.tmp" && mv "$HYPR/settings.lua.tmp" "$HYPR/settings.lua"
              hyprctl eval 'apply_binds()' >/dev/null ;;
       weather) python3 "$HOME/.config/quickshell/halo/backends/weather-backend.py" --force >/dev/null ;;

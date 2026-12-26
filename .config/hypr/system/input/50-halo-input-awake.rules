@@ -1,0 +1,2 @@
+# 50-halo-input-awake.rules (2026-12-24): an input device plugged in later stays awake too (see keep-input-awake)
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="03", TEST=="../power/control", ATTR{../power/control}="on"

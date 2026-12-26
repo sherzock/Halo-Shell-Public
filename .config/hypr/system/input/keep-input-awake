@@ -1,0 +1,11 @@
+#!/bin/sh
+# keep-input-awake (2026-12-02, generic 2026-12-24) → /usr/local/bin/keep-input-awake, run after powertop.
+# powertop --auto-tune turns on USB autosuspend everywhere; a mouse / keyboard receiver then sleeps after 2 s idle
+# and the pointer freezes ~1 s on wake. First it listed two devices (the Logi Bolt 046d:c548, the HP keyboard
+# 0d62:54bf); the mouse later came on another receiver (Unifying 046d:c52b) and froze again. Now: every USB
+# device with an HID interface (class 03: mice, keyboards, their receivers, gamepads) stays awake.
+for i in /sys/bus/usb/devices/*:*; do
+    [ "$(cat "$i/bInterfaceClass" 2>/dev/null)" = 03 ] || continue
+    echo on > "$i/../power/control" 2>/dev/null
+done
+exit 0

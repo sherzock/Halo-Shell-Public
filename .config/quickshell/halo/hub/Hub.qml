@@ -3,6 +3,7 @@
 //   Today   — calendar-menu (agenda-backend.py, weather-backend.py, timer.sh, quick toggles, usage)
 //   Control — control-menu + battery-menu (control-backend.sh, the mode scripts, PipeWire, UPower)
 //   System  — sysmon-menu (sysmon-backend.py streams while the tab is shown)
+//   Activity — screen time per app and day, games (activity/Activity.qml counts it; 2026-12-20)
 //   Wi-Fi, Bluetooth, Sound — wifi-menu / bt-menu / audio-menu (their backends), designed in this language
 // The old "battery" tab lives in Control now (the mockup puts charge + power profile there); "privacy"
 // becomes its own screen in phase 7 and "settings" stays the old panel until then (see docs/PLAN.md).
@@ -35,6 +36,7 @@ Scope {
         { id: "today",   label: "Today" },
         { id: "control", label: "Control" },
         { id: "system",  label: "System" },
+        { id: "activity", label: "Activity" },   // screen time (2026-12-20)
         { id: "wifi",    label: "Wi-Fi" },
         { id: "bt",      label: "Bluetooth" },
         { id: "sound",   label: "Sound" }
@@ -187,6 +189,7 @@ Scope {
     // ---------- the window ----------
     PanelWindow {
         id: win
+        FitProbe { name: "hub"; window: win }   // halo fit (tools/test-screens.sh)
         screen: hub.scr
         // stays up while it lifts away (2026-11-25: closing used to drop it in one frame). `shown` is set
         // by hand, not bound to lift.running: the binding saw open=false before lift started, hid the
@@ -194,6 +197,7 @@ Scope {
         property bool shown: false
         visible: shown
         WlrLayershell.namespace: "hub"
+        Cover { name: "hub"; on: hub.open }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: hub.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         // the whole screen (2026-12-13, was Normal = under the bar): the veil's blur now also covers the bar's
@@ -267,7 +271,16 @@ Scope {
                 x: dx < 0 ? gap : dx > 0 ? parent.width - width - gap : (parent.width - width) / 2
                 y: dy < 0 ? gap : dy > 0 ? parent.height - height - gap : (parent.height - height) / 2
                 fill: Theme.light ? Theme.panelFill : Qt.rgba(8 / 255, 7 / 255, 16 / 255, 0.86)
+                // 2026-12-26 (tools/test-screens.sh): laid out in Theme.s px it is 1248×782 at 120 %, wider than a
+                // portrait 1080 and taller than a 768 screen. Where it doesn't fit it is drawn smaller, from the side it
+                // grows from (so x / y above still put it on its edge), never larger
+                readonly property real fitK: Math.min(1, (parent.width - 2 * gap) / width, (parent.height - 2 * gap) / height)
                 transform: [
+                    Scale {
+                        origin.x: panel.dx < 0 ? 0 : panel.dx > 0 ? panel.width : panel.width / 2
+                        origin.y: panel.dy < 0 ? 0 : panel.dy > 0 ? panel.height : panel.height / 2
+                        xScale: Math.max(0.4, panel.fitK); yScale: xScale
+                    },
                     Translate { id: dropShift },
                     Scale {   // grows from the island's side
                         id: grow
@@ -281,17 +294,18 @@ Scope {
                 ParallelAnimation {
                     id: lift
                     NumberAnimation { target: panel; property: "opacity"; to: 0; duration: 340; easing.type: Easing.InQuad }
-                    NumberAnimation { target: dropShift; property: "x"; to: panel.dx * Theme.s(10); duration: 340; easing.type: Easing.InCubic }
-                    NumberAnimation { target: dropShift; property: "y"; to: panel.dy * Theme.s(10); duration: 340; easing.type: Easing.InCubic }
-                    NumberAnimation { target: grow; property: "xScale"; to: 0.985; duration: 340; easing.type: Easing.InCubic }
+                    NumberAnimation { target: dropShift; property: "x"; to: Sys.still ? 0 : panel.dx * Theme.s(10); duration: 340; easing.type: Easing.InCubic }
+                    NumberAnimation { target: dropShift; property: "y"; to: Sys.still ? 0 : panel.dy * Theme.s(10); duration: 340; easing.type: Easing.InCubic }
+                    NumberAnimation { target: grow; property: "xScale"; to: Sys.still ? 1 : 0.985; duration: 340; easing.type: Easing.InCubic }
                     onFinished: if (!hub.open) win.shown = false
                 }
+                // reduce motion (2026-12-16): only the fade, no drift or growth
                 ParallelAnimation {
                     id: drop
                     NumberAnimation { target: panel; property: "opacity"; from: 0; to: 1; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
-                    NumberAnimation { target: dropShift; property: "x"; from: panel.dx * Theme.s(14); to: 0; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
-                    NumberAnimation { target: dropShift; property: "y"; from: panel.dy * Theme.s(14); to: 0; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
-                    NumberAnimation { target: grow; property: "xScale"; from: 0.97; to: 1; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
+                    NumberAnimation { target: dropShift; property: "x"; from: Sys.still ? 0 : panel.dx * Theme.s(14); to: 0; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
+                    NumberAnimation { target: dropShift; property: "y"; from: Sys.still ? 0 : panel.dy * Theme.s(14); to: 0; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
+                    NumberAnimation { target: grow; property: "xScale"; from: Sys.still ? 1 : 0.97; to: 1; duration: Theme.durEnter; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
                 }
                 MouseArea { anchors.fill: parent }   // clicks inside stay inside
 
@@ -322,13 +336,13 @@ Scope {
                                     Text {
                                         anchors.baseline: tbLabel.baseline
                                         text: String(tb.index + 1).padStart(2, "0")
-                                        font.family: Theme.mono; font.pixelSize: Theme.s(10)
+                                        font.family: Theme.mono; font.pixelSize: Theme.t(10)
                                         color: Theme.muted
                                     }
                                     Text {
                                         id: tbLabel
                                         text: tb.modelData.label
-                                        font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.s(17)
+                                        font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.t(17)
                                         font.letterSpacing: Theme.tracking(-0.02, Theme.s(17))
                                         color: tb.cur || tma.containsMouse ? Theme.glow : Theme.muted
                                         Behavior on color { ColorAnimation { duration: 200 } }
@@ -345,8 +359,8 @@ Scope {
                         width: t ? t.labelW : Theme.s(96); height: Theme.stroke(2)
                         y: parent.height - height + 1
                         color: Theme.glow
-                        Behavior on x { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
-                        Behavior on width { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
+                        Behavior on x { NumberAnimation { duration: Theme.durGlideTab; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
+                        Behavior on width { NumberAnimation { duration: Theme.durGlideTab; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
                         Glow { anchors.centerIn: parent; width: parent.width * 1.15; height: Theme.s(8); color: Theme.lilac; strength: 0.3; falloff: 1 }
                     }
                     Label {
@@ -373,7 +387,7 @@ Scope {
                             anchors.fill: parent
                             active: !!hub.visited[modelData.id]
                             visible: cur
-                            source: ({ today: "Today.qml", control: "Control.qml", system: "System.qml",
+                            source: ({ today: "Today.qml", control: "Control.qml", system: "System.qml", activity: "Activity.qml",
                                        wifi: "Wifi.qml", bt: "Bluetooth.qml", sound: "Sound.qml" })[modelData.id]
                             focus: cur
                             onLoaded: { item.hub = hub; item.amb = amb }

@@ -109,7 +109,7 @@ Scope {
             readonly property bool focused: modelData.name === root.activeScreen
             readonly property var hmon: root.monitorOf(modelData.name)
             readonly property bool ui: ready && !root.capturing
-            readonly property real u: height / 900
+            readonly property real u: Math.min(height / 900, width / 1440)   // 2026-12-24: fitted to the tighter side (a 21:9 or a portrait screen), not the height alone
             function px(v) { return v * u }
             screen: modelData
             visible: !root.hideAll
@@ -315,7 +315,7 @@ Scope {
     component Lab: Item {
         id: lb
         property string text
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         width: lt.width + 24 * u; height: parent ? parent.height : 0
         Rectangle { width: 1; height: parent.height; color: Qt.alpha(Theme.glow, 0.3); visible: lb.text === "THEN" }
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Qt.alpha(Theme.glow, 0.3) }
@@ -327,7 +327,7 @@ Scope {
         property string label
         property bool on: false
         signal clicked()
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         width: sr.width + 28 * u; height: parent ? parent.height : 0
         color: on ? Theme.glow : sma.containsMouse ? Qt.alpha(Theme.peri, 0.2) : "transparent"
         Row {

@@ -43,6 +43,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Services.UPower
 import "../common"
 import "../common/Logic.js" as Logic
@@ -103,13 +104,15 @@ Scope {
         return v === undefined ? (schema[path] ? schema[path].default : undefined) : v
     }
     function sectionOf(path) {   // what to re-apply (the old View.qml's table)
-        return path.startsWith("hypr.") || path.startsWith("gestures.") || path === "display.refresh" || path === "display.external" || path === "ui.reduce_motion" || path === "ui.lite" ? "hypr"
+        return path.startsWith("hypr.") || path.startsWith("gestures.") || path === "display.refresh" || path === "display.external" || ["display.ext_position", "display.ext_align", "display.ext_workspaces", "display.lid_external"].indexOf(path) >= 0 || path === "display.screens" || path === "ui.reduce_motion" || path === "ui.lite" ? "hypr"
              : path.startsWith("keys.") ? "keys"
              : path.startsWith("idle.") ? "idle"
              : path === "display.nightlight_temp" || path.startsWith("display.night_auto") ? "night"
              : path.startsWith("apps.") ? "apps"
              : path.startsWith("power.lid") ? "power"
              : path === "clipboard.max" ? "clip"
+             : path === "ui.text_scale" ? "text"
+             : path === "display.cursor_size" ? "cursor"
              : path.startsWith("weather.") ? "weather" : ""
     }
     property var pending: ({})
@@ -140,6 +143,117 @@ Scope {
         id: live
         command: ["sh", "-c", 'b="$1"; echo "$(bash "$b" brightness)|$(bash "$b" profile)|$(bash "$b" nightlight)"', "sh", root.backend]
         stdout: StdioCollector { onStreamFinished: { const f = text.trim().split("|"); root.brightness = Number(f[0]) || -1; root.profile = f[1] || ""; root.night = f[2] === "on" } }
+    }
+    // ---------- other screens (2026-12-24): hyprctl monitors all, while Settings is open and on plug / unplug ----------
+    property var mons: []
+    Process {
+        id: monsP
+        running: root.open
+        command: ["hyprctl", "monitors", "all", "-j"]
+        stdout: StdioCollector { onStreamFinished: { try {
+            const all = JSON.parse(text)
+            root.mons = all.filter(m => !/^(eDP|LVDS|DSI|FALLBACK|HEADLESS)/.test(m.name))
+            root.lap = all.find(m => /^(eDP|LVDS|DSI)/.test(m.name)) || null
+            scrInfo.reload()
+        } catch (e) {} } }
+    }
+    property var lap: null
+    // what hyprland.lua worked out per screen (recommended scale, the clean one, kind, ppi, inches)
+    FileView { id: scrInfo; path: Sys.run + "/halo-screens.json"; printErrors: false }
+    readonly property var scrMeta: { try { return scrInfo.loaded ? JSON.parse(scrInfo.text()) : {} } catch (e) { return {} } }
+    function pct(v) { return Math.round(Number(v) * 100) + "%" }
+    // 2026-12-24, Windows 11 as the reference: the recommended scale per screen (hyprland.lua recommended_scale)
+    function scaleRows(m, isLaptop) {
+        const desc = String(m.description || m.name), p = screenPrefs[desc] || {}, i = scrMeta[desc] || {}
+        const rec = i.recommended ? Number(i.recommended) : 0, clean = i.clean ? Number(i.clean) : rec
+        const recLabel = rec ? "auto · " + pct(clean) : "auto"   // the recommended one (short: 7 choices in a row)
+        // under 100 % too (2026-12-24): a low-density screen (the 34" LG: 81 ppi) shows everything twice the
+        // laptop's size at 100 %; Hyprland draws 80 / 83 % sharp there (Windows stops at 100)
+        const vals = ["auto", 0.8, 0.9, 1, 1.25, 1.5, 2]
+        const lw = Math.round(m.width / m.scale), lh = Math.round(m.height / m.scale)
+        return [
+            { w: "seg", id: "scale:" + desc, label: "Scale", values: vals,
+              labels: { auto: recLabel, "0.8": "80%", "0.9": "90%", "1": "100%", "1.25": "125%", "1.5": "150%", "1.75": "175%", "2": "200%" },
+              val: () => p.scale === undefined ? (isLaptop ? Number(m.scale) : "auto") : p.scale,
+              pick: v => root.setScreen(desc, "scale", v === "auto" ? "auto" : Number(v)) },
+            { w: "info", label: "  Now", value: () => m.disabled ? "off" : pct(m.scale) + " · works like " + lw + " × " + lh },
+            { w: "info", label: "  Why", value: () => !rec ? "…" : (i.kind === "by resolution" ? "no size in its EDID: by resolution"
+                : i.inches + "\" " + i.kind + " · " + i.ppi + " ppi → " + pct(rec) + (clean !== rec ? " · " + pct(clean) + " sharp" : "")
+                  + (i.kind === "monitor" && i.ppi < 95 ? " · low density: 80–90 % fits more" : "")) } ]
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) { if (root.open && /^monitor(added|removed)/.test(ev.name)) monsT.restart() }
+    }
+    Timer { id: monsT; interval: 800; onTriggered: monsP.running = true }
+    function monName(m) {   // "LG ULTRAWIDE" from "LG Electronics LG ULTRAWIDE 0x000224BC"
+        const d = String(m.model || "").trim() || String(m.description || "").replace(/\s+0x[0-9A-Fa-f]+$/, "")
+        return d || m.name
+    }
+    readonly property var screenPrefs: { const d = get("display.screens"); return d && typeof d === "object" && !Array.isArray(d) ? d : {} }
+    function setScreen(desc, key, v) {
+        const all = Object.assign({}, screenPrefs), o = Object.assign({}, all[desc] || {})
+        if (v === undefined || v === null || v === "auto") delete o[key]; else o[key] = v
+        if (Object.keys(o).length) all[desc] = o; else delete all[desc]
+        set("display.screens", all)
+    }
+    function modesOf(m) {   // [{res, w, h, hz}] from "2560x1080@74.99Hz"
+        return (m.availableModes || []).map(s => { const r = /^(\d+)x(\d+)@([\d.]+)/.exec(s); return r ? { res: r[1] + "x" + r[2], w: +r[1], h: +r[2], hz: +r[3] } : null }).filter(x => x)
+    }
+    function screenGroups() {
+        if (!mons.length) return [{ label: "THIS SCREEN", rows: [{ w: "info", label: "No other screen connected", value: () => "its own settings appear here when one is" }] }]
+        return mons.map(m => {
+            const desc = String(m.description || m.name), p = screenPrefs[desc] || {}, modes = modesOf(m)
+            const cur = m.width + "x" + m.height
+            const ress = []
+            for (const md of modes.slice().sort((a, b) => b.w * b.h - a.w * a.h)) if (ress.indexOf(md.res) < 0) ress.push(md.res)
+            const res = p.res || cur
+            let resVals = ress.slice(0, 3); if (resVals.indexOf(res) < 0) resVals = resVals.slice(0, 2).concat([res])
+            const rates = modes.filter(md => md.res === res).map(md => md.hz).sort((a, b) => b - a)
+            const uniq = []; for (const r of rates) if (!uniq.some(u => Math.round(u) === Math.round(r))) uniq.push(r)
+            const hzVals = uniq.slice(0, 4).reverse(), labels = {}
+            for (const r of hzVals) labels[String(r)] = Math.round(r) + " Hz"
+            const hzNow = p.hz !== undefined ? Number(p.hz) : m.refreshRate
+            const hzVal = hzVals.reduce((best, r) => Math.abs(r - hzNow) < Math.abs(best - hzNow) ? r : best, hzVals[0] || 0)
+            const resLabels = {}; for (const r of resVals) resLabels[r] = r.replace("x", "×")
+            return { label: (monName(m) + " · " + m.name).toUpperCase(), rows: [
+                { w: "seg", id: "res:" + desc, label: "Resolution", values: resVals, labels: resLabels, val: () => res,
+                  pick: v => { const best = modes.filter(md => md.res === v).map(md => md.hz).sort((a, b) => b - a)[0]
+                               const all = Object.assign({}, root.screenPrefs), o = Object.assign({}, all[desc] || {})
+                               o.res = v; if (best) o.hz = best; all[desc] = o; root.set("display.screens", all) } },
+                { w: "seg", id: "hz:" + desc, label: "Refresh rate", values: hzVals, labels: labels, val: () => hzVal,
+                  pick: v => { const all = Object.assign({}, root.screenPrefs), o = Object.assign({}, all[desc] || {})
+                               o.res = res; o.hz = Number(v); all[desc] = o; root.set("display.screens", all) } },
+            ].concat(root.scaleRows(m, false), [
+                { w: "seg", id: "rot:" + desc, label: "Rotation", values: [0, 90, 180, 270], labels: { "0": "none", "90": "90°", "180": "180°", "270": "270°" },
+                  val: () => Number(p.rotate) || 0, pick: v => root.setScreen(desc, "rotate", Number(v) || null) },
+                { w: "seg", id: "vrr:" + desc, label: "Adaptive sync", values: [0, 2, 1], labels: { "0": "off", "2": "fullscreen", "1": "always" },
+                  val: () => Number(p.vrr) || 0, pick: v => root.setScreen(desc, "vrr", Number(v) || null) },
+                { w: "seg", id: "bits:" + desc, label: "Colour depth", values: [8, 10], labels: { "8": "8-bit", "10": "10-bit" },
+                  val: () => Number(p.bits) === 10 ? 10 : 8, pick: v => root.setScreen(desc, "bits", Number(v) === 10 ? 10 : null) },
+                { w: "button", label: "Its own settings", btn: Object.keys(p).length ? "forget" : "none yet", danger: Object.keys(p).length > 0,
+                  act: () => { if (Object.keys(root.screenPrefs[desc] || {}).length) { const all = Object.assign({}, root.screenPrefs); delete all[desc]; root.set("display.screens", all); root.toast = "back to what the screen prefers" } } } ]) }
+        })
+    }
+
+    // NVIDIA Dynamic Boost (nvidia-powerd moves power between CPU and GPU as the game needs; laptops)
+    property string boost: "…"
+    Process {
+        running: root.open
+        command: ["sh", "-c", "systemctl is-active nvidia-powerd 2>/dev/null; [ -e /usr/lib/systemd/system/nvidia-powerd.service ] && echo has"]
+        stdout: StdioCollector { onStreamFinished: root.boost = text.indexOf("has") < 0 ? "not on this computer"
+            : text.trim().startsWith("active") ? "on · power moves between CPU and GPU" : "off (nvidia-powerd)" }
+    }
+    // game mode's governor right now (backends/game-governor.py, 2026-12-20): read every 3 s while open
+    FileView { id: govFile; path: Sys.run + "/game-governor.json"; printErrors: false }
+    Timer { interval: 3000; repeat: true; running: root.open; triggeredOnStart: true; onTriggered: govFile.reload() }
+    readonly property var gov: { try { return govFile.loaded ? JSON.parse(govFile.text()) : null } catch (e) { return null } }
+    function govLine() {
+        const g = gov
+        if (!g || !g.profile) return "off · it adapts while a game runs"
+        const t = (g.cpu ? Math.round(g.cpu) + " °C CPU" : "") + (g.gpu ? " · " + Math.round(g.gpu) + " °C GPU" : "")
+        return g.why + " · " + ({ "power-saver": "saver", balanced: "balanced", performance: "performance" }[g.profile] || g.profile)
+             + " · fans " + (g.fans === "max" ? "full" : "auto") + (g.cap < 100 ? " · CPU " + g.cap + " %" : "") + (t ? " · " + t : "")
     }
     Timer { id: brightT; interval: 60; onTriggered: Quickshell.execDetached(["bash", root.backend, "brightness", String(root.brightness)]) }
     property var info: ({})
@@ -254,9 +368,50 @@ Scope {
         return notifApps.map(n => ({ w: "seg", id: "napp:" + n, app: n, label: n, values: ["normal", "quiet", "mute"],
                                      val: () => root.appModes[n] || "normal", pick: v => root.setAppMode(n, v) }))
     }
+    // ---------- games (activity/Activity.qml keeps Shared.games) ----------
+    // per game (2026-12-20): its game mode style — default = the one above; off = never for this game
+    readonly property var gamePrefs: { const g = get("power.games"); return g && typeof g === "object" && !Array.isArray(g) ? g : {} }
+    function setGameStyle(c, v) {
+        const g = Object.assign({}, gamePrefs), o = Object.assign({}, g[c] || {})
+        if (v === "default") delete o.style; else o.style = v
+        if (Object.keys(o).length) g[c] = o; else delete g[c]
+        set("power.games", g)
+    }
+    function gameRows() {
+        const gs = Shared.games, ids = Object.keys(gs).sort((a, b) => String(gs[a].name || a).localeCompare(String(gs[b].name || b)))
+        if (!ids.length) return [{ w: "info", label: "No games yet", value: () => "each appears the first time it opens" }]
+        return ids.reduce((acc, c) => acc.concat([{ w: "seg", id: "game:" + c, label: gs[c].name || c, values: ["default", "auto", "cool", "full", "off"],
+                               labels: { auto: "adapts", full: "full", off: "never" },
+                               val: () => { const s = (root.gamePrefs[c] || {}).style; return ["auto", "cool", "full", "off"].indexOf(s) >= 0 ? s : "default" },
+                               pick: v => root.setGameStyle(c, v) }], root.fpsRow(c)), [])
+    }
+    // fps limit per Steam game on Proton (backends/game-fps.py: DXVK's own limiter in the game's dxvk.conf;
+    // 2026-12-20 — not MangoHud, which crashed games); Direct3D 8-11 only, from the next launch
+    function fpsRow(c) {
+        const appid = String((Shared.games[c] || {}).appid || (String(c).match(/^steam_app_([0-9]+)$/) || [])[1] || "")
+        if (!/^[0-9]+$/.test(appid)) return []
+        return [{ w: "seg", id: "fps:" + c, label: "  fps limit · Direct3D", values: [0, 30, 60, 120, 144],
+                  labels: { "0": "none", "30": "30", "60": "60", "120": "120", "144": "144" },
+                  val: () => Number((root.gamePrefs[c] || {}).fps) || 0,
+                  pick: v => {
+                      const g = Object.assign({}, root.gamePrefs), o = Object.assign({}, g[c] || {})
+                      if (v) o.fps = v; else delete o.fps
+                      if (Object.keys(o).length) g[c] = o; else delete g[c]
+                      root.set("power.games", g)
+                      Quickshell.execDetached(["python3", Sys.backends + "/game-fps.py", "set", appid, String(v)])
+                      root.toast = v ? "fps limit " + v + " · from the next launch" : "no fps limit · from the next launch"
+                  } }]
+    }
+    // ---------- held packages (upkeep/Upkeep.qml, 2026-12-20): one row each, until it is resolved ----------
+    function pinRows() {
+        return (Shared.pins || []).filter(p => !p.resolved).map(p => ({ w: "info", label: "Held · " + p.pkg,
+            value: () => !p.pinned ? "listed, not held yet (IgnorePkg)"
+                       : p.news.length ? p.news.join(", ") + " out · worth a try"
+                       : "at " + String(p.installed).replace(/-\d+$/, "") + " since " + p.since + " · waiting for a fix" }))
+    }
     // ---------- hub tabs ----------
-    readonly property var hubTabs: ["today", "control", "system", "wifi", "bt", "sound"]
-    readonly property var hubLabels: ({ today: "Today", control: "Control", system: "System", wifi: "Wi-Fi", bt: "Bluetooth", sound: "Sound" })
+    readonly property var hubTabs: ["today", "control", "system", "activity", "wifi", "bt", "sound"]
+    readonly property var hubLabels: ({ today: "Today", control: "Control", system: "System", activity: "Activity", wifi: "Wi-Fi", bt: "Bluetooth", sound: "Sound" })
     function hubOrder() {   // the same rule as hub/Hub.qml: known ids in the saved order, then the rest
         const raw = get("hub.order")
         const want = Array.isArray(raw) ? raw.filter((id, i, a) => hubTabs.indexOf(id) >= 0 && a.indexOf(id) === i) : []
@@ -288,17 +443,36 @@ Scope {
                 { k: "display.night_auto.mode", w: "seg" },
                 { k: "display.night_auto.from", w: "slider", step: 1, fmt: v => root.hour(v), label: "Night light from" },
                 { k: "display.night_auto.to", w: "slider", step: 1, fmt: v => root.hour(v), label: "Night light until" } ] }],
-            [{ label: "SCREENS", rows: [
+            [{ label: "SCREEN", rows: [
                 { k: "display.refresh", w: "seg", labels: { auto: "auto", "60": "60 Hz", "240": "240 Hz" } },
-                { k: "display.external", w: "seg" },
+                { w: "button", label: "Other screens", btn: "Screens…", act: () => root.show(root.sections.findIndex(x => x.title === "Screens")) },
                 { k: "display.brightness", w: "seg", labels: { auto: "auto", software: "software", monitor: "monitor" }, label: "Brightness" } ] },
              { label: "LOOK", rows: [
                 { w: "button", label: "Theme and wallpaper", btn: "open…", act: () => { root.hide(); Quickshell.execDetached(["quickshell", "ipc", "-c", "halo", "call", "themes", "toggle", "x"]) } },
-                { k: "ui.size", w: "seg", label: "Interface size", labels: { "1": "100%", "1.1": "110%", "1.2": "120%", "1.3": "130%", auto: "auto" } },
-                { k: "ui.text_scale", w: "seg", labels: { "1": "100%", "1.1": "110%", "1.2": "120%" } },
+                { k: "ui.size", w: "seg", label: "HALO's size next to apps", labels: { "1": "100%", "1.1": "110%", "1.2": "120%", "1.3": "130%", auto: "auto" } },
+                // 2026-12-24: it did nothing (nothing read it) — now HALO's text (Theme.t) and the apps' (GTK's
+                // text-scaling-factor), like Windows' Text size: the words bigger, the rest as it is
+                { k: "display.cursor_size", w: "seg", label: "Pointer size", values: [16, 20, 24, 32], labels: { "16": "small", "20": "20", "24": "24", "32": "large" } },
+                { k: "ui.text_scale", w: "seg", label: "Text size · HALO and apps", values: [1, 1.1, 1.2, 1.3], labels: { "1": "100%", "1.1": "110%", "1.2": "120%", "1.3": "130%" } },
                 { k: "ui.contrast", w: "seg" },
                 { k: "ui.reduce_motion", w: "toggle" },
                 { k: "ui.lite", w: "toggle", label: "Lite mode" } ] }] ] },
+        // 2026-12-24, the user: lots of options for a second / external screen. hyprland.lua (apply_external) does
+        // them; each screen keeps its own by its model (display.screens), the same on any port.
+        { title: "Screens", sub: root.mons.length ? root.mons.map(m => root.monName(m)).join(" · ") : "a second screen, when there is one", cols: [
+            [{ label: "WHEN ONE IS CONNECTED", rows: [
+                { k: "display.external", w: "seg", label: "Use it to", values: ["extend", "mirror", "external", "laptop"],
+                  labels: { extend: "extend", mirror: "mirror", external: "only it", laptop: "only laptop" } },
+                { k: "display.ext_position", w: "seg", label: "Where it is", values: ["left", "right", "above", "below"] },
+                { k: "display.ext_align", w: "seg", label: "Lined up", values: ["start", "center"], labels: { start: "at the edge", center: "centred" } },
+                { k: "display.ext_workspaces", w: "seg", label: "Workspaces on it", values: ["6-10", "none"], labels: { "6-10": "6–10", none: "none" } },
+                { k: "display.lid_external", w: "seg", label: "Lid closed", values: ["off", "on"], labels: { off: "work on it", on: "keep both on" } },
+                { k: "display.ext_sound", w: "seg", label: "Sound when it connects", values: ["on", "off"] } ] },
+             { label: "ON THE OTHER SCREENS", rows: [
+                { k: "display.ext_bar", w: "seg", label: "Bar", values: ["on", "off"], labels: { on: "there too", off: "laptop only" } },
+                { k: "display.notify_on", w: "seg", label: "Notifications", values: ["focused", "laptop", "external"], labels: { focused: "where I am", laptop: "laptop", external: "external" } } ] }]
+            .concat(root.lap ? [{ label: "THIS LAPTOP · " + root.lap.name, rows: root.scaleRows(root.lap, true) }] : []),
+            root.screenGroups() ] },
         { title: "Windows", sub: "how tiles look and move", cols: [
             [{ label: "LAYOUT", rows: [
                 { k: "hypr.general.gaps_in", w: "slider", fmt: v => v + " px", label: "Gaps between windows" },
@@ -343,14 +517,32 @@ Scope {
                 { k: "idle.music", w: "toggle", label: "Stay awake while music plays" } ] },
              { label: "PROFILE", rows: [
                 { w: "liveseg", id: "profile", label: "Power profile", values: ["power-saver", "balanced", "performance"], labels: { "power-saver": "saver", balanced: "balanced", performance: "performance" } },
-                { w: "info", label: "Automatic", value: () => root.hasBattery ? "battery → saver · AC → balanced" : "game mode → performance" } ] }],
-            root.hasBattery ? [{ label: "BATTERY", rows: [
+                { w: "info", label: "Automatic", value: () => root.hasBattery ? "battery → saver · AC → balanced" : "game mode → adapts" } ] }],
+            (root.hasBattery ? [{ label: "BATTERY", rows: [
                 { k: "battery.warn", w: "slider", fmt: v => v + "%" },
                 { k: "battery.critical", w: "slider", fmt: v => v + "%" },
                 { k: "battery.suspend", w: "seg", values: [0, 5, 3], labels: { "0": "never", "5": "5%", "3": "3%" } } ] },
              { label: "LID", rows: [
                 { k: "power.lid_battery", w: "seg", label: "Closed on battery" },
-                { k: "power.lid_ac", w: "seg", label: "Closed plugged in" } ] }] : [] ] },
+                { k: "power.lid_ac", w: "seg", label: "Closed plugged in" } ] }] : []) ] },
+        // 2026-12-20: its own section (it outgrew Power): how game mode behaves, and each game seen
+        { title: "Games", sub: "game mode and each game", cols: [
+            // game mode adapts the profile, the fans and the CPU's speed to the game, under these limits
+            // (backends/game-governor.py); 2026-12-17: light games heated the OMEN as much as heavy ones
+            [{ label: "GAME MODE", rows: [
+                { k: "power.game_style", w: "seg", label: "Style", values: ["auto", "cool", "full"], labels: { auto: "adapts", cool: "cool", full: "full power" } },
+                { k: "power.game_sched", w: "seg", label: "CPU scheduler", values: ["lavd", "off"], labels: { lavd: "for games", off: "kernel's" } },
+                { k: "power.game_fans", w: "seg", label: "Fans", values: ["adaptive", "quiet", "max"], labels: { adaptive: "as needed", quiet: "quiet", max: "always full" } },
+                { k: "power.game_cpu_temp", w: "seg", label: "CPU limit", values: [80, 85, 90, 95], labels: { "80": "80°", "85": "85°", "90": "90°", "95": "95°" } },
+                { k: "power.game_gpu_temp", w: "seg", label: "GPU limit", values: [75, 80, 83, 87], labels: { "75": "75°", "80": "80°", "83": "83°", "87": "87°" } },
+                { k: "power.game_cpu_ceiling", w: "seg", label: "CPU speed at most", values: [100, 90, 80, 70], labels: { "100": "100%", "90": "90%", "80": "80%", "70": "70%" } },
+                { w: "info", label: "Right now", value: () => root.govLine() } ] },
+             { label: "GRAPHICS CARD", rows: [
+                { w: "info", label: "Dynamic Boost", value: () => root.boost } ] }],
+            // game mode by itself (activity/Activity.qml), the games seen with their own style and fps limit
+            [{ label: "GAMES", rows: [
+                { k: "power.game_auto", w: "toggle", label: "Game mode on its own" },
+                { w: "info", label: "Each game below", value: () => "its own style, or never game mode" } ].concat(root.gameRows()) }] ] },
         { title: "Notifications", sub: "what reaches you, and when", cols: [
             [{ label: "SHOWING", rows: [
                 { w: "livetoggle", id: "dnd", label: "Do not disturb" },
@@ -395,7 +587,7 @@ Scope {
                 { k: "shelf.sort_downloads", w: "toggle" },
                 { k: "shelf.old_downloads", w: "seg", labels: { "0": "never", "30": "30 days", "60": "60 days", "90": "90 days" } } ] },
              { label: "HUB", rows: [
-                { k: "hub.default", w: "seg", values: root.hubTabs, labels: { today: "today", control: "control", system: "system", wifi: "wi-fi", bt: "bt", sound: "sound" }, label: "Clock opens" } ].concat(root.hubRows()) }] ] },
+                { k: "hub.default", w: "seg", values: root.hubTabs, labels: { today: "today", control: "control", system: "system", activity: "activity", wifi: "wi-fi", bt: "bt", sound: "sound" }, label: "Clock opens" } ].concat(root.hubRows()) }] ] },
         { title: "Apps", sub: "defaults, capture, clipboard", cols: [
             [{ label: "DEFAULT APPS", rows: [
                 { k: "apps.terminal", w: "text", label: "Terminal" },
@@ -443,7 +635,7 @@ Scope {
             [{ label: "SOFTWARE", rows: [
                 { w: "info", label: "Packages", value: () => String(root.info.packages || "…") },
                 { w: "button", label: "Updates", btn: "", btnFn: () => root.updates === null ? "checking…" : root.updates.repo < 0 ? "update…" : ((root.updates.repo || 0) + (root.updates.aur || 0)) + " · update…",
-                  act: () => { root.hide(); Quickshell.execDetached([Sys.hyprScripts + "/app.sh", "run", "--hold", Sys.home + "/.local/bin/rice", "update"]) } } ] },
+                  act: () => { root.hide(); Quickshell.execDetached([Sys.hyprScripts + "/app.sh", "run", "--hold", Sys.home + "/.local/bin/rice", "update"]) } } ].concat(root.pinRows()) },
              { label: "LOCK SCREEN", rows: [
                 { k: "lock.engine", w: "seg", values: ["halo", "hyprlock"], labels: { halo: "halo", hyprlock: "hyprlock" }, label: "Lock screen" },
                 { k: "lock.text", w: "text", label: "Prompt (10 characters)" },
@@ -526,15 +718,20 @@ Scope {
 
     PanelWindow {
         id: win
+        FitProbe { name: "settings"; window: win }   // halo fit (tools/test-screens.sh)
         visible: root.open || stage.opacity > 0
         screen: root.scr
         WlrLayershell.namespace: "settings-menu"
+        Cover { name: "settings-menu"; on: root.open }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore   // full screen, over the bar (2026-11-25, the user's call)
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
-        readonly property real u: height / 900   // the whole mockup frame, bar strip included
+        // 2026-12-24: the mockup (1440×900) fits whichever side is tighter (a 21:9 screen); on a portrait screen
+        // the frame turns to 900×1440: the panel is tall and a section's columns stack (the Flow below)
+        readonly property bool portrait: width < height * 1.15
+        readonly property real u: portrait ? Math.min(width / 900, height / 1440) : Math.min(height / 900, width / 1440)
         function px(v) { return v * u }
         function py(v) { return v * u }   // mockup y (the bar strip is empty backdrop now)
 
@@ -549,11 +746,12 @@ Scope {
             // the content, revealed by Enter on every open (2026-11-25); the veil, glow and grain above just fade
             Item {
                 id: content
-                anchors.fill: parent
+                // 2026-12-24: the mockup stage, centred — on a 21:9 screen it hugged the left and left a third empty
+                width: win.px(win.portrait ? 900 : 1440); height: win.px(win.portrait ? 1440 : 900); anchors.centerIn: parent
 
                 Rectangle {
                     id: panel
-                    x: win.px(64); y: win.py(72); width: parent.width - 2 * win.px(64); height: win.py(860) - y
+                    x: win.px(win.portrait ? 32 : 64); y: win.py(win.portrait ? 48 : 72); width: parent.width - 2 * x; height: win.py(win.portrait ? 1392 : 860) - y
                     color: Qt.alpha(Theme.night, 0.97); border.width: 1; border.color: Theme.panelBorder
                     clip: true
                     MouseArea { anchors.fill: parent }   // clicks inside don't close
@@ -563,11 +761,11 @@ Scope {
                     // ---------- nav ----------
                     Rectangle { x: win.px(270); width: 1; height: parent.height; color: Theme.hairline }
                     Text { x: win.px(27); y: win.px(28); text: "[go]"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(20); font.letterSpacing: -win.px(20) * 0.04; color: Theme.glow }
-                    Text { x: win.px(26); y: win.px(40); text: "SETTINGS"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(46); font.letterSpacing: -win.px(46) * 0.06; color: Theme.glow }
+                    Text { x: win.px(26); y: win.px(47); text: "SETTINGS"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(46); font.letterSpacing: -win.px(46) * 0.06; color: Theme.glow }
                     Rectangle {   // gliding selection
                         x: win.px(17); y: win.px(118) + root.sec * win.px(root.navStep); width: win.px(236); height: win.px(root.navStep + 1)
                         color: Qt.alpha(Theme.peri, 0.14); border.width: 1; border.color: root.inRows ? Qt.alpha(Theme.lilac, 0.5) : Theme.lilac
-                        Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
+                        Behavior on y { NumberAnimation { duration: Theme.durGlide; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
                     }
                     Repeater {
                         model: root.sections
@@ -576,25 +774,30 @@ Scope {
                             required property var modelData
                             required property int index
                             x: win.px(17); y: win.px(118) + index * win.px(root.navStep); width: win.px(236); height: win.px(root.navStep + 1)
-                            Text { x: win.px(10); anchors.verticalCenter: parent.verticalCenter; text: String(nv.index + 1).padStart(2, "0"); font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted }
+                            Text { x: win.px(10); anchors.verticalCenter: parent.verticalCenter; text: String(nv.index + 1).padStart(2, "0"); font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.muted }
                             Text { x: win.px(38); anchors.verticalCenter: parent.verticalCenter; text: nv.modelData.title; font.family: Theme.display; font.weight: root.sec === nv.index ? Font.Bold : Font.Normal; font.pixelSize: win.px(16); font.letterSpacing: -win.px(16) * 0.03; color: Theme.glow }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.sec = nv.index; root.inRows = false; root.row = 0; keys.forceActiveFocus() } }
                         }
                     }
                     Column {
-                        x: win.px(27); y: win.px(720)
-                        Text { text: "~/.config/hypr/settings.json"; font.family: Theme.mono; font.pixelSize: win.px(9.5); lineHeight: 1.5; color: Theme.muted }
-                        Text { text: "every change applies at once"; font.family: Theme.mono; font.pixelSize: win.px(9.5); lineHeight: 1.5; color: Theme.muted }
-                        Text { text: "↑ ↓ sections · tab in · esc"; font.family: Theme.mono; font.pixelSize: win.px(9.5); lineHeight: 1.5; color: Theme.muted }
+                        x: win.px(27); y: win.portrait ? parent.height - height - win.px(28) : win.px(720)
+                        Text { text: "~/.config/hypr/settings.json"; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.5; color: Theme.muted }
+                        Text { text: "every change applies at once"; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.5; color: Theme.muted }
+                        Text { text: "↑ ↓ sections · tab in · esc"; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.5; color: Theme.muted }
                     }
 
                     // ---------- the section ----------
                     Row {
+                        id: secHead
                         x: win.px(318); y: win.px(22)
                         spacing: win.px(16)
                         Text { id: secT; text: root.cur.title; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(64); font.letterSpacing: -win.px(64) * 0.055; color: Theme.glow }
                         Text { anchors.baseline: secT.baseline; text: root.cur.sub; font.family: Theme.serif; font.italic: true; font.pixelSize: win.px(24); color: Theme.soft }
                     }
+                    // a new section comes in like a hub tab, shorter (2026-12-16, the motion review: it swapped in a frame
+                    // while the nav glided); the headline leads, the rows follow a beat later
+                    Enter { id: headIn; target: secHead; duration: 420; spread: 0; rise: Theme.s(8); blur: Theme.s(5) }
+                    Enter { id: rowsIn; target: flick; duration: 480; spread: 0.25; rise: Theme.s(10); blur: Theme.s(5) }
                     Flickable {   // scrolls when a section is taller than the panel (Keys); follows the chosen row
                         id: flick
                         x: win.px(306); y: win.px(108)
@@ -609,8 +812,9 @@ Scope {
                             if (top < contentY) contentY = Math.max(0, top)
                             else if (bottom > contentY + height) contentY = Math.min(Math.max(0, contentHeight - height), bottom - height)
                         }
-                    Row {
+                    Flow {   // a Flow (2026-12-24): side by side when they fit, one under the other on a narrow panel
                         id: secRow
+                        width: flick.width
                         spacing: win.px(36)
                         Repeater {
                             model: root.cur.cols
@@ -618,7 +822,7 @@ Scope {
                                 id: col
                                 required property var modelData
                                 required property int index
-                                width: win.px(464)
+                                width: win.portrait ? flick.width : win.px(464)   // one column the panel's width
                                 spacing: win.px(14)
                                 Repeater {
                                     model: col.modelData
@@ -719,7 +923,7 @@ Scope {
                 e.accepted = true
             }
         }
-        Connections { target: root; function onSecChanged() { kc.endCapture(); root.row = 0; root.toast = ""; flick.contentY = 0 } }
+        Connections { target: root; function onSecChanged() { kc.endCapture(); root.row = 0; root.toast = ""; flick.contentY = 0; if (root.open) { headIn.play(); rowsIn.play() } } }
     }
 
 }

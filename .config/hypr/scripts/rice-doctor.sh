@@ -62,6 +62,15 @@ case "${1:-report}" in
     # up (unit "failed"; while it retries it is "activating"). Own transient unit: anything started from
     # this oneshot's cgroup is killed when it ends. The unit name keeps it to one banner.
     # also in `halo problems` (2026-11-28)
+    # 2026-12-25: that "once it gave up" was never checked, so every restarted crash told "stopped… not
+    # restarted". Wait out the restart (RestartSec is 1–5 s in HALO's units): back up or retrying → quiet.
+    for _ in {1..15}; do
+      st=$(systemctl --user show "$u.service" -p ActiveState --value 2>/dev/null)
+      [[ $st == active ]] && exit 0
+      [[ $st == failed || $st == inactive ]] && (( _ > 8 )) && break
+      sleep 1
+    done
+    [[ $(systemctl --user show "$u.service" -p ActiveState --value 2>/dev/null) == active ]] && exit 0
     printf '%s\t%s\t%s\t%s\n' "$(date +%T)" "service" "$u stopped (crashed, not restarted)" "$log" >> "${XDG_RUNTIME_DIR:-/tmp}/halo-problems.log"
     act=$(timeout 120 notify-send -u critical -a "System" -A retry=Retry -A log=Log \
           "${u} stopped" "It crashed several times and was not restarted.${log:+\n$log}" 2>/dev/null)

@@ -218,6 +218,7 @@ Scope {
     // ================= the screen =================
     PanelWindow {
         id: win
+        FitProbe { name: "welcome"; window: win }   // halo fit (tools/test-screens.sh)
         visible: root.open || leaveAnim.running     // never by opacity alone (see `leave` above)
         screen: Quickshell.screens[0]
         WlrLayershell.namespace: "halo-welcome"
@@ -227,9 +228,12 @@ Scope {
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
         // mockup coordinates: the window starts under the 44 px bar
-        readonly property real u: height / 900   // the whole mockup frame, bar strip included
+        // the whole mockup frame, bar strip included; 2026-12-24: fitted to the tighter side (a 21:9, a 4:3 screen),
+        // a 900×1440 frame on a portrait one, centred in the height (oy)
+        readonly property real u: Sys.mockU(width, height)
+        readonly property real oy: Math.max(0, (height - px(900)) / 2)
         function px(v) { return v * u }
-        function py(v) { return v * u }
+        function py(v) { return oy + v * u }
         readonly property real cx: width / 2
         function mx(v) { return cx + (v - 720) * u }
 
@@ -314,7 +318,7 @@ Scope {
             }
             Word {   // AFTERNOON,
                 anchors.right: parent.right; anchors.rightMargin: win.px(40)
-                y: win.py(70); delay: 120
+                y: win.py(Sys.portrait(win.width, win.height) ? 196 : 70); delay: 120   // portrait: under the first word, not on it
                 width: rightCol.width; height: rightCol.height
                 Column {
                     id: rightCol
@@ -389,7 +393,7 @@ Scope {
                             id: apcol
                             x: win.px(10); y: win.px(8)
                             Text { text: ap.app ? ap.app.key + "." + ap.app.kind : ""; font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: win.px(12); font.letterSpacing: win.px(12) * 0.04; color: apBtn.hovered ? Theme.lilac : Theme.darkGlow }
-                            Text { topPadding: win.px(2); text: (ap.index + 1) + " · " + (ap.app ? ap.app.name : ""); font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.darkMuted }
+                            Text { topPadding: win.px(2); text: (ap.index + 1) + " · " + (ap.app ? ap.app.name : ""); font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.darkMuted }
                         }
                     }
                 }
@@ -532,21 +536,21 @@ Scope {
         }
     }
     component Big: Text {
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: 104 * u
         font.letterSpacing: -104 * u * 0.055
         lineHeight: 0.86
         color: Theme.darkGlow
     }
     component Stat: Text {
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: 13 * u
         font.letterSpacing: -0.13 * u
         lineHeight: 1
         color: Theme.darkGlow
     }
     component Fine: Text {
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         font.family: Theme.mono; font.pixelSize: 10 * u
         lineHeightMode: Text.FixedHeight; lineHeight: 17 * u
         color: Theme.darkSoft2

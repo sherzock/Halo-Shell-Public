@@ -27,7 +27,9 @@
 //   ~/.local/state/hypr-notifications/snoozed.json, so a restart or a reboot doesn't lose them; what fell due
 //   while the shell was off comes back at its start. Centre: L, then 1 / 2 / 3 (Esc cancels).
 // Back from silence (2026-12-11): when do not disturb, quiet hours or fullscreen end with notifications held,
-//   one card sums them up ("while in fullscreen · 3 Discord · 1 Calendar", open → the centre) instead of nothing.
+//   one card sums them up ("while on do not disturb · 3 Discord · 1 Calendar", open → the centre) instead of nothing.
+//   Not after fullscreen (2026-12-18, the user found it annoying: it came every time a game or video was left);
+//   what came meanwhile is in the centre and in the bar's count.
 // Centre (not mocked; same language): a panel under the bar, grouped by app, keyboard first —
 //   ↑/↓ select · Enter open · L later · Del dismiss · ⇧Del clear all (undo 5 s) · / search · D DND · Esc close.
 // IPC target "notif" keeps the old names: toggleCenter closeCenter toggleDnd setDndOn isDnd setPrivate
@@ -127,7 +129,7 @@ Scope {
     property string lastWhy: ""
     onSilencedChanged: {
         if (silenced) return
-        if (held > 0 && !centerOpen) {
+        if (held > 0 && !centerOpen && lastWhy !== "fullscreen") {
             const parts = Object.keys(heldApps).sort((a, b) => heldApps[b] - heldApps[a]).map(a => heldApps[a] + " " + a)
             backToast.show("while " + (lastWhy === "fullscreen" ? "in fullscreen" : lastWhy === "quiet hours" ? "in quiet hours" : "on do not disturb")
                            + " · " + parts.slice(0, 3).join(" · ") + (parts.length > 3 ? " · +" + (parts.length - 3) : ""), "open", 9000)
@@ -157,8 +159,31 @@ Scope {
             saveSnoozed()
         }
         popups.drop(n.id)
-        n.dismiss()
+        if (centerOpen) leaveCentre(n); else n.dismiss()
         Sys.sound("close")
+    }
+
+    // ---- the inbox's motion (2026-12-16, the motion review) ----
+    // `flat` is a JS array, so every change (a dismiss, a key in the search) rebuilt every card and each one
+    // faded in again: the whole inbox blinked, and the dismissed card vanished in a frame. Now a card fades in
+    // only the first time it shows in this opening (`seen`), and a dismissed one slides out and folds its gap
+    // (the popups' exit) before it really goes; the timer covers a card rebuilt meanwhile.
+    property var seen: ({})
+    property var leavingIds: []
+    function leaveCentre(n) {
+        if (!n) return
+        if (Sys.still) { n.dismiss(); return }
+        if (!leavingIds.includes(n.id)) leavingIds = leavingIds.concat([n.id])
+        leaveT.restart()
+    }
+    Timer {
+        id: leaveT
+        interval: 600
+        onTriggered: {
+            const ids = root.leavingIds
+            root.leavingIds = []
+            for (const n of root.list.slice()) if (ids.includes(n.id)) n.dismiss()
+        }
     }
     function wakeSnoozed() {
         const t = Date.now(), due = snoozed.filter(x => x.at <= t)
@@ -426,7 +451,13 @@ Scope {
             Translate { id: shift; x: card.popup ? root.side * Theme.s(56) : 0 },
             Scale { id: zoom; origin.x: root.onLeft ? 0 : card.width; origin.y: 0; xScale: card.popup ? 0.96 : 1; yScale: xScale }
         ]
-        Component.onCompleted: { if (liveImg !== "") lastImg = liveImg; enter.start() }
+        Component.onCompleted: {
+            if (liveImg !== "") lastImg = liveImg
+            if (!popup && notif && root.seen[notif.id]) { collapse = 0; opacity = 1; return }   // rebuilt, not new
+            if (!popup && notif) root.seen[notif.id] = true
+            if (Sys.still) { shift.x = 0; zoom.xScale = 1 }   // reduce motion: it only fades and opens its gap
+            enter.start()
+        }
         onOutChanged: if (out) { enter.stop(); exit.start() }
         ParallelAnimation {
             id: enter
@@ -438,7 +469,7 @@ Scope {
         SequentialAnimation {
             id: exit
             ParallelAnimation {
-                NumberAnimation { target: shift; property: "x"; to: root.side * Theme.s(72); duration: 260; easing.type: Easing.InCubic }
+                NumberAnimation { target: shift; property: "x"; to: Sys.still ? 0 : root.side * Theme.s(72); duration: 260; easing.type: Easing.InCubic }
                 NumberAnimation { target: card; property: "opacity"; to: 0; duration: 240; easing.type: Easing.InQuad }
             }
             NumberAnimation { target: card; property: "collapse"; to: 1; duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
@@ -475,7 +506,7 @@ Scope {
                     Text {
                         anchors.centerIn: parent
                         text: (card.notif && card.notif.appName ? card.notif.appName : card.snap.app || "?").charAt(0).toUpperCase()
-                        font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: Theme.s(12)
+                        font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: Theme.t(12)
                         color: Theme.onOrb
                     }
                 }
@@ -510,14 +541,14 @@ Scope {
                         width: Theme.s(22); height: width
                         color: xm.containsMouse ? Qt.alpha(Theme.peri, 0.25) : "transparent"
                         border.width: 1; border.color: Qt.alpha(Theme.glow, xm.containsMouse ? 0.7 : 0.35)
-                        Text { anchors.centerIn: parent; text: "×"; font.pixelSize: Theme.s(15); color: Theme.glow }
+                        Text { anchors.centerIn: parent; text: "×"; font.pixelSize: Theme.t(15); color: Theme.glow }
                         MouseArea {
                             id: xm
                             anchors.fill: parent; anchors.margins: -Theme.s(4)
                             hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 if (card.popup && card.notif) root.closePopup(card.notif.id)
-                                else if (card.notif) card.notif.dismiss()
+                                else if (card.notif) root.leaveCentre(card.notif)
                             }
                         }
                     }
@@ -525,7 +556,7 @@ Scope {
                 Text {
                     width: parent.width
                     text: card.masked ? "New notification" : card.notif ? card.notif.summary || "" : card.snap.summary
-                    font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.s(15)
+                    font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.t(15)
                     color: Theme.glow
                     wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                 }
@@ -573,7 +604,7 @@ Scope {
                     Btn {
                         visible: !card.choosing && !!card.notif && card.notif.hasInlineReply === true
                         text: "mark read"
-                        onClicked: card.notif.dismiss()
+                        onClicked: { if (card.popup) card.notif.dismiss(); else root.leaveCentre(card.notif) }
                     }
                     Btn {
                         visible: !card.choosing
@@ -626,7 +657,8 @@ Scope {
     // ================= popups window =================
     PanelWindow {
         id: popupWin
-        screen: Sys.focusedScreen
+        FitProbe { name: "notifications"; window: popupWin }   // halo fit (tools/test-screens.sh)
+        screen: Sys.notifyScreen   // 2026-12-24: display.notify_on (Settings → Screens); the focused one by default
         visible: popups.count > 0 || (root.silenced && root.held > 0) || backToast.visible
         WlrLayershell.namespace: "notifications"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -714,13 +746,16 @@ Scope {
     }
     property int sel: 0
     onFlatChanged: sel = Math.max(0, Math.min(sel, flat.length - 1))
-    onCenterOpenChanged: { if (centerOpen) { sel = 0; held = 0; heldApps = {}; Sys.sound("open") } else { search.text = ""; snoozeFor = -1; commitClear() } }
+    onCenterOpenChanged: { seen = {}; if (centerOpen) { sel = 0; held = 0; heldApps = {}; Sys.sound("open") } else { search.text = ""; snoozeFor = -1; commitClear() } }
 
     PanelWindow {
         id: center
+        FitProbe { name: "notif-centre"; window: center }   // halo fit (tools/test-screens.sh)
         screen: root.centerScr
-        visible: root.centerOpen
+        // stays up while its content leaves (2026-12-16): it was the one menu that appeared and vanished in a frame
+        visible: root.centerOpen || centerIn.leaving
         WlrLayershell.namespace: "notifications-menu"
+        Cover { name: "notifications-menu"; on: root.centerOpen }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         exclusionMode: ExclusionMode.Normal
@@ -760,7 +795,7 @@ Scope {
                     if (d) { d.invoke(); n.dismiss(); root.centerOpen = false }
                 }
                 else if (e.key === Qt.Key_Delete && (e.modifiers & Qt.ShiftModifier)) root.softClear(root.flat)
-                else if ((e.key === Qt.Key_Delete || e.key === Qt.Key_X) && n) n.dismiss()
+                else if ((e.key === Qt.Key_Delete || e.key === Qt.Key_X) && n) root.leaveCentre(n)
                 else if (e.key === Qt.Key_Slash) search.forceActiveFocus()
                 else if (e.key === Qt.Key_D) root.setDnd(!root.dnd)
                 else if (e.key === Qt.Key_R && n && n.hasInlineReply) { root.centerOpen = false; popups.show(n); root.replyTo = n.id }
@@ -806,10 +841,14 @@ Scope {
                     currentIndex: root.sel
                     highlightFollowsCurrentItem: false
                     onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+                    // a card folding its gap at the top left the view scrolled by that card once the list was rebuilt
+                    // (2026-12-16): back onto the chosen one
+                    onCountChanged: Qt.callLater(() => { if (count > 0) positionViewAtIndex(currentIndex, currentIndex === 0 ? ListView.Beginning : ListView.Contain) })
                     delegate: Card {
                         required property var modelData
                         required property int index
                         notif: modelData
+                        out: !!modelData && root.leavingIds.includes(modelData.id)
                         selected: index === root.sel && cpanel.activeFocus
                         width: lv.width
                     }
@@ -821,6 +860,7 @@ Scope {
                 }
             }
         }
+        Enter { id: centerIn; target: cpanel; when: root.centerOpen; duration: 520; exitDuration: 240 }
         Toast {
             id: toast
             anchors { right: cpanel.right; top: cpanel.bottom; topMargin: Theme.s(10) }

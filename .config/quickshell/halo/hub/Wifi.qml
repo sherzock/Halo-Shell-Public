@@ -184,7 +184,7 @@ FocusScope {
                 visible: !!flick.selItem && v.nets.length > 0
                 width: col.width; height: v.px(48)
                 y: flick.selItem ? flick.selItem.y : 0
-                Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 1.25, 0.4, 1, 1, 1] } }
+                Behavior on y { NumberAnimation { duration: Theme.durGlide; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
                 border.width: 1; border.color: Qt.alpha(Theme.lilac, 0.85)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -254,11 +254,18 @@ FocusScope {
                 }
             }
         }
-        Serif {
+        // empty (2026-12-16, the design review): what is going on, and the one thing to do about it — a sentence alone
+        // in a corner left two thirds of the tab black
+        Column {
             visible: !v.radio || (v.nets.length === 0 && !v.scanning)
             anchors { top: hd.bottom; topMargin: v.px(30) }
-            italic: true; size: 26; color: Theme.soft2
-            text: !v.radio ? "the radio is off." : "no networks around."
+            spacing: v.px(12)
+            Serif { italic: true; size: 30; color: Theme.soft2; text: !v.radio ? "the radio is off." : "no networks around." }
+            Label { caps: false; text: !v.radio ? "Wi-Fi is switched off on this computer." : "nothing answered the last scan." }
+            Btn {
+                text: !v.radio ? (v.busy === "radio" ? "…" : "turn the radio on") : "scan again  R"
+                onClicked: !v.radio ? v.run("radio", ["radio", "on"]) : v.rescan()
+            }
         }
     }
 

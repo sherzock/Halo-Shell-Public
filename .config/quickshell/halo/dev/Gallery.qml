@@ -97,7 +97,7 @@ Scope {
                     Column {
                         spacing: Theme.s(6)
                         Label { text: "vesktop · message"; caps: false; trackingEm: 0.06 }
-                        Text { text: "Alex"; font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.s(15); color: Theme.glow }
+                        Text { text: "Alex"; font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.t(15); color: Theme.glow }
                         Serif { text: "are you still up? the build finished"; size: 19 }
                     }
                 }

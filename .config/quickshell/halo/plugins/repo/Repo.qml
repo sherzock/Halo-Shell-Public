@@ -542,8 +542,11 @@ Scope {
         if (conf) parts.push(conf + (conf === 1 ? " file is" : " files are") + " in conflict — resolve, then commit.")
         else if (sg) parts.push(sg + (sg === 1 ? " file is" : " files are") + " staged — write a message and commit.")
         else if (ch) parts.push(ch + (ch === 1 ? " change is" : " changes are") + " not staged — stage what belongs in the next commit.")
-        if (st.ahead) parts.push((parts.length ? "Then " : "") + st.ahead + (st.ahead === 1 ? " commit waits" : " commits wait") + " to be pushed.")
-        if (st.behind) parts.push(st.behind + (st.behind === 1 ? " commit" : " commits") + " to pull.")
+        if (st.ahead && st.behind) parts.push((parts.length ? "Then: " : "") + "you and " + st.upstream + " both moved — pull (it rebases your " + st.ahead + " on their " + st.behind + "), then push.")
+        else {
+            if (st.ahead) parts.push((parts.length ? "Then " : "") + st.ahead + (st.ahead === 1 ? " commit waits" : " commits wait") + " to be pushed.")
+            if (st.behind) parts.push(st.behind + (st.behind === 1 ? " commit" : " commits") + " to pull.")
+        }
         if (!parts.length) return st.upstream ? "All clear — everything is committed and pushed." : "All clear — everything is committed. No upstream to push to."
         return parts.join(" ")
     }
@@ -552,8 +555,26 @@ Scope {
 
     // ---- actions with their confirmations ----
     function fetch() { act("fetch", "", "fetch") }
-    function pull() { if (st) ask("Pull " + (st.behind || "new") + " commit(s) from " + (st.upstream || "the remote") + " into " + st.head + "? Fast-forward only.", () => act("pull", "", "pull")) }
-    function push() { if (st) ask("Push " + (st.ahead || 0) + " commit(s) of " + st.head + " to " + (st.upstream || "a new upstream") + "? Others will see them.", () => act("push", "", "push")) }
+    // 2026-12-23, the user: "why can't I pull or push?" — diverged (↑3 ↓1): a fast-forward pull can't happen and the
+    // remote refuses the push. P now offers the rebase (the usual way; a merge stays in "." actions) and ⇧P says
+    // to pull first, then offers it.
+    function pull() {
+        if (!st) return
+        if (st.ahead && st.behind) {
+            ask(st.head + " and " + st.upstream + " both moved: " + st.ahead + " commit(s) of yours, " + st.behind + " of theirs. Pull with rebase — yours go on top of theirs? (\".\" has a merge instead)", () => act("pull-rebase", "", "pull --rebase"))
+            return
+        }
+        ask("Pull " + (st.behind || "new") + " commit(s) from " + (st.upstream || "the remote") + " into " + st.head + "? Fast-forward only.", () => act("pull", "", "pull"))
+    }
+    function push() {
+        if (!st) return
+        if (st.behind) {
+            say(st.upstream + " has " + st.behind + " commit(s) you don't — pull first, then push")
+            pull()
+            return
+        }
+        ask("Push " + (st.ahead || 0) + " commit(s) of " + st.head + " to " + (st.upstream || "a new upstream") + "? Others will see them.", () => act("push", "", "push"))
+    }
     function toggleStage() {
         const f = fileCur
         if (!f) return
@@ -653,7 +674,7 @@ Scope {
         Text {
             x: win.px(25); y: win.px(722)
             text: "recovery: every HEAD move\nis in the reflog · u"
-            font.family: Theme.mono; font.pixelSize: win.px(9.5); lineHeight: 1.4; color: Theme.muted
+            font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.4; color: Theme.muted
         }
         // ---------- centre: graph ----------
         GraphPane { id: centre; viewer: app; wnd: win; keysItem: keys }

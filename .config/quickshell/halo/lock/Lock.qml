@@ -270,7 +270,10 @@ Scope {
     component Face: Item {
         id: face
         property var screenRef: null
-        readonly property real u: height / 900
+        // 2026-12-24: fitted to the tighter side (a 21:9 screen, a 4:3 one); on a portrait screen a 900×1440 frame,
+        // the clock, eclipse and field centred in its height (oy) and the corners on the screen's edges
+        readonly property real u: Sys.mockU(width, height)
+        readonly property real oy: Math.max(0, (height - px(900)) / 2)
         function px(v) { return v * u }
         readonly property real cx: width / 2
         function drift(period, delay) { return -px(8) * amb.wave(period, -delay) }
@@ -341,7 +344,7 @@ Scope {
                 Text {
                     id: clockText
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: face.px(96) - face.px(120) * 0.12
+                    y: face.oy + face.px(96) - face.px(120) * 0.12
                     text: root.timeText
                     font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: face.px(120)
                     font.letterSpacing: -face.px(120) * 0.06
@@ -350,7 +353,7 @@ Scope {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: face.px(96) + face.px(108) + face.px(10)
+                    y: face.oy + face.px(96) + face.px(108) + face.px(10)
                     text: root.dateText
                     font.family: Theme.serif; font.pixelSize: face.px(24); color: root.pal.date
                 }
@@ -358,7 +361,7 @@ Scope {
                 // ---------- the box ----------
                 Item {
                     id: boxWrap
-                    x: face.cx - face.px(300); y: face.px(610)
+                    x: face.cx - face.px(300); y: face.oy + face.px(610)
                     width: face.px(600); height: face.px(104)
                     transform: Translate { id: shakeT }
                     Connections { target: root; function onFailed() { shake.restart() } }
@@ -447,7 +450,7 @@ Scope {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: face.px(770)
+                    y: face.oy + face.px(770)
                     text: "if this lock ever dies, hyprlock takes over · nothing unlocks without PAM"
                     font.family: Theme.mono; font.pixelSize: face.px(10); color: root.pal.hint
                 }
@@ -461,7 +464,7 @@ Scope {
             // ---------- the eclipse and its company ----------
             Item {
                 id: sky
-                x: face.cx; y: face.px(455)
+                x: face.cx; y: face.oy + face.px(455)
                 RingBubble { x: face.px(112); y: -face.px(130) + face.drift(5, 0); size: face.px(14); strokeAlpha: 1; tone: root.pal.bubble; opacity: ui.opacity }
                 RingBubble { x: -face.px(170); y: -face.px(60) + face.drift(7, 2); size: face.px(46); strokeAlpha: 0.8; tone: root.pal.bubble; opacity: ui.opacity }
                 Crescent { x: -face.px(150); y: face.px(40) + face.drift(6, 1); size: face.px(38); opacity: ui.opacity }
@@ -573,7 +576,7 @@ Scope {
         property string value
         property int align: Text.AlignLeft
         property int delay: 0
-        readonly property real u: parent ? parent.height / 900 : 1
+        readonly property real u: parent ? Math.min(parent.height / 900, parent.width / 1440) : 1
         visible: value !== ""
         anchors.bottom: parent ? parent.bottom : undefined
         anchors.bottomMargin: 34 * u

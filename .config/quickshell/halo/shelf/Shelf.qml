@@ -251,7 +251,8 @@ Scope {
 
     PanelWindow {
         id: win
-        screen: Quickshell.screens[0]
+        FitProbe { name: "shelf"; window: win }   // halo fit (tools/test-screens.sh)
+        screen: Sys.primaryScreen   // 2026-12-24: the desktop's screen (screens[0]'s order changes on plug)
         readonly property real u: screen ? screen.height / 900 : 1
         function px(v) { return v * u }
         readonly property real panelW: px(236)
@@ -327,7 +328,7 @@ Scope {
                 anchors.centerIn: parent
                 rotation: 90
                 text: "SHELF " + items.count
-                font.family: Theme.mono; font.pixelSize: win.px(9); color: Theme.soft
+                font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.soft
             }
             MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.show("mouse") }
         }
@@ -443,7 +444,7 @@ Scope {
                             anchors.centerIn: parent
                             visible: !row.isImage
                             text: root.boxWord(row.model)
-                            font.family: Theme.mono; font.pixelSize: win.px(8.5); color: Theme.glow
+                            font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.glow
                         }
                     }
                     Column {
@@ -456,7 +457,7 @@ Scope {
                         Text {
                             width: parent.width; elide: Text.ElideRight
                             text: root.meta(row.model, win.now)
-                            font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted
+                            font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.muted
                         }
                     }
                     MouseArea {
@@ -478,7 +479,7 @@ Scope {
                 anchors { bottom: parent.bottom; bottomMargin: win.px(9); left: parent.left; leftMargin: win.px(14) }
                 visible: items.count > 0 && !win.dragging
                 text: win.how === "key" ? "⏎ open · C copy · del · V paste · S scrub" : "double-click opens · right-click removes"
-                font.family: Theme.mono; font.pixelSize: win.px(8.5); color: Theme.muted
+                font.family: Theme.mono; font.pixelSize: win.px(10); color: Theme.muted
             }
         }
     }

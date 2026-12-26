@@ -7,6 +7,6 @@ Text {
     property bool italic: false
     font.family: Theme.serif
     font.italic: italic
-    font.pixelSize: Theme.s(size)
+    font.pixelSize: Theme.t(size)
     color: Theme.glow
 }

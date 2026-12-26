@@ -152,7 +152,7 @@ Scope {
     component Mono: Text {
         property real size: Theme.fsMeta
         font.family: Theme.mono
-        font.pixelSize: Theme.s(size)
+        font.pixelSize: Theme.t(size)
         color: Theme.soft
         renderType: Text.NativeRendering
         verticalAlignment: Text.AlignVCenter
@@ -324,7 +324,7 @@ Scope {
 
     Variants {
         id: barsV
-        model: Quickshell.screens
+        model: Quickshell.screens.filter(s => Sys.barOn(s))   // 2026-12-24: display.ext_bar (Settings → Screens)
         PanelWindow {
             id: bar
             required property var modelData
@@ -382,7 +382,7 @@ Scope {
                 id: goC
                 Text {
                     text: "[go]"
-                    font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: Theme.s(15)
+                    font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: Theme.t(15)
                     font.letterSpacing: Theme.tracking(-0.02, Theme.s(15))
                     color: Theme.glow
                     MouseArea {
@@ -417,7 +417,7 @@ Scope {
                     // the head and the tail of the travelling light (slot centres along the bar, px)
                     property real head: Math.max(0, activeIdx) * step + cell / 2
                     property real tail: head
-                    Behavior on head { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
+                    Behavior on head { NumberAnimation { duration: Theme.durGlide; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
                     Behavior on tail { NumberAnimation { duration: 560; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
                     onActiveIdxChanged: land.restart()
                     // slots that already existed: the Repeater rebuilds every slot when the count changes, and
@@ -759,7 +759,7 @@ Scope {
                     Rectangle {
                         width: safeT.width + Theme.s(16); height: Theme.s(18)
                         color: Theme.glow
-                        Text { id: safeT; anchors.centerIn: parent; text: "SAFE MODE"; font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: Theme.s(Theme.fsMeta); color: Theme.ink }
+                        Text { id: safeT; anchors.centerIn: parent; text: "SAFE MODE"; font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: Theme.t(Theme.fsMeta); color: Theme.ink }
                     }
                 }
 

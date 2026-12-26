@@ -344,13 +344,13 @@ FocusScope {
                     font.family: Theme.mono; font.pixelSize: v.px(10); color: Theme.muted
                 }
             }
-            Text { y: day.y + day.height + v.px(4); text: "24 h ago"; font.family: Theme.mono; font.pixelSize: v.px(9.5); color: Theme.muted }
-            Text { y: day.y + day.height + v.px(4); anchors.right: parent.right; text: "now"; font.family: Theme.mono; font.pixelSize: v.px(9.5); color: Theme.muted }
+            Text { y: day.y + day.height + v.px(4); text: "24 h ago"; font.family: Theme.mono; font.pixelSize: v.px(10.5); color: Theme.muted }
+            Text { y: day.y + day.height + v.px(4); anchors.right: parent.right; text: "now"; font.family: Theme.mono; font.pixelSize: v.px(10.5); color: Theme.muted }
             Text {
                 y: day.y + day.height + v.px(4); anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width - v.px(120); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                 text: v.plogApps
-                font.family: Theme.mono; font.pixelSize: v.px(9.5); color: Theme.soft
+                font.family: Theme.mono; font.pixelSize: v.px(10.5); color: Theme.soft
             }
         }
         Label { topPadding: v.px(20); bottomPadding: v.px(8); text: "POWER PROFILE" }
@@ -364,7 +364,7 @@ FocusScope {
                 x: 1 + (seg.width - 2) / 3 * Math.max(0, seg.cur); y: 1
                 width: (seg.width - 2) / 3; height: seg.height - 2
                 color: Theme.glow
-                Behavior on x { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
+                Behavior on x { NumberAnimation { duration: Theme.durGlideTab; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
             }
             Row {
                 x: 1; y: 1

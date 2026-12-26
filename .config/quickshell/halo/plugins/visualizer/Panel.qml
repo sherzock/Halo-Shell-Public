@@ -139,15 +139,21 @@ Scope {
     // ================= the screen =================
     PanelWindow {
         id: win
+        FitProbe { name: "music"; window: win }   // halo fit (tools/test-screens.sh)
         visible: root.open || stage.opacity > 0
         screen: root.scr
         WlrLayershell.namespace: "plugin-visualizer"
+        Cover { name: "plugin-visualizer"; on: root.open }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore   // full screen, over the bar (2026-11-25, the user's call)
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
-        readonly property real u: height / 900   // the whole mockup frame, bar strip included
+        // 2026-12-24: the mockup (1440×900) fits whichever side is tighter (a 21:9 screen). 2026-12-26, portrait: a
+        // 1100×1440 frame — the player and the equalizer (980 mockup px wide) keep the full width, the lyrics go under
+        readonly property bool portrait: Sys.portrait(width, height)
+        readonly property real u: portrait ? Math.min(width / 1100, height / 1440) : Math.min(height / 900, width / 1440)
+        function at(land, port) { return portrait ? port : land }
         function px(v) { return v * u }
         function py(v) { return v * u }   // mockup y (the bar strip is empty backdrop now)
         readonly property color line: Qt.alpha(Theme.glow, 0.45)
@@ -164,7 +170,8 @@ Scope {
             // the content, revealed by Enter on every open (2026-11-25); the veil, glow and grain above just fade
             Item {
                 id: content
-                anchors.fill: parent
+                // 2026-12-24: the mockup stage, centred — on a 21:9 screen it hugged the left and left a third empty
+                width: win.px(win.at(1440, 1100)); height: win.px(win.at(900, 1440)); anchors.centerIn: parent
 
                 // ---------- [01] the frame ----------
                 Rectangle { x: win.px(80); y: win.py(76); width: win.px(942); height: win.px(422); color: "transparent"; border.width: 1; border.color: win.line
@@ -349,7 +356,7 @@ Scope {
 
                 // ---------- [03] lyrics ----------
                 Item {
-                    x: win.px(1080); y: win.py(85); width: win.px(280); height: win.px(700)
+                    x: win.px(win.at(1080, 80)); y: win.py(win.at(85, 900)); width: win.px(win.at(280, 940)); height: win.px(win.at(700, 470))
                     MouseArea { anchors.fill: parent }
                     Text { text: "[03] LYRICS · " + (root.lyricsShown ? "SYNCED" : !root.showLyrics ? "HIDDEN" : "NONE"); font.family: Theme.mono; font.pixelSize: win.px(11); font.letterSpacing: win.px(1); color: Theme.soft }
                     Text { anchors.right: parent.right; text: "[ L ]"; font.family: Theme.mono; font.pixelSize: win.px(11); font.letterSpacing: win.px(1); color: Theme.soft
@@ -390,7 +397,7 @@ Scope {
                         }
                     }
                 }
-                Text { anchors.right: parent.right; anchors.rightMargin: parent.width - win.px(1360); y: win.py(847); text: "THEME · " + (Theme.light ? "LIGHT" : "DARK") + " · CTRL+T IN THEME CENTER"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(1.6); color: Theme.soft }
+                Text { anchors.right: parent.right; anchors.rightMargin: parent.width - win.px(win.at(1360, 1020)); y: win.py(win.at(847, 1396)); text: "THEME · " + (Theme.light ? "LIGHT" : "DARK") + " · CTRL+T IN THEME CENTER"; font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(1.6); color: Theme.soft }
             }
             Enter { target: content; when: root.open }
         }
@@ -424,7 +431,7 @@ Scope {
         property real size: 48
         property string glyph
         signal clicked()
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         width: size * u; height: width
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         Rectangle { anchors.fill: parent; radius: width / 2; color: cma.containsMouse ? Qt.alpha(Theme.peri, 0.18) : "transparent"; border.width: Math.max(1, 1.3 * c.u); border.color: Theme.glow }

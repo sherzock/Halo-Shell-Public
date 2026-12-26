@@ -27,3 +27,5 @@ singleton Shared 1.0 Shared.qml
 singleton Plugins 1.0 Plugins.qml
 singleton Media 1.0 Media.qml
 PluginCtx 1.0 PluginCtx.qml
+Cover 1.0 Cover.qml
+FitProbe 1.0 FitProbe.qml

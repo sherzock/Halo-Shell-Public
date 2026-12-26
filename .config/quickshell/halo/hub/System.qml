@@ -211,7 +211,7 @@ FocusScope {
                         Text {
                             width: parent.width; elide: Text.ElideRight
                             text: "pid " + pr.modelData.pid + (pr.gone ? " · sent SIGTERM" : pr.modelData.own ? "" : " · other user")
-                            font.family: Theme.mono; font.pixelSize: v.px(9.5); color: Theme.muted
+                            font.family: Theme.mono; font.pixelSize: v.px(10.5); color: Theme.muted
                         }
                     }
                     Text {

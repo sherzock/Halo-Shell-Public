@@ -29,7 +29,7 @@ Scope {
     readonly property bool enabled: cfg.enabled !== false
 
     // ---------- when ----------
-    readonly property var scr: Quickshell.screens[0]
+    readonly property var scr: Sys.primaryScreen   // 2026-12-24: was screens[0] (it jumped when a screen connected)
     readonly property var mon: scr ? Hyprland.monitorFor(scr) : null
     readonly property var ws: mon ? mon.activeWorkspace : null
     // HALO_FORCE_DESKTOP=1 (2026-12-03): shown without Hyprland too (the CI's headless display, the VM's screenshots)
@@ -65,6 +65,7 @@ Scope {
     // ================= the widget layer =================
     PanelWindow {
         id: win
+        FitProbe { name: "desktop"; window: win }   // halo fit (tools/test-screens.sh)
         screen: root.scr
         visible: root.enabled
         WlrLayershell.namespace: "desktop-widget"
@@ -92,8 +93,10 @@ Scope {
             Behavior on anchors.leftMargin { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
             Behavior on anchors.bottomMargin { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
-            opacity: root.shown ? 1 : 0
-            visible: opacity > 0
+            // a panel over the desktop (Shared.covered: the launcher, the hub, keys…) fades the widgets out without
+            // hiding the stage, so they don't play their entrance again each time it closes (2026-12-16)
+            opacity: root.shown && !Shared.covered ? 1 : 0
+            visible: root.shown || opacity > 0
             Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter } }
             // widgets come up 10 px, staggered, each time the desktop shows
             property int gen: 0
@@ -109,7 +112,7 @@ Scope {
                 Connections { target: stage; function onGenChanged() { wIn.restart() } }
                 SequentialAnimation {
                     id: wIn
-                    ScriptAction { script: { wd.enter = 0; wShift.y = win.px(10) } }
+                    ScriptAction { script: { wd.enter = 0; wShift.y = Sys.still ? 0 : win.px(10) } }   // reduce motion: fade only (2026-12-16)
                     PauseAnimation { duration: wd.delay }
                     ParallelAnimation {
                         NumberAnimation { target: wd; property: "enter"; to: 1; duration: 600; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeEnter }
@@ -136,8 +139,10 @@ Scope {
                     id: pw
                     required property var modelData
                     readonly property var d: modelData.desktop
-                    x: d.right !== undefined ? parent.width - width - win.px(d.right) : win.px(d.x || 0)
-                    y: d.bottom !== undefined ? parent.height - height - win.px(d.bottom) : win.px(d.y || 0)
+                    // 2026-12-24: the mockup is 16:10; on a wider or taller screen what's in its right / lower half
+                    // keeps its distance to that edge (the commit grid sat mid-screen on a 21:9 monitor)
+                    x: d.right !== undefined ? parent.width - width - win.px(d.right) : Sys.edgeMap(win.px(d.x || 0), width, win.px(1440), parent.width)
+                    y: d.bottom !== undefined ? parent.height - height - win.px(d.bottom) : Sys.edgeMap(win.px(d.y || 0), height, win.px(900), parent.height)
                     width: childrenRect.width; height: childrenRect.height
                     delay: d.delay || 0
                     dim: root.lofiOn && d.lofiDim ? d.lofiDim : 1

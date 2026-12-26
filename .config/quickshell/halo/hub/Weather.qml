@@ -215,7 +215,7 @@ Item {
                         x: -width / 2; y: chart.lo + w.px(10) + w.px(30) - height - w.px(2) - (hp.modelData.rain > 0 ? w.px(30) * hp.modelData.rain / 100 : 0)
                         visible: hp.modelData.rain >= 10
                         text: hp.modelData.rain + "%"
-                        font.family: Theme.mono; font.pixelSize: w.px(9.5)
+                        font.family: Theme.mono; font.pixelSize: w.px(10.5)
                         color: Theme.soft
                     }
                 }

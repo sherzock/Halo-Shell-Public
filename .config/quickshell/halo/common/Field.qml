@@ -29,7 +29,7 @@ Rectangle {
         selectionColor: Theme.peri
         selectedTextColor: Theme.white
         font.family: f.serif ? Theme.serif : Theme.mono
-        font.pixelSize: Theme.s(f.size)
+        font.pixelSize: Theme.t(f.size)
         cursorDelegate: Rectangle { width: Theme.stroke(1.5); color: Theme.lilac; visible: f.input.cursorVisible }
         Keys.onReturnPressed: f.accepted(text)
         Keys.onEnterPressed: f.accepted(text)

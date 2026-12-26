@@ -11,13 +11,16 @@ Pressable {
     implicitHeight: Theme.s(Theme.btnHeight)
     implicitWidth: label.implicitWidth + Theme.s(20)
     color: active ? (danger ? Theme.alarm : Theme.glow) : (hovered ? Theme.hover : "transparent")
+    // hover / on ease in (2026-12-16, the motion review: they switched in a frame)
+    Behavior on color { ColorAnimation { duration: Theme.durHover } }
+    Behavior on border.color { ColorAnimation { duration: Theme.durHover } }
     border.width: 1
     border.color: danger ? Theme.alarm : active ? Theme.glow : lit ? Theme.lilac : Theme.btnBorder
     Text {
         id: label
         anchors.centerIn: parent
         text: b.text
-        font.family: Theme.mono; font.pixelSize: Theme.s(10.5)
+        font.family: Theme.mono; font.pixelSize: Theme.t(10.5)
         font.letterSpacing: Theme.tracking(0.02, Theme.s(10.5))
         color: b.active ? Theme.night : b.danger ? (Theme.light ? Theme.alarm : Theme.alarmSoft) : Theme.glow
     }

@@ -113,6 +113,7 @@ Scope {
 
     PanelWindow {
         id: win
+        FitProbe { name: "switcher"; window: win }   // halo fit (tools/test-screens.sh)
         visible: root.open
         screen: root.scr
         WlrLayershell.namespace: "window-switcher"
@@ -121,7 +122,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore   // full screen, over the bar, like the other full-screen menus (2026-11-25)
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
-        readonly property real u: height / 900   // the whole mockup frame, bar strip included
+        readonly property real u: Math.min(height / 900, width / 1440)   // 2026-12-24: the mockup (1440×900) fits whichever side is tighter (a 21:9 or a rotated screen)
         function px(v) { return v * u }
         function py(v) { return v * u }
         readonly property var cur: root.windows[root.current] || null
@@ -224,7 +225,7 @@ Scope {
                 Text {
                     anchors.right: parent.right; y: win.px(155)
                     text: "ws " + root.wsName(card.modelData)
-                    font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted
+                    font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.muted
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.pick(card.index) }
             }

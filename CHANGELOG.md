@@ -2,8 +2,44 @@
 
 Every HALO version, newest first. The lines are the development repo's commit messages.
 
-## Unreleased
+## 0.3.0 — 2026-12-26
 
+- music: a portrait layout (player and equalizer full width, the lyrics under them); test-screens without the nested Hyprland's warning in the shots
+- HALO 0.3.0
+- screens: halo test screens — every menu on 7 screen shapes, headless, and what draws past an edge
+- wallpaper: keep the horizon above a restarted awww; doctor checks what is on top; failed-unit notice only once systemd gives up
+- wallpaper: awww as a user unit, restarted if it aborts on monitor hotplug
+- input: mice and keyboards stay awake under powertop, really
+- games: powertop put vm.dirty_ratio back to 50 after boot — re-applied after it
+- games: review before running it — Mesa's cache left alone, --remove undoes a new zram file
+- games: what CachyOS sets up for gaming, on this Arch
+- views: fit any screen shape; portrait layouts for the main menus
+- menus: the mockup stage centred and fitted on any screen shape
+- screens: scales under 100 % and a pointer size
+- desktop: widgets keep their place on a screen of another shape
+- screens: a recommended scale per screen, like Windows 11, and a text size that works
+- screens: a Settings section full of options for a second / external screen
+- repo: pull and push say what to do when the branch has diverged
+- settings: a Games section (game mode, each game, Dynamic Boost)
+- game mode: fps limit per game (DXVK) and the game ahead of the rest
+- game mode adapts: profile, fans and CPU speed follow the game, under temperature limits
+- upkeep: held packages remind you when a fix may be out
+- game mode: no fps limit through MangoHud (it crashed games)
+- hub Activity: opened() (the hub calls it), docs for game mode and Activity
+- activity: games found by their process, per-game style and fps, MangoHud state
+- game mode: applied live, no config reload and no refresh-rate change
+- activity: patience before game mode turns on or off, and a log
+- hub: Activity tab, screen time per day and app, games of the week
+- activity: game mode on its own, fps limit per game, screen time counting
+- notifications: no summary card after leaving fullscreen
+- notes: deleting a note sends a real notification with Undo (was a toast)
+- game mode: a cool style for light games
+- theme crossfade: every theme change, and the fade after the flip settles
+- clock: on the minute only the digits that changed turn over
+- motion: reduce motion everywhere, launcher rows, settings sections, hover, clock
+- light ↔ dark crossfade, motion tokens
+- notifications: the inbox no longer blinks, a dismissed card slides out, the centre has its entrance
+- design review: panels cover the desktop, labels keep their room, fuller empty states
 - ci: tests in the check job; memory and every screen compared with the published version
 - tests: unit tests (Python + qmltestrunner) and common/Logic.js for the pure QML logic
 - ci-boot: wait up to 6 s more for a panel to draw / close, and a closed one may differ from the desktop by the clock

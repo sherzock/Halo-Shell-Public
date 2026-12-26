@@ -39,8 +39,9 @@ ITEMS = [
     ("welcome", "Screens", "Welcome", "the first screen of the day", None),
     ("shelf", "Screens", "Shelf", "drag files to the left edge, they stay", "480x1080+0+0"),
 ] + [(f"settings-{i}", "Settings", t, d, None) for i, (t, d) in enumerate([
-    ("Display", "light, colour, screens"), ("Windows", "how tiles look and move"),
-    ("Input", "keyboard, pointer, touchpad"), ("Power", "idle, battery, lid"),
+    ("Display", "light, colour, screens"), ("Screens", "a second screen, when there is one"),
+    ("Windows", "how tiles look and move"),
+    ("Input", "keyboard, pointer, touchpad"), ("Power", "idle, battery, lid"), ("Games", "game mode and each game"),
     ("Notifications", "what reaches you, and when"), ("Bar & desktop", "what is always there"),
     ("Apps", "defaults, capture, clipboard"), ("Region", "dates, calendars, weather"),
     ("System", "this computer and the shell"), ("Keys", "every shortcut, your way")], 1)]

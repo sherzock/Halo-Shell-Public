@@ -15,9 +15,28 @@ Item {
     readonly property bool chosen: ri.s.inRows && ri.s.rid(ri.s.flat[ri.s.row]) === ri.s.rid(r)
     height: 41 * u
     onChosenChanged: if (chosen) ri.s.showRow(ri)
-    Rectangle { anchors.fill: parent; anchors.leftMargin: -8 * ri.u; anchors.rightMargin: -8 * ri.u; color: ri.chosen ? Qt.alpha(Theme.peri, 0.16) : "transparent"; border.width: ri.chosen ? 1 : 0; border.color: Qt.alpha(Theme.lilac, 0.6) }
+    Rectangle { anchors.fill: parent; anchors.leftMargin: -8 * ri.u; anchors.rightMargin: -8 * ri.u; color: ri.chosen ? Qt.alpha(Theme.peri, 0.16) : "transparent"; border.width: 1; border.color: ri.chosen ? Qt.alpha(Theme.lilac, 0.6) : "transparent"
+        // the chosen row fades over to the next (2026-12-16, the motion review: it jumped while the nav glided)
+        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on border.color { ColorAnimation { duration: 160 } } }
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.hairline }
-    Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.45; elide: Text.ElideRight; text: ri.m.label; font.family: Theme.display; font.pixelSize: 15 * ri.u; font.letterSpacing: -15 * ri.u * 0.02; color: Theme.glow }
+    // the label gets what the control leaves (2026-12-16, the design review: a fixed 45 % ran under wide segments,
+    // and cut short labels next to small ones — "Text and border contrast: stan…", "Offer to trash… neve")
+    readonly property real ctlW: {
+        const w = ri.r.w, u = ri.u
+        if (w === "slider" || w === "live") return 245 * u
+        if (w === "seg" || w === "liveseg") return segRow.width
+        if (w === "text") return width * 0.5
+        if (w === "key") return keyBox.width + (keyDef.visible ? keyDef.width + 10 * u : 0)
+        if (w === "button") return btnBox.width
+        if (w === "info") return infoT.width
+        let t = tgl.visible ? tgl.width : 0
+        if (noteT.visible) t += noteT.width + 14 * u
+        if (ordRow.visible) t += ordRow.width + 12 * u
+        if (rmT.visible) t += rmT.width + 14 * u
+        return t
+    }
+    Text { anchors.verticalCenter: parent.verticalCenter; width: Math.max(60 * ri.u, parent.width - ri.ctlW - 16 * ri.u); elide: Text.ElideRight; text: ri.m.label; font.family: Theme.display; font.pixelSize: 15 * ri.u; font.letterSpacing: -15 * ri.u * 0.02; color: Theme.glow }
     MouseArea { anchors.fill: parent; onClicked: { ri.s.inRows = true; ri.s.row = ri.s.flat.findIndex(x => ri.s.rid(x) === ri.s.rid(ri.r)); ri.s.focusKeys() } }
 
     // slider
@@ -46,6 +65,7 @@ Item {
     }
     // toggle
     Text {   // a short note left of the switch (plugin rows: the description)
+        id: noteT
         visible: !!ri.r.note
         anchors.right: tgl.left; anchors.rightMargin: 14 * ri.u; anchors.verticalCenter: parent.verticalCenter
         width: parent.width * 0.42; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
@@ -67,6 +87,7 @@ Item {
     }
     // a bar module: move it within its zone
     Row {
+        id: ordRow
         visible: (ri.r.w === "module" && !!ri.r.zone) || ri.r.w === "order"
         anchors.right: ri.r.w === "order" ? parent.right : tgl.left; anchors.rightMargin: ri.r.w === "order" ? 0 : 12 * ri.u
         anchors.verticalCenter: parent.verticalCenter
@@ -85,6 +106,7 @@ Item {
     }
     // a calendar from a link: remove (asks first)
     Text {
+        id: rmT
         visible: ri.r.w === "cal" && ri.r.cid !== "local"
         anchors.right: tgl.left; anchors.rightMargin: 14 * ri.u; anchors.verticalCenter: parent.verticalCenter
         text: "remove"; font.family: Theme.mono; font.pixelSize: 10 * ri.u; color: rmm.containsMouse ? Theme.glow : Theme.muted
@@ -93,6 +115,7 @@ Item {
     }
     // segmented
     Row {
+        id: segRow
         visible: ri.r.w === "seg" || ri.r.w === "liveseg"
         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
         spacing: 4 * ri.u
@@ -139,6 +162,7 @@ Item {
     }
     // key (Keys): the current keys; ⏎ / click waits for new ones. Changed ones are lilac with the default after
     Rectangle {
+        id: keyBox
         visible: ri.r.w === "key"
         readonly property bool waiting: ri.s.keyCap.capture !== "" && ri.s.keyCap.capture === ri.r.desc
         readonly property bool changed: ri.r.w === "key" && ri.r.keys !== ri.r.def
@@ -153,23 +177,28 @@ Item {
             font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: parent.changed && !parent.waiting ? Theme.lilac : Theme.glow
         }
         Text {
+            id: keyDef
             visible: parent.changed && !parent.waiting
             anchors.right: parent.left; anchors.rightMargin: 10 * ri.u; anchors.verticalCenter: parent.verticalCenter
             text: "was " + String(ri.r.def || "").replace(/ \+ /g, " ")
-            font.family: Theme.mono; font.pixelSize: 9.5 * ri.u; color: Theme.muted
+            font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: Theme.muted
         }
         MouseArea { id: kbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
             onClicked: { ri.s.inRows = true; ri.s.row = ri.s.flat.findIndex(x => ri.s.rid(x) === ri.s.rid(ri.r)); ri.s.focusKeys(); ri.s.keyCap.startCapture(ri.r) } }
     }
     // info
     Text {
+        id: infoT
         visible: ri.r.w === "info"
         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+        // a long value (Services: every failed unit) keeps to 60 % of the row and elides, the label keeps its room
+        width: Math.min(implicitWidth, parent.width * 0.6); horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
         text: ri.r.value ? ri.r.value() : ""
         font.family: Theme.mono; font.pixelSize: 10.5 * ri.u; color: Theme.soft
     }
     // button
     Rectangle {
+        id: btnBox
         visible: ri.r.w === "button"
         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
         width: bbt.width + 22 * ri.u; height: 28 * ri.u

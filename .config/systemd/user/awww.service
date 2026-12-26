@@ -1,0 +1,18 @@
+[Unit]
+# 2026-12-25: awww-daemon used to be a bare exec in hyprland.lua; it aborts now and then when a monitor is
+# plugged/unplugged (5 crashes on 2026-12-24 with the LG ultrawide) and nothing started it again, so the
+# desktop lost its wallpaper. As a unit it comes back by itself and re-applies the saved wallpaper.
+Description=Wallpaper daemon (awww), restarted if it crashes
+PartOf=graphical-session.target
+After=graphical-session.target
+# rice-doctor.sh: a notice with "Retry" if it gives up (5 failures in 60 s)
+OnFailure=halo-unit-failed@%n.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+ExecStart=/usr/bin/awww-daemon
+# waits for the daemon itself (wallpaper.sh wait_daemon); "-": a missing image must not fail the unit
+ExecStartPost=-%h/.config/hypr/scripts/wallpaper.sh restore
+Restart=on-failure
+RestartSec=1

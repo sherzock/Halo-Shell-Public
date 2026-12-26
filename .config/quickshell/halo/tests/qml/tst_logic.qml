@@ -58,4 +58,69 @@ TestCase {
         compare(Logic.sectionIndex(" WIN", t), 1)
         compare(Logic.sectionIndex("nothing", t), 0)
     }
+
+    function test_mockU() {
+            compare(Logic.mockU(1440, 900), 1)          // the mockup itself
+            compare(Logic.mockU(2560, 1600), 1600 / 900) // 16:10: by the height, as before
+            compare(Logic.mockU(2560, 1080), 1.2)        // 21:9: the height is tighter
+            compare(Logic.mockU(1280, 1024), 1280 / 1440) // 5:4: the width is tighter
+            compare(Logic.mockU(1080, 1920), 1.2)        // portrait: a 900×1440 frame
+            verify(Logic.portrait(1080, 1920)); verify(!Logic.portrait(1280, 1024))
+            compare(Logic.mockU(0, 0), 1)
+        }
+        function test_winU() {
+            compare(Logic.winU({ u: 1.5 }, 1), 1.5)
+            compare(Logic.winU({ u: 0 }, 1.2), 1.2)
+            compare(Logic.winU(null, 1.2), 1.2)
+            compare(Logic.winU({}, 2), 2)
+        }
+        function test_edgeMap() {
+        // 1440 laid out → 1920 wide: left half keeps x, right half keeps its distance to the right edge
+        compare(Logic.edgeMap(64, 200, 1440, 1920), 64)
+        compare(Logic.edgeMap(900, 400, 1440, 1920), 1380)         // 540 from the right before and after
+        compare(Logic.edgeMap(900, 400, 1440, 1440), 900)          // same size: untouched
+        compare(Logic.edgeMap(800, 100, 1280, 1080), 600)          // lower half, a shorter screen: 480 from the bottom
+        compare(Logic.edgeMap(500, 100, 1280, 1080), 500)          // upper half: stays
+        compare(Logic.edgeMap(100, 100, 0, 1080), 100)             // no size known: untouched
+    }
+
+    // Logic.overflow (2026-12-26, `halo fit`): a 400×300 "window" with things in, beside and past its edges
+    Item {
+        id: fixture
+        x: 0; y: 0; width: 400; height: 300
+        Rectangle { x: 10; y: 10; width: 50; height: 50; color: "red" }                  // inside
+        Rectangle { objectName: "right"; x: 380; y: 10; width: 50; height: 20; color: "red" }   // 30 past the right
+        Rectangle { x: 399; y: 40; width: 2; height: 2; color: "red" }                   // 1 px: within tolerance
+        Rectangle { x: -40; y: 100; width: 50; height: 20; color: "transparent" }        // paints nothing
+        Rectangle { objectName: "bleed"; x: -40; y: 100; width: 50; height: 20; color: "red" }  // on purpose
+        Rectangle { x: -40; y: 130; width: 50; height: 20; color: "red"; visible: false }
+        Text { objectName: "long"; x: 300; y: 200; width: 60; text: "a line much longer than sixty pixels"; font.pixelSize: 14 }
+        Text { x: 300; y: 230; width: 60; elide: Text.ElideRight; text: "a line much longer than sixty pixels"; font.pixelSize: 14 }
+        Item {   // a clip: what it holds can't spill past it
+            x: 200; y: 250; width: 100; height: 40; clip: true
+            Rectangle { x: 0; y: 0; width: 500; height: 500; color: "red" }
+        }
+        Rectangle {   // 600 wide, scaled to half: 300 on screen, inside
+            x: 50; y: 60; width: 600; height: 20; color: "red"; scale: 0.5; transformOrigin: Item.TopLeft
+        }
+        Item {   // a clip that itself reaches past the bottom
+            objectName: "lowclip"; x: 20; y: 280; width: 50; height: 50; clip: true
+            Rectangle { width: 10; height: 10; color: "red" }
+        }
+    }
+    when: windowShown
+    visible: true   // the runner keeps a TestCase hidden, and overflow skips what is not visible
+    function test_overflow() {
+        const o = Logic.overflow(fixture, 400, 300)
+        const names = o.map(e => e.what.split(" ").slice(1).join(" "))
+        compare(o.length, 3, JSON.stringify(o))
+        verify(names.indexOf("right") >= 0)
+        verify(names.indexOf("lowclip") >= 0)
+        verify(names.indexOf("long") >= 0)   // its painted text, not its 60 px box
+        const r = o.find(e => e.what.endsWith("right"))
+        compare(r.r, 30); compare(r.l, 0); compare(r.b, 0)
+        compare(o.find(e => e.what.endsWith("lowclip")).b, 30)
+        compare(Logic.overflow(null, 400, 300).length, 0)
+        compare(Logic.overflow(fixture, 400, 300, 2, 1).length, 1)   // at most max
+    }
 }

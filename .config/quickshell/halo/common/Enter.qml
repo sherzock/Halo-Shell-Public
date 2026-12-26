@@ -55,14 +55,16 @@ Item {
         visible: e.running
         property var source: src
         property real progress: e.progress
-        property real spread: e.spread
-        property real rise: e.height > 0 ? e.rise / e.height : 0
-        property real blur: e.blur
+        // reduce motion / lite (2026-12-16, the motion review): the same pass as a short plain fade — no rise,
+        // no blur, no cascade (before, Sys.still froze the ambient but every panel still rose and unblurred)
+        property real spread: Sys.still ? 0 : e.spread
+        property real rise: e.height > 0 && !Sys.still ? e.rise / e.height : 0
+        property real blur: Sys.still ? 0 : e.blur
         property vector2d texel: Qt.vector2d(1 / Math.max(1, width), 1 / Math.max(1, height))
         fragmentShader: "shaders/enter.frag.qsb"
     }
-    NumberAnimation { id: anim; target: e; property: "progress"; from: 0; to: 1; duration: e.duration }
+    NumberAnimation { id: anim; target: e; property: "progress"; from: 0; to: 1; duration: Sys.still ? 200 : e.duration }
     // backwards: bands with a larger y reach 0 first (bottom leaves first); the per-band ease-out run in
     // reverse is an ease-in, so it accelerates away
-    NumberAnimation { id: out; target: e; property: "progress"; to: 0; duration: e.exitDuration; onFinished: e.gone = true }
+    NumberAnimation { id: out; target: e; property: "progress"; to: 0; duration: Sys.still ? 150 : e.exitDuration; onFinished: e.gone = true }
 }

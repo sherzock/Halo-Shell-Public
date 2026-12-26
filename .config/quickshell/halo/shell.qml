@@ -14,7 +14,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
-import "common"
 
 ShellRoot {
     id: halo
@@ -51,7 +50,7 @@ ShellRoot {
 
     // order = load order
     // the bar first (it is what you see), notifications next (D-Bus name)
-    readonly property var loaders: ({ wallpaper: wallpaper, bar: bar, notifications: notifications, osd: osd, launcher: launcher, hub: hub, desktop: desktop, shelf: shelf, power: power, welcome: welcome, privacy: privacy, overview: overview, switcher: switcher, keys: keys, themes: themes, settings: settings, onboard: onboard, safe: safe })
+    readonly property var loaders: ({ wallpaper: wallpaper, bar: bar, notifications: notifications, osd: osd, launcher: launcher, hub: hub, desktop: desktop, shelf: shelf, power: power, welcome: welcome, privacy: privacy, overview: overview, switcher: switcher, keys: keys, themes: themes, settings: settings, onboard: onboard, themefade: themefade, activity: activity, upkeep: upkeep, safe: safe })
     LazyLoader { id: wallpaper;     active: halo.on("wallpaper");     source: halo.part("wallpaper/Wallpaper.qml") }
     LazyLoader { id: bar;           active: halo.on("bar");           source: halo.part("bar/Bar.qml") }
     LazyLoader { id: notifications; active: halo.on("notifications"); source: halo.part("notifications/Notifications.qml") }
@@ -69,6 +68,9 @@ ShellRoot {
     LazyLoader { id: themes;        active: halo.want("themes");        source: halo.part("themes/Themes.qml") }
     LazyLoader { id: settings;      active: halo.want("settings");      source: halo.part("settings/Settings.qml") }
     LazyLoader { id: onboard;       active: halo.want("onboard");       source: halo.part("onboard/Onboard.qml") }
+    LazyLoader { id: themefade;     active: halo.on("themefade");     source: halo.part("themefade/ThemeFade.qml") }   // light ↔ dark crossfade (2026-12-16)
+    LazyLoader { id: activity;      active: halo.on("activity");      source: halo.part("activity/Activity.qml") }   // screen time, games, fps limit (2026-12-20)
+    LazyLoader { id: upkeep;        active: halo.on("upkeep");        source: halo.part("upkeep/Upkeep.qml") }       // held packages (2026-12-20)
     LazyLoader { id: safe;          active: halo.safeMode;            source: halo.part("rescue/SafeMode.qml") }   // only in safe mode
 
     function statusMap() {
@@ -97,7 +99,7 @@ ShellRoot {
         }
         function reload(): void { halo.restartShell() }
         // plugins (2026-12-03): read ~/.config/halo/plugins again (halo plugin new / enable call it)
-        function plugins(): string { Plugins.rescan(); return "rescanning" }
+        function plugins(): string { if (!bridge.item) return "not ready"; halo.br().rescanPlugins(); return "rescanning" }
         // memory work (2026-11-27): load / unload an on-demand part without showing it, and run the JS GC
         function load(part: string): string { return halo.lazy.indexOf(part) === -1 ? "not on demand" : (halo.wake(part) ? "loaded" : "off") }
         function unload(part: string): string {
@@ -109,13 +111,10 @@ ShellRoot {
         function collect(): void { gc() }
         function off(part: string): string { const l = halo.loaders[part]; if (!l) return "unknown"; l.active = false; Qt.callLater(() => gc()); return "off (restart brings it back)" }
         function safe(): bool { return halo.safeMode }
+        // what draws past the screen edges in the windows open now (2026-12-26, common/FitProbe.qml, tools/test-screens.sh)
+        function fit(): string { return bridge.item ? halo.br().fit() : "[]" }
         // theme: light | dark | toggle (persisted in ~/.local/state/halo/theme, every part follows live)
-        function theme(mode: string): string {
-            const m = mode === "toggle" ? (Theme.light ? "dark" : "light") : mode
-            if (m !== "light" && m !== "dark") return "usage: theme light|dark|toggle"
-            Theme.setMode(m)
-            return m
-        }
+        function theme(mode: string): string { return bridge.item ? halo.br().theme(mode) : "not ready" }
     }
 
     // ---- the on-demand parts' IPC (same functions as before, so qs-menu.sh and the keybinds don't change) ----
@@ -152,40 +151,16 @@ ShellRoot {
         function toggle(align: string): string { const p = halo.wake("power"); return p ? p.ipc.toggle(align) : "off" }
         function close(): void { const it = halo.loaders.power.item; if (it) it.ipc.close() }
     }
-    // ---------- plugin panels (2026-12-03) ----------
-    // One LazyLoader per installed + enabled plugin with a panel (common/Plugins.qml), loaded on its first IPC call
-    // like the on-demand parts above; uninstalling or turning it off destroys it. The panel gets `halo`
-    // (PluginCtx: its settings…) and keeps the parts' contract: an `ipc` object with toggle(ARG) / close().
-    //   quickshell ipc -c halo call plugin toggle ID ARG → opened | closed | off (no such panel)
-    //   quickshell ipc -c halo call plugin close ID
-    property var plugWoken: ({})
-    property var plugSlots: ({})
-    Instantiator {
-        model: halo.on("plugins") ? Plugins.on("panel") : []
-        delegate: QtObject {
-            id: slot
-            required property var modelData
-            readonly property PluginCtx ctx: PluginCtx { pid: slot.modelData.id }
-            readonly property LazyLoader loader: LazyLoader {
-                active: halo.plugWoken[slot.modelData.id] === true
-                source: slot.modelData.panel.url
-                onItemChanged: if (item) item.halo = slot.ctx
-            }
-        }
-        onObjectAdded: (i, o) => { const m = Object.assign({}, halo.plugSlots); m[o.modelData.id] = o; halo.plugSlots = m }
-        onObjectRemoved: (i, o) => { const m = Object.assign({}, halo.plugSlots); delete m[o.modelData.id]
-                                     const w = Object.assign({}, halo.plugWoken); delete w[o.modelData.id]; halo.plugWoken = w; halo.plugSlots = m }
-    }
-    function wakePlugin(id) {
-        const s = plugSlots[id]
-        if (!s) return null
-        if (!plugWoken[id]) { const w = Object.assign({}, plugWoken); w[id] = true; plugWoken = w }
-        return s.loader.item
-    }
+    // ---------- common/ through the bridge (2026-12-26) ----------
+    // This file must not use common/'s singletons (it is "@common" to Qt, the parts are file://: a second copy of
+    // each). bridge/Bridge.qml, loaded by URL like a part, holds what it needs: theme, plugin scan, `halo fit`,
+    // the plugin panels (`plugin toggle ID ARG` → opened | closed | off), the backends' path.
+    LazyLoader { id: bridge; active: true; source: halo.part("bridge/Bridge.qml"); onItemChanged: if (item) br().shell = halo }
+    function br() { return bridge.item }   // untyped: the bridge's own members, not LazyLoader.item's QObject
     IpcHandler {
         target: "plugin"
-        function toggle(id: string, arg: string): string { const p = halo.wakePlugin(id); return p && p.ipc ? p.ipc.toggle(arg) : "off" }
-        function close(id: string): void { const s = halo.plugSlots[id]; if (s && s.loader.item && s.loader.item.ipc) s.loader.item.ipc.close() }
+        function toggle(id: string, arg: string): string { const p = bridge.item ? halo.br().wakePlugin(id) : null; return p && p.ipc ? p.ipc.toggle(arg) : "off" }
+        function close(id: string): void { if (bridge.item) halo.br().closePlugin(id) }
     }
     IpcHandler {
         target: "overview"
@@ -202,7 +177,7 @@ ShellRoot {
     Connections {
         target: Hyprland
         function onRawEvent(e) {
-            // a new window or a float toggle: read its state at once (Sys.hasTiled: the desktop waits for it)
+            // a new window or a float toggle: read its state at once (the desktop's Sys.hasTiled waits for it)
             if (/^(openwindow|changefloatingmode)/.test(e.name)) Hyprland.refreshToplevels()
             if (/^(workspace|focusedmon|openwindow|closewindow|movewindow|changefloatingmode|fullscreen|monitoradded|monitorremoved)/.test(e.name))
                 resync.restart()
@@ -218,7 +193,7 @@ ShellRoot {
     // Settings → Region); it remembers what it announced, so a minute's tick is all it needs
     Timer {
         interval: 60000; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: Quickshell.execDetached(["python3", Sys.backends + "/agenda-backend.py", "remind"])
+        onTriggered: if (bridge.item) Quickshell.execDetached(["python3", halo.br().backends + "/agenda-backend.py", "remind"])
     }
 
     // load stamp (2026-11-27): `halo restart PART` only re-creates a part from the code already compiled, so it

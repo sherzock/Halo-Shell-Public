@@ -133,15 +133,21 @@ Scope {
 
     PanelWindow {
         id: win
+        FitProbe { name: "themes"; window: win }   // halo fit (tools/test-screens.sh)
         visible: root.open || stage.opacity > 0
         screen: root.scr
         WlrLayershell.namespace: "theme-center"
+        Cover { name: "theme-center"; on: root.open }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore   // full screen, over the bar (2026-11-25, the user's call)
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
-        readonly property real u: height / 900   // the whole mockup frame, bar strip included
+        // 2026-12-24: the mockup (1440×900) fits whichever side is tighter (a 21:9 screen); 2026-12-26: on a portrait
+        // screen the frame turns to 900×1440 — mode, colours and preview on top, the wallpapers below
+        readonly property bool portrait: Sys.portrait(width, height)
+        readonly property real u: Sys.mockU(width, height)
+        function at(land, port) { return portrait ? port : land }
         function px(v) { return v * u }
         function py(v) { return v * u }   // mockup y (the bar strip is empty backdrop now)
 
@@ -158,7 +164,9 @@ Scope {
             // the content, revealed by Enter on every open (2026-11-25); the veil, glow and grain above just fade
             Item {
                 id: content
-                anchors.fill: parent
+                // the mockup stage, centred (2026-12-26: it filled the screen, so on a 21:9 one the left column sat
+                // at the far left and the apply button at the far right)
+                width: win.px(win.at(1440, 900)); height: win.px(win.at(900, 1440)); anchors.centerIn: parent
 
                 Text { x: win.px(64); y: win.py(66); text: "[go]"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(20); font.letterSpacing: -win.px(20) * 0.04; color: Theme.glow }
                 Text { x: win.px(60); y: win.py(70); text: "THEME"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(116); font.letterSpacing: -win.px(116) * 0.055; color: Theme.glow }
@@ -247,26 +255,26 @@ Scope {
                                 color: sw.modelData[1]; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.35)
                                 Behavior on color { ColorAnimation { duration: 300 } }
                             }
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: sw.modelData[0]; font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: sw.modelData[0]; font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.muted }
                         }
                     }
                 }
                 Column {
-                    x: win.px(64); y: win.py(828)
+                    x: win.px(64); y: win.py(win.at(828, 1386))
                     Text { text: "type filters · ← → ↑ ↓ move · ⏎ apply · esc"; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.35; color: Theme.muted }
                     Text { text: "ctrl+f favourite · ctrl+t mode · ctrl+w colours · ctrl+r random"; font.family: Theme.mono; font.pixelSize: win.px(10.5); lineHeight: 1.35; color: Theme.muted }
                 }
 
                 // ---------- right: wallpapers ----------
-                Lbl { x: win.px(560); y: win.py(104); text: "[D] WALLPAPERS · " + (root.shown.length) + (root.favOnly ? " · FAVOURITES" : "") }
+                Lbl { x: win.px(win.at(560, 64)); y: win.py(win.at(104, 744)); text: "[D] WALLPAPERS · " + (root.shown.length) + (root.favOnly ? " · FAVOURITES" : "") }
                 Row {
-                    anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(86)
+                    anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(win.at(86, 726))
                     spacing: win.px(6)
                     TopBtn { text: "★ favourites"; on: root.favOnly; onClicked: { root.favOnly = !root.favOnly; root.sel = 0 } }
                     TopBtn { text: "↻ random · ctrl+r"; onClicked: root.random() }
                 }
                 Item {
-                    x: win.px(560); y: win.py(124); width: parent.width - x - win.px(64); height: win.px(50)
+                    x: win.px(win.at(560, 64)); y: win.py(win.at(124, 764)); width: parent.width - x - win.px(64); height: win.px(50)
                     TextInput {
                         id: field
                         anchors.fill: parent
@@ -298,8 +306,8 @@ Scope {
 
                 GridView {
                     id: grid
-                    x: win.px(552); y: win.py(188)
-                    width: parent.width - x - win.px(56); height: Math.max(1, Math.floor((win.py(800) - y) / cellHeight)) * cellHeight
+                    x: win.px(win.at(552, 56)); y: win.py(win.at(188, 828))
+                    width: parent.width - x - win.px(56); height: Math.max(1, Math.floor((win.py(win.at(800, 1340)) - y) / cellHeight)) * cellHeight
                     cellWidth: width / 4; cellHeight: win.px(162)
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -332,7 +340,7 @@ Scope {
                             }
                             MiniHorizon { anchors.fill: parent; anchors.margins: 1; visible: !!cell.modelData.horizon; ground: Theme.ink; haze: Theme.haze; accent: Theme.peri; line: Theme.lilac }
                         }
-                        Text { x: th.x; y: th.y + th.height + win.px(10); text: String(cell.index + 1).padStart(2, "0"); font.family: Theme.mono; font.pixelSize: win.px(9.5); color: Theme.muted }
+                        Text { x: th.x; y: th.y + th.height + win.px(10); text: String(cell.index + 1).padStart(2, "0"); font.family: Theme.mono; font.pixelSize: win.px(10.5); color: Theme.muted }
                         Text {
                             x: th.x + win.px(20); y: th.y + th.height + win.px(7); width: th.width - win.px(100); elide: Text.ElideRight
                             text: root.nameOf(cell.modelData)
@@ -366,9 +374,9 @@ Scope {
                 }
 
                 // ---------- bottom right: applies to + apply ----------
-                Lbl { x: win.px(560); y: win.py(826); text: "APPLIES TO" }
+                Lbl { x: win.px(win.at(560, 64)); y: win.py(win.at(826, 1334)); text: "APPLIES TO" }
                 Row {
-                    x: win.px(560); y: win.py(846)
+                    x: win.px(win.at(560, 64)); y: win.py(win.at(846, 1354))
                     spacing: win.px(14)
                     Repeater {
                         model: root.apps
@@ -391,7 +399,7 @@ Scope {
                 }
                 Timer { id: wave; property int k: 0; interval: 160; repeat: true; running: root.step === 2 && k < root.apps.length; onTriggered: k++; onRunningChanged: if (!running && root.step !== 2) k = 0 }
                 Rectangle {
-                    anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(808)
+                    anchors.right: parent.right; anchors.rightMargin: win.px(64); y: win.py(win.at(808, 1318))
                     width: win.px(118); height: win.px(52)
                     color: am.containsMouse ? Theme.lilac : Theme.glow
                     Text {
@@ -407,7 +415,7 @@ Scope {
     }
 
     component Lbl: Text {
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         font.family: Theme.mono; font.pixelSize: 10.5 * u; font.letterSpacing: 2 * u; color: Theme.muted
     }
     component Seg: Item {
@@ -417,13 +425,13 @@ Scope {
         property bool second
         property bool dimB: false
         signal picked(bool v)
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         width: 440 * u; height: 39 * u
         Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: Qt.alpha(Theme.glow, 0.5) }
         Rectangle {
             x: sg.second ? parent.width / 2 : 0; width: parent.width / 2; height: parent.height
             color: Theme.glow
-            Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
+            Behavior on x { NumberAnimation { duration: Theme.durGlide; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
         }
         Repeater {
             model: [sg.a, sg.b]
@@ -447,7 +455,7 @@ Scope {
         property string text
         property bool on: false
         signal clicked()
-        readonly property real u: (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900
+        readonly property real u: Sys.winU(QsWindow.window, (Quickshell.screens[0] ? Quickshell.screens[0].height : 900) / 900)   // its window's mockup px (2026-12-24: screens[0] is another screen, or the wrong shape)
         width: tbT.width + 22 * u; height: 30 * u
         color: on ? Theme.glow : tbm.containsMouse ? Theme.hover : "transparent"
         border.width: 1; border.color: Qt.alpha(Theme.glow, 0.45)

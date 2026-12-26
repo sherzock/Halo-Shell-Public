@@ -12,6 +12,8 @@
 # compare (2026-12-16): tools/mem-probe.sh measures the shell's memory, then tools/ci-compare.py sets every screenshot
 # and the memory against the published gallery (the last push to main) and writes what changed into the run's summary
 # (warnings, never a failure); the gallery publishes the memory history as metrics.json.
+# screens (2026-12-26): tools/test-screens.sh opens every menu on 7 screen shapes; something drawn past an edge or a
+# view that never opens fails the run (contact sheets and report: "halo-screens").
 name: check
 on:
   push:
@@ -60,6 +62,10 @@ jobs:
         run: su halo -c 'CI_BOOT_LOG=/tmp/halo-ci-boot.log CI_BOOT_SHOTS=/tmp/halo-ci-shots/dark ~/.config/quickshell/halo/tools/ci-boot.sh'
       - name: Boot (light)
         run: su halo -c 'HALO_LIGHT=1 CI_BOOT_LOG=/tmp/halo-ci-boot-light.log CI_BOOT_SHOTS=/tmp/halo-ci-shots/light ~/.config/quickshell/halo/tools/ci-boot.sh'
+      - name: Screens
+        # every menu on 7 screen shapes (16:10, 21:9, 32:9, 16:9, 5:4, portrait, 1366×768): nothing may draw past
+        # an edge, every view must open (tools/test-screens.sh, `halo test screens`, 2026-12-26)
+        run: su halo -c '~/.config/quickshell/halo/tools/test-screens.sh --quick --out /tmp/halo-screens'
       - name: Memory
         continue-on-error: true   # a report, never the reason a run fails
         run: su halo -c '~/.config/quickshell/halo/tools/mem-probe.sh' | tee /tmp/halo-mem.txt
@@ -73,13 +79,22 @@ jobs:
             --version "$(cat .config/quickshell/halo/VERSION)" --commit "$GITHUB_SHA"
       - name: Shell log
         if: failure()
-        run: cat /tmp/halo-ci-boot.log /tmp/halo-ci-boot-light.log || true
+        run: cat /tmp/halo-ci-boot.log /tmp/halo-ci-boot-light.log /tmp/halo-screens/report.txt || true
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: halo-ci-shots
           path: /tmp/halo-ci-shots
+          if-no-files-found: ignore
+      - name: Screens (shots)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: halo-screens
+          path: |
+            /tmp/halo-screens/*.jpg
+            /tmp/halo-screens/report.txt
           if-no-files-found: ignore
       - name: Gallery
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

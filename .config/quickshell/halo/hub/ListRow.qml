@@ -52,7 +52,7 @@ Item {
             visible: r.signalLevel < 0
             anchors.centerIn: parent
             text: r.glyph
-            font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: Theme.s(12)
+            font.family: Theme.mono; font.weight: Font.Bold; font.pixelSize: Theme.t(12)
             color: r.on ? "#0b0a16" : Theme.glow
         }
     }
@@ -62,7 +62,7 @@ Item {
         Text {
             width: parent.width; elide: Text.ElideRight
             text: r.title
-            font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.s(16)
+            font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.t(16)
             font.letterSpacing: Theme.tracking(-0.02, Theme.s(16))
             color: Theme.glow
         }
@@ -70,7 +70,7 @@ Item {
             visible: text !== ""
             width: parent.width; elide: Text.ElideRight
             text: r.meta
-            font.family: Theme.mono; font.pixelSize: Theme.s(10)
+            font.family: Theme.mono; font.pixelSize: Theme.t(10)
             color: Theme.muted
         }
     }
@@ -85,7 +85,7 @@ Item {
             id: tagT
             anchors.centerIn: parent
             text: r.tag
-            font.family: Theme.mono; font.pixelSize: Theme.s(10)
+            font.family: Theme.mono; font.pixelSize: Theme.t(10)
             font.letterSpacing: Theme.tracking(0.14, Theme.s(10))
             color: r.lit ? Theme.night : Theme.soft
         }

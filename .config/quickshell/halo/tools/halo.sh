@@ -11,6 +11,7 @@
 #                          Proc), failed services, and the shell's warnings of the last hour, grouped
 #   halo doctor [-q]       is everything HALO leans on in place? packages, login entries, services, crashes,
 #                          configs, links, themes, fonts, disk — each problem with what to do (tools/doctor.sh)
+#   halo test screens [ARGS]  every menu on every screen shape, headless: what draws past an edge (tools/test-screens.sh)
 #   halo plugin list|new|enable|disable|cost   your own bar modules / desktop widgets (tools/plugins.py)
 #   halo theme export|import|list|apply|remove   share a look as one .halotheme file (tools/theme-share.py)
 #   halo safe [on|off]     safe mode: only wallpaper, bar, notifications, OSD, launcher
@@ -62,6 +63,10 @@ case "$cmd" in
              | awk '{ $1 = sprintf("  %4d ", $1); print }' | cut -c1-200
            true ;;
   doctor)  exec "$HERE/doctor.sh" "$@" ;;
+  test)    case "${1:-}" in
+             screens) shift; exec "$HERE/test-screens.sh" "$@" ;;
+             *) die "halo test screens [--shapes \"WxH …\"] [--views \"…\"] [--quick] [--out DIR]" ;;
+           esac ;;
   theme)   exec python3 "$HERE/theme-share.py" "$@" ;;
   plugin|plugins) exec python3 "$HERE/plugins.py" "$@" ;;
   safe)    case "${1:-}" in
@@ -151,5 +156,5 @@ EOF
            echo
            say "saved: ${out/#$HOME/\~} — read it before you paste it (names, addresses and your home were taken out)"
            if [[ ${1:-} == --copy ]] && command -v wl-copy >/dev/null; then wl-copy < "$out"; say "in the clipboard"; fi ;;
-  *)       sed -n '2,29p' "$0"; exit 2 ;;
+  *)       sed -n '2,27p' "$0"; exit 2 ;;
 esac

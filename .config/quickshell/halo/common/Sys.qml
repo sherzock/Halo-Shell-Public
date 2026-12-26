@@ -19,6 +19,44 @@ Singleton {
         for (let i = 0; i < ss.length; i++) if (m && ss[i].name === m.name) return ss[i]
         return ss[0] || null
     }   // the shell's start (Sys loads with the first part)
+    // screens (2026-12-24, Settings → Screens): the laptop's own panel by its connector (eDP / LVDS / DSI)
+    function isInternal(scr) { return !!scr && /^(eDP|LVDS|DSI)/.test(String(scr.name)) }
+    // the desktop's screen (2026-12-24): the laptop's own while it's on, else the first other one — not
+    // Quickshell.screens[0], whose order changes when a screen connects (the desktop jumped screens)
+    readonly property var primaryScreen: Quickshell.screens.find(s => isInternal(s)) || Quickshell.screens[0] || null
+    // a point laid out for one size, on another (2026-12-24, the desktop on a 21:9 screen): it keeps its distance
+    // to the nearest edge — what was on the right stays on the right, what was low stays low
+    function mockU(w, h) { return Logic.mockU(w, h) }   // common/Logic.js (tested)
+    function portrait(w, h) { return Logic.portrait(w, h) }
+    function winU(w, fallback) { return Logic.winU(w, fallback) }   // common/Logic.js (tested)
+    function edgeMap(v, size, from, to) { return Logic.edgeMap(v, size, from, to) }   // common/Logic.js (tested)
+    // `halo fit` (2026-12-26, tools/test-screens.sh): the windows a FitProbe registered, and what draws past
+    // the edges of the ones on screen right now (Logic.overflow)
+    property var fitWindows: []
+    function trackFit(name, win) { fitWindows = fitWindows.filter(e => e.win !== win).concat([{ name: name, win: win }]) }
+    function untrackFit(win) { fitWindows = fitWindows.filter(e => e.win !== win) }
+    function fitReport() {
+        const r = []
+        for (const e of fitWindows) {
+            const w = e.win
+            if (!w || !w.visible || !w.contentItem || !(w.width > 0)) continue
+            r.push({ name: e.name, screen: w.screen ? String(w.screen.name) : "", w: Math.round(w.width), h: Math.round(w.height),
+                     over: Logic.overflow(w.contentItem, w.width, w.height) })
+        }
+        return r
+    }
+    // the bar on a screen: always on the laptop's; on the others unless display.ext_bar is "off" — and on all of
+    // them when the laptop's is dark (lid closed, "external only"), so there's always one
+    function barOn(scr) {
+        if (isInternal(scr) || (settings.display || {}).ext_bar !== "off") return true
+        return !Quickshell.screens.some(s => isInternal(s))
+    }
+    // where notifications appear: display.notify_on "focused" (default: the screen you're on) · "laptop" · "external"
+    readonly property var notifyScreen: {
+        const on = String((settings.display || {}).notify_on || "focused"), ss = Quickshell.screens
+        const pick = on === "laptop" ? ss.find(s => isInternal(s)) : on === "external" ? ss.find(s => !isInternal(s)) : null
+        return pick || focusedScreen
+    }
     readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     readonly property string hyprScripts: home + "/.config/hypr/scripts"
     // HALO's own tools (2026-12-03): found from this file, so a HALO installed or tried elsewhere (quickshell -p,

@@ -41,7 +41,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
-            readonly property real u: height / 900
+            readonly property real u: Math.min(height / 900, width / 1440)   // 2026-12-24: fitted to the tighter side (a 21:9 or a portrait screen), not the height alone
             function px(v) { return v * u }
 
             Item {

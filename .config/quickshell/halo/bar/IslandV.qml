@@ -23,7 +23,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         font.family: big ? Theme.display : Theme.mono
         font.weight: big ? Font.ExtraBold : Font.Normal
-        font.pixelSize: Theme.s(big ? 15 : size)
+        font.pixelSize: Theme.t(big ? 15 : size)
         font.letterSpacing: big ? Theme.tracking(-0.02, Theme.s(15)) : 0
         color: big || bright ? Theme.darkGlow : Theme.darkSoft
     }
@@ -45,7 +45,7 @@ Item {
             text: vw.text
             width: Math.min(implicitWidth, Theme.s(170)); elide: Text.ElideRight
             textFormat: Text.PlainText; maximumLineCount: 1
-            font.family: Theme.mono; font.pixelSize: Theme.s(Theme.fsMeta)
+            font.family: Theme.mono; font.pixelSize: Theme.t(Theme.fsMeta)
             font.weight: vw.bold ? Font.Bold : Font.Normal
             color: vw.bright ? Theme.darkGlow : Theme.darkSoft
         }

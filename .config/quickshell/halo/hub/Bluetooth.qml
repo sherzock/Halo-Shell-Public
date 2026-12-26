@@ -106,7 +106,7 @@ FocusScope {
                 visible: !!flick.selItem && v.devs.length > 0
                 width: col.width; height: v.px(48)
                 y: flick.selItem ? flick.selItem.y : 0
-                Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 1.25, 0.4, 1, 1, 1] } }
+                Behavior on y { NumberAnimation { duration: Theme.durGlide; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
                 border.width: 1; border.color: Qt.alpha(Theme.lilac, 0.85)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -160,11 +160,21 @@ FocusScope {
                 }
             }
         }
-        Serif {
+        // empty (2026-12-16, the design review): the state, a line on it, and the action
+        Column {
             visible: !v.powered || v.devs.length === 0
             anchors { top: hd.bottom; topMargin: v.px(30) }
-            italic: true; size: 26; color: Theme.soft2
-            text: !v.powered ? "bluetooth is off." : v.st.scanning ? "searching… put it in pairing mode." : "no devices. S scans for new ones."
+            spacing: v.px(12)
+            Serif { italic: true; size: 30; color: Theme.soft2; text: !v.powered ? "bluetooth is off." : v.st.scanning ? "searching…" : "no devices yet." }
+            Label {
+                caps: false
+                text: !v.powered ? "the radio is switched off." : v.st.scanning ? "put the device in pairing mode." : "pair one: scan, then pick it."
+            }
+            Btn {
+                visible: !v.st.scanning
+                text: !v.powered ? (v.busy === "power" ? "…" : "turn on") : "scan  S"
+                onClicked: !v.powered ? v.run("power", ["power", "on"]) : v.run("scan", ["scan"])
+            }
         }
     }
 

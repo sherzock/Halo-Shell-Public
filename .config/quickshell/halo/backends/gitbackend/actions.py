@@ -55,7 +55,7 @@ def do(repo, action, args):
         "restore": [["reset", "--keep", a]],                      # recovery: the branch goes back to a reflog entry
         "amend-msg": [["commit", "--amend", "--only", "-m", a]],  # only the message (staged changes stay staged)
         "amend-add": [["commit", "--amend", "-m", a]] if a.strip() else [["commit", "--amend", "--no-edit"]],   # + what's staged
-        "pull-rebase": [["pull", "--rebase"]],
+        "pull-rebase": [["pull", "--rebase", "--autostash"]],   # 2026-12-23: uncommitted changes don't block it
         "pull-merge": [["pull", "--no-rebase", "--no-edit"]],
         "push-tags": [["push", "--tags"]],
         "stash-apply": [["stash", "apply", a]],

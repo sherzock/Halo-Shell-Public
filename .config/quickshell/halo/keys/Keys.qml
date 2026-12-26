@@ -114,6 +114,12 @@ Scope {
         const cost = groups.map(g => g.items.length + 2)
         const sum = (i, j) => cost.slice(i, j).reduce((a, b) => a + b, 0)
         const n = groups.length
+        // two columns on a portrait screen (2026-12-24): three were too narrow for a shortcut and its keys
+        if (win.portrait) {
+            let k = n, kh = Infinity
+            for (let i = 0; i <= n; i++) { const h = Math.max(sum(0, i), sum(i, n)); if (h < kh) { kh = h; k = i } }
+            return [groups.slice(0, k), groups.slice(k)]
+        }
         let best = [n, n], bestH = Infinity
         for (let i = 0; i <= n; i++) for (let j = i; j <= n; j++) {
             const h = Math.max(sum(0, i), sum(i, j), sum(j, n))
@@ -126,15 +132,20 @@ Scope {
 
     PanelWindow {
         id: win
+        FitProbe { name: "keys"; window: win }   // halo fit (tools/test-screens.sh)
         visible: root.open || stage.opacity > 0
         screen: root.scr
         WlrLayershell.namespace: "keys-menu"
+        Cover { name: "keys-menu"; on: root.open }   // the desktop steps back meanwhile (2026-12-16)
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore   // full screen, over the bar (2026-11-25, the user's call)
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
-        readonly property real u: height / 900   // the whole mockup frame, bar strip included
+        // 2026-12-24: the mockup (1440×900) fits whichever side is tighter (a 21:9 screen); on a portrait screen
+        // the frame turns to 900×1440: the filter goes under the headline, two columns of shortcuts
+        readonly property bool portrait: width < height * 1.15
+        readonly property real u: portrait ? Math.min(width / 900, height / 1440) : Math.min(height / 900, width / 1440)
         function px(v) { return v * u }
         function py(v) { return v * u }   // mockup y (the bar strip is empty backdrop now)
         // rows shrink (down to 19 px) so the tallest column fits without scrolling; past that, ↑ ↓ scroll
@@ -160,18 +171,19 @@ Scope {
             // the content, revealed by Enter on every open (2026-11-25); the veil, glow and grain above just fade
             Item {
                 id: content
-                anchors.fill: parent
+                // 2026-12-24: the mockup stage, centred — on a 21:9 screen it hugged the left and left a third empty
+                width: win.px(win.portrait ? 900 : 1440); height: win.px(win.portrait ? 1440 : 900); anchors.centerIn: parent
 
                 Text { x: win.px(64); y: win.py(66); text: "[go]"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(20); font.letterSpacing: -win.px(20) * 0.04; color: Theme.glow }
                 Text { x: win.px(60); y: win.py(70); text: "KEYS"; font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: win.px(116); font.letterSpacing: -win.px(116) * 0.06; color: Theme.glow }
 
                 Text {
-                    x: win.px(504); y: win.py(92)
+                    x: win.px(win.portrait ? 64 : 504); y: win.py(win.portrait ? 232 : 92)
                     text: "[FILTER] · " + (root.filter ? root.shown.length + " OF " + root.all.length : root.all.length + " SHORTCUTS")
                     font.family: Theme.mono; font.pixelSize: win.px(10.5); font.letterSpacing: win.px(2); color: Theme.muted
                 }
                 Item {
-                    x: win.px(504); y: win.py(112); width: win.px(600); height: win.px(52)
+                    x: win.px(win.portrait ? 64 : 504); y: win.py(win.portrait ? 252 : 112); width: win.px(win.portrait ? 772 : 600); height: win.px(52)
                     TextInput {
                         id: field
                         anchors.fill: parent
@@ -209,7 +221,7 @@ Scope {
 
                 Flickable {
                     id: list
-                    x: win.px(50); y: win.py(222)
+                    x: win.px(50); y: win.py(win.portrait ? 340 : 222)
                     width: parent.width - 2 * win.px(50); height: parent.height - y - win.px(16)
                     contentHeight: cols.height
                     clip: true
@@ -222,7 +234,7 @@ Scope {
                             Column {
                                 id: col
                                 required property var modelData
-                                width: (list.width - 2 * cols.spacing) / 3
+                                width: (list.width - (root.columns.length - 1) * cols.spacing) / root.columns.length
                                 Repeater {
                                     model: col.modelData
                                     Item {
@@ -266,7 +278,7 @@ Scope {
                                                                 readonly property bool sep: modelData === "/"
                                                                 width: Math.max(win.px(18), capT.width + win.px(10)); height: win.px(18)
                                                                 color: "transparent"; border.width: cap.sep ? 0 : 1; border.color: Qt.alpha(Theme.glow, 0.45)
-                                                                Text { id: capT; anchors.centerIn: parent; text: cap.modelData; font.family: Theme.mono; font.pixelSize: win.px(9); color: cap.sep ? Theme.muted : Theme.glow }
+                                                                Text { id: capT; anchors.centerIn: parent; text: cap.modelData; font.family: Theme.mono; font.pixelSize: win.px(10); color: cap.sep ? Theme.muted : Theme.glow }
                                                             }
                                                         }
                                                     }

@@ -5,6 +5,10 @@
 # handle-lid-switch), this script does it, called by Hyprland with the "Lid Switch" switch.
 # Without that service it does nothing (logind does it). With an external monitor ("docked") neither.
 S="$HOME/.config/hypr/settings.json"
+# 2026-12-24: the lid's state for hyprland.lua (apply_external): closed with a screen connected, the laptop
+# screen goes dark and you work on the external one (Settings → Screens → "Lid closed"); open, it comes back
+case "${1:-}" in close) echo closed ;; open) echo open ;; esac > "${XDG_RUNTIME_DIR:-/tmp}/halo-lid"
+hyprctl eval 'apply_external()' >/dev/null 2>&1
 systemctl --user is-active -q lid-inhibit.service || exit 0
 case "${1:-}" in
   close)

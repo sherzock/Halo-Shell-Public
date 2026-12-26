@@ -67,7 +67,7 @@ FocusScope {
         property string value
         width: parent ? parent.width : 0; height: Theme.s(16)
         Label { text: hd.label; caps: false; anchors.verticalCenter: parent.verticalCenter }
-        Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: hd.value; font.family: Theme.mono; font.pixelSize: Theme.s(12); color: Theme.glow }
+        Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: hd.value; font.family: Theme.mono; font.pixelSize: Theme.t(12); color: Theme.glow }
     }
 
     // ================= left: outputs + inputs =================
@@ -99,7 +99,7 @@ FocusScope {
                 visible: !!it
                 width: parent.width; height: v.px(48)
                 y: it ? it.y : 0
-                Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 1.25, 0.4, 1, 1, 1] } }
+                Behavior on y { NumberAnimation { duration: Theme.durGlide; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeGlide } }
                 border.width: 1; border.color: Qt.alpha(Theme.lilac, 0.85)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -140,7 +140,8 @@ FocusScope {
         width: v.px(360)
         spacing: v.px(6)
         Label { text: "APPS · " + v.apps.length }
-        Serif { visible: v.apps.length === 0; topPadding: v.px(10); italic: true; size: 22; color: Theme.soft2; text: "nothing is making sound." }
+        Serif { visible: v.apps.length === 0; topPadding: v.px(10); italic: true; size: 26; color: Theme.soft2; text: "nothing is making sound." }
+        Label { visible: v.apps.length === 0; caps: false; width: parent.width; wrapMode: Text.WordWrap; text: "apps show here while they play, each with its own volume." }   // 2026-12-16
         Repeater {
             model: v.apps
             Column {

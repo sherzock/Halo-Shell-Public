@@ -25,7 +25,7 @@ Item {
         property real size: Theme.fsMeta
         property bool bright: false
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        font.family: Theme.mono; font.pixelSize: Theme.s(size)
+        font.family: Theme.mono; font.pixelSize: Theme.t(size)
         color: bright ? Theme.darkGlow : Theme.darkSoft
         elide: Text.ElideRight
         textFormat: Text.PlainText; maximumLineCount: 1   // a title is never markup, never two lines
@@ -87,7 +87,7 @@ Item {
                         id: hmT
                         anchors.verticalCenter: parent.verticalCenter
                         text: Sys.hm(isl.st.clock.date)
-                        font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: Theme.s(15)
+                        font.family: Theme.display; font.weight: Font.ExtraBold; font.pixelSize: Theme.t(15)
                         font.letterSpacing: Theme.tracking(-0.02, Theme.s(15))
                         color: Theme.darkGlow
                     }
@@ -201,7 +201,7 @@ Item {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Sys.mmss(timerF.remain) + (isl.st.timerState && isl.st.timerState.paused !== null && isl.st.timerState.paused !== undefined ? " ❚❚" : "")
-                    font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.s(14)
+                    font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: Theme.t(14)
                     color: Theme.darkGlow
                 }
             }
